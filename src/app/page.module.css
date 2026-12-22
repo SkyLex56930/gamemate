@@ -77,16 +77,21 @@
 .heroCopy h1 span { font-weight: 650; }
 .heroCopy h1 strong { padding-bottom: .08em; font-weight: 850; background: linear-gradient(90deg, #46dfff 0%, #8470ff 45%, #f05ed9 84%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .heroCopy > p { max-width: 620px; margin: 30px 0 0; color: #9ca9c7; font-size: clamp(1rem, 1.25vw, 1.18rem); line-height: 1.72; }
-.heroActions, .ctaActions { display: flex; align-items: center; gap: 24px; margin-top: 35px; }
+.heroActions, .ctaActions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 35px; }
 .primaryButton { min-height: 58px; display: inline-flex; align-items: center; gap: 12px; padding: 0 9px 0 20px; border: 1px solid rgba(125,192,255,.24); border-radius: 17px; background: linear-gradient(105deg, #16bff0 0%, #7362f2 48%, #dc43d0 100%); box-shadow: 0 18px 52px rgba(88,74,240,.28), inset 0 1px 0 rgba(255,255,255,.26); font-size: .83rem; font-weight: 850; transition: transform .25s ease, box-shadow .25s ease; }
 .primaryButton > svg { font-size: 1.15rem; fill: currentColor; stroke-width: .5; }
 .primaryButton > span { width: 40px; height: 40px; display: grid; place-items: center; margin-left: 4px; border-radius: 11px; background: rgba(3,6,17,.22); }
 .primaryButton:hover { transform: translateY(-3px); box-shadow: 0 24px 70px rgba(88,74,240,.42); }
+.androidButton { min-height: 58px; display: inline-flex; align-items: center; gap: 12px; padding: 0 9px 0 20px; border: 1px solid rgba(108,210,255,.32); border-radius: 17px; color: #eaf5ff; background: rgba(15,27,60,.72); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); font-size: .83rem; font-weight: 850; transition: transform .25s ease, border-color .25s ease, background .25s ease; }
+.androidButton > svg { font-size: 1.2rem; color: #65e3b6; }
+.androidButton > span { width: 40px; height: 40px; display: grid; place-items: center; margin-left: 4px; border-radius: 11px; background: rgba(99,156,244,.12); }
+.androidButton:hover { transform: translateY(-3px); border-color: #65e3b6; background: rgba(22,46,74,.85); }
+.primaryButton:focus-visible, .androidButton:focus-visible { outline: 2px solid #65e3b6; outline-offset: 3px; }
 .textButton { display: inline-flex; align-items: center; gap: 10px; color: #c5cde0; font-size: .8rem; font-weight: 800; }
 .textButton svg { transition: transform .2s ease; }
 .textButton:hover svg { transform: translateX(4px); }
-.heroMeta { display: flex; align-items: center; gap: 24px; margin-top: 27px; color: #73809e; font-size: .7rem; font-weight: 700; }
-.heroMeta > span:first-child { display: inline-flex; align-items: center; gap: 7px; }
+.heroMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 24px; margin-top: 27px; color: #73809e; font-size: .7rem; font-weight: 700; }
+.heroMeta > span:not(.avatarMini) { display: inline-flex; align-items: center; gap: 7px; }
 .heroMeta svg { color: #49deb2; }
 .avatarMini { display: flex; }
 .avatarMini i { width: 29px; height: 29px; display: grid; place-items: center; margin-left: -7px; border: 2px solid #080c19; border-radius: 50%; color: white; background: linear-gradient(145deg, #287f9e, #7249ab); font-size: .54rem; font-style: normal; font-weight: 900; }
@@ -160,7 +165,7 @@
 
 @media (max-width: 760px) {
   .navbar{top:10px;width:calc(100% - 20px);height:60px;padding:0 8px 0 12px;border-radius:18px}.brandMark,.brandMark img{width:35px;height:35px}.wordmark{font-size:1rem}.login{display:none}.signup{height:40px;padding:0 12px}.signup svg{display:none}.languageButton{width:34px;height:34px}.navActions{gap:7px}
-  .hero{min-height:auto;padding:125px 20px 70px}.heroCopy h1{font-size:clamp(3.75rem,17vw,5.4rem)}.heroCopy>p{font-size:.95rem}.heroActions,.ctaActions{align-items:stretch;flex-direction:column;gap:17px}.primaryButton{justify-content:space-between;width:100%}.textButton{justify-content:center}.heroMeta{justify-content:space-between;gap:10px}.matchScene{height:510px;min-height:510px;margin-top:20px}.sceneHalo{width:250px;height:250px}.orbit{width:280px;height:280px}.core{width:145px;height:145px;border-radius:35px}.core img{width:98px;height:98px}.playerCard{width:155px;padding:9px}.playerAvatar{width:31px;height:31px}.playerCard small{display:none}.playerOne{left:-8%;top:22%}.playerTwo{right:-8%;top:25%}.playerThree{left:-5%;bottom:18%}.compatibility{top:6%;width:126px;padding:12px}.liveMatch{right:-5%;bottom:15%}.gameTag,.gameTagAlt,.scrollCue{display:none}
+  .hero{min-height:auto;padding:125px 20px 70px}.heroCopy h1{font-size:clamp(3.75rem,17vw,5.4rem)}.heroCopy>p{font-size:.95rem}.heroActions,.ctaActions{align-items:stretch;flex-direction:column;gap:17px}.primaryButton,.androidButton{justify-content:space-between;width:100%}.textButton{justify-content:center}.heroMeta{justify-content:space-between;gap:10px}.matchScene{height:510px;min-height:510px;margin-top:20px}.sceneHalo{width:250px;height:250px}.orbit{width:280px;height:280px}.core{width:145px;height:145px;border-radius:35px}.core img{width:98px;height:98px}.playerCard{width:155px;padding:9px}.playerAvatar{width:31px;height:31px}.playerCard small{display:none}.playerOne{left:-8%;top:22%}.playerTwo{right:-8%;top:25%}.playerThree{left:-5%;bottom:18%}.compatibility{top:6%;width:126px;padding:12px}.liveMatch{right:-5%;bottom:15%}.gameTag,.gameTagAlt,.scrollCue{display:none}
   .statsStrip{width:calc(100% - 28px);padding:25px 20px}.statsStrip>p{margin:0}.statsItems{display:grid;grid-template-columns:1fr;gap:14px}.statsItems>span{justify-content:flex-start}
   .productSection,.featuresSection,.stepsSection{padding:95px 20px}.sectionIntro h2,.featuresHeader h2,.stepsIntro h2,.ctaContent h2{font-size:clamp(3rem,14vw,4.6rem)}.productStage{height:650px;margin-top:70px}.desktopMockup{left:-6%;top:0;width:120%;transform:rotateX(3deg) rotateY(4deg) rotateZ(-1.5deg)}.desktopBody{grid-template-columns:51px 1fr}.appSidebar{gap:12px}.appSidebar span{width:29px;height:29px}.appPanel{padding:20px 15px}.appPanelTop h3{font-size:1.15rem}.appPanelTop>span{display:none}.searchCard{grid-template-columns:48px 1fr 32px;padding:10px;gap:9px}.radarMini{width:43px;height:43px}.appColumns{grid-template-columns:1fr}.squadPanel{display:none}.phoneMockup{right:-5%;width:207px;height:418px;padding:21px 12px 12px;border-radius:34px;transform:translateZ(100px) rotateY(-5deg) rotateZ(2deg)}.phoneMockup>h3{font-size:1.3rem;margin:21px 0 18px}.phoneBrand{margin-top:23px}.mobileTabs{left:10px;right:10px;bottom:9px}.floatingNotification{left:0;right:auto;top:auto;bottom:8%;min-width:210px;transform:scale(.9);transform-origin:left bottom}
   .bentoGrid{grid-template-columns:1fr;grid-template-rows:none}.bentoCard{min-height:390px;padding:27px}.dnaVisual{left:27px;right:27px;grid-template-columns:1fr 1fr}.dnaVisual div:nth-child(3){display:none}.bentoCard h3{font-size:1.8rem}.cardIndex{right:26px}.smartCard,.squadsCard,.mobileCard,.safeCard{min-height:390px}
@@ -169,5 +174,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :global(html){scroll-behavior:auto}.aurora,.orbit,.corePulse,.playerCard,.floatingNotification,.liveDot,.radarMini::after,.waveform i,.scrollCue i,.ctaOrb,.ctaOrb>div{animation:none!important}.core,.desktopMockup,.phoneMockup,.bentoCard,.primaryButton{transition:none!important}
+  :global(html){scroll-behavior:auto}.aurora,.orbit,.corePulse,.playerCard,.floatingNotification,.liveDot,.radarMini::after,.waveform i,.scrollCue i,.ctaOrb,.ctaOrb>div{animation:none!important}.core,.desktopMockup,.phoneMockup,.bentoCard,.primaryButton,.androidButton{transition:none!important}
 }

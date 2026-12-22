@@ -6,17 +6,18 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "
 import styles from "./page.module.css";
 
 type Language = "fr" | "en";
-type IconName = "arrow" | "bolt" | "calendar" | "check" | "download" | "headset" | "heart" | "message" | "people" | "radar" | "shield" | "sparkles" | "windows";
-type PublicStats = { onlineUsers: number; downloads: number; latestVersion: string; downloadUrl: string; publishedAt: string | null };
+type IconName = "android" | "arrow" | "bolt" | "calendar" | "check" | "download" | "headset" | "heart" | "message" | "people" | "radar" | "shield" | "sparkles" | "windows";
+type PublicStats = { onlineUsers: number; downloads: number; latestVersion: string; downloadUrl: string; androidDownloadUrl: string; publishedAt: string | null };
 
 const FALLBACK_DOWNLOAD = "https://github.com/SkyLex56930/gamemate-releases/releases/latest/download/launcher_x64-setup.exe";
+const FALLBACK_ANDROID_DOWNLOAD = "https://github.com/SkyLex56930/gamemate-releases/releases/download/v1.0.18/GameMate_Android_1.1.0.apk";
 
 const copy = {
   fr: {
     navProduct: "Le produit", navFeatures: "Fonctionnalités", navHow: "Comment ça marche", login: "Connexion", signup: "Créer mon profil",
     heroBadge: "La rencontre pensée pour les joueurs", heroBefore: "Les bons mates.", heroAccent: "Au bon moment.",
     heroText: "GameMate comprend ta façon de jouer et te connecte aux joueurs avec qui ça peut vraiment matcher — niveau, vibe et disponibilités compris.",
-    download: "Télécharger GameMate", discover: "Voir comment ça marche", free: "Gratuit · Windows 64 bits", matchLive: "MATCH EN DIRECT", compatibility: "Compatibilité", ready: "Prêt à jouer", voice: "Vocal actif",
+    download: "Télécharger pour Windows", androidDownload: "Télécharger pour Android", discover: "Voir comment ça marche", free: "Gratuit · Windows 64 bits", androidFree: "Android · APK", matchLive: "MATCH EN DIRECT", compatibility: "Compatibilité", ready: "Prêt à jouer", voice: "Vocal actif",
     playersOnline: "joueurs en ligne", downloads: "téléchargements", latest: "version actuelle", socialProof: "Un seul profil pour toute ta vie gaming",
     productKicker: "PLUS QU’UN MATCHING", productBefore: "Ton cercle gaming,", productAccent: "réuni au même endroit.",
     productText: "Du premier match à la prochaine session, retrouve tes mates, tes messages et tes squads sur PC comme sur mobile.",
@@ -28,14 +29,14 @@ const copy = {
     safeTitle: "À toi de choisir", safeText: "Ton profil, tes disponibilités et tes préférences restent sous ton contrôle.",
     stepsKicker: "SIMPLE PAR DESIGN", stepsBefore: "Solo maintenant.", stepsAccent: "En squad dans 3 étapes.",
     steps: [["01", "Crée ton Gaming DNA", "Dis-nous à quoi tu joues, comment et quand."], ["02", "Découvre tes matches", "GameMate classe les profils vraiment compatibles."], ["03", "Lance la session", "Message, squad, vocal : tout est déjà prêt."]],
-    ctaKicker: "TON PROCHAIN GG COMMENCE ICI", ctaBefore: "Prêt à rencontrer", ctaAccent: "ta prochaine team ?", ctaText: "Télécharge le Launcher GameMate et commence gratuitement.",
+    ctaKicker: "TON PROCHAIN GG COMMENCE ICI", ctaBefore: "Prêt à rencontrer", ctaAccent: "ta prochaine team ?", ctaText: "Télécharge GameMate sur Windows ou Android et commence gratuitement.",
     version: "Dernière version", released: "publiée le", footerLine: "Good players. Better people.", languageLabel: "Passer le site en anglais",
   },
   en: {
     navProduct: "Product", navFeatures: "Features", navHow: "How it works", login: "Sign in", signup: "Create my profile",
     heroBadge: "The social app built for players", heroBefore: "The right mates.", heroAccent: "At the right time.",
     heroText: "GameMate understands how you play and connects you with people you can truly click with — skill, vibe and availability included.",
-    download: "Download GameMate", discover: "See how it works", free: "Free · Windows 64-bit", matchLive: "LIVE MATCH", compatibility: "Compatibility", ready: "Ready to play", voice: "Voice live",
+    download: "Download for Windows", androidDownload: "Download for Android", discover: "See how it works", free: "Free · Windows 64-bit", androidFree: "Android · APK", matchLive: "LIVE MATCH", compatibility: "Compatibility", ready: "Ready to play", voice: "Voice live",
     playersOnline: "players online", downloads: "downloads", latest: "current version", socialProof: "One profile for your whole gaming life",
     productKicker: "MORE THAN MATCHING", productBefore: "Your gaming circle,", productAccent: "all in one place.",
     productText: "From the first match to the next session, keep your mates, messages and squads close on PC and mobile.",
@@ -47,13 +48,14 @@ const copy = {
     safeTitle: "You stay in control", safeText: "Your profile, availability and preferences remain yours to manage.",
     stepsKicker: "SIMPLE BY DESIGN", stepsBefore: "Solo right now.", stepsAccent: "Squadded in 3 steps.",
     steps: [["01", "Build your Gaming DNA", "Tell us what, how and when you play."], ["02", "Discover your matches", "GameMate ranks the players who truly fit."], ["03", "Launch the session", "Message, squad and voice are already there."]],
-    ctaKicker: "YOUR NEXT GG STARTS HERE", ctaBefore: "Ready to meet", ctaAccent: "your next team?", ctaText: "Download the GameMate Launcher and start for free.",
+    ctaKicker: "YOUR NEXT GG STARTS HERE", ctaBefore: "Ready to meet", ctaAccent: "your next team?", ctaText: "Download GameMate on Windows or Android and start for free.",
     version: "Latest version", released: "released", footerLine: "Good players. Better people.", languageLabel: "Switch the website to French",
   },
 } as const;
 
 function Icon({ name }: { name: IconName }) {
   const paths: Record<IconName, ReactNode> = {
+    android: <><path d="M6 9a6 6 0 0 1 12 0v8H6z"/><path d="M8 5 6.5 3M16 5 17.5 3M6 11H4v6m14-6h2v6M9 17v3m6-3v3"/><circle cx="9.5" cy="8" r=".5"/><circle cx="14.5" cy="8" r=".5"/></>,
     arrow: <><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></>, bolt: <path d="m13 2-9 12h8l-1 8 9-12h-8z"/>,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></>, check: <path d="m5 12 4 4L19 6"/>,
     download: <><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M5 21h14"/></>, headset: <><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2Zm16 0a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2Z"/></>,
@@ -68,7 +70,7 @@ function Icon({ name }: { name: IconName }) {
 export default function HomePage() {
   const sceneRef = useRef<HTMLDivElement | null>(null);
   const [lang, setLang] = useState<Language>("fr");
-  const [stats, setStats] = useState<PublicStats>({ onlineUsers: 0, downloads: 0, latestVersion: "—", downloadUrl: FALLBACK_DOWNLOAD, publishedAt: null });
+  const [stats, setStats] = useState<PublicStats>({ onlineUsers: 0, downloads: 0, latestVersion: "—", downloadUrl: FALLBACK_DOWNLOAD, androidDownloadUrl: FALLBACK_ANDROID_DOWNLOAD, publishedAt: null });
   const t = copy[lang];
 
   useEffect(() => {
@@ -106,8 +108,8 @@ export default function HomePage() {
       <div className={styles.heroGrid}>
         <div className={styles.heroCopy}>
           <div className={styles.heroBadge}><span><Icon name="sparkles" /></span>{t.heroBadge}</div><h1><span>{t.heroBefore}</span><strong>{t.heroAccent}</strong></h1><p>{t.heroText}</p>
-          <div className={styles.heroActions}><a href={stats.downloadUrl || FALLBACK_DOWNLOAD} className={styles.primaryButton}><Icon name="windows" />{t.download}<span><Icon name="download" /></span></a><a href="#product" className={styles.textButton}>{t.discover}<Icon name="arrow" /></a></div>
-          <div className={styles.heroMeta}><span><Icon name="check" />{t.free}</span><span className={styles.avatarMini}><i>MK</i><i>JL</i><i>+9</i></span></div>
+          <div className={styles.heroActions}><a href={stats.downloadUrl || FALLBACK_DOWNLOAD} className={styles.primaryButton}><Icon name="windows" />{t.download}<span><Icon name="download" /></span></a><a href={stats.androidDownloadUrl || FALLBACK_ANDROID_DOWNLOAD} className={styles.androidButton}><Icon name="android" />{t.androidDownload}<span><Icon name="download" /></span></a><a href="#product" className={styles.textButton}>{t.discover}<Icon name="arrow" /></a></div>
+          <div className={styles.heroMeta}><span><Icon name="check" />{t.free}</span><span><Icon name="check" />{t.androidFree}</span><span className={styles.avatarMini}><i>MK</i><i>JL</i><i>+9</i></span></div>
         </div>
         <div ref={sceneRef} className={styles.matchScene} onPointerMove={onSceneMove} onPointerLeave={resetScene}>
           <div className={styles.sceneFloor}/><div className={styles.sceneHalo}/><div className={styles.orbit}><span/><span/><span/><span/></div>
@@ -151,7 +153,7 @@ export default function HomePage() {
 
     <section id="how" className={styles.stepsSection}><div className={styles.stepsIntro}><p className={styles.kicker}>{t.stepsKicker}</p><h2>{t.stepsBefore}<br/><span>{t.stepsAccent}</span></h2></div><div className={styles.stepsList}>{t.steps.map(([number,title,text],index)=><article key={number}><span>{number}</span><div className={styles.stepIcon}><Icon name={(["sparkles","radar","headset"] as IconName[])[index]}/></div><div><h3>{title}</h3><p>{text}</p></div>{index < 2 && <i/>}</article>)}</div></section>
 
-    <section className={styles.ctaSection}><div className={styles.ctaGrid}/><div className={styles.ctaOrb}><div><Image src="/gamemate-mark-transparent.png" alt="" width={150} height={150}/></div><i/><i/></div><div className={styles.ctaContent}><p className={styles.kicker}>{t.ctaKicker}</p><h2>{t.ctaBefore}<br/><span>{t.ctaAccent}</span></h2><p>{t.ctaText}</p><div className={styles.ctaActions}><a href={stats.downloadUrl || FALLBACK_DOWNLOAD} className={styles.primaryButton}><Icon name="windows"/>{t.download}<span><Icon name="download"/></span></a><Link href="/signup" className={styles.textButton}>{t.signup}<Icon name="arrow"/></Link></div><small>{t.version} {stats.latestVersion}{publishedLabel ? ` · ${t.released} ${publishedLabel}` : ""}</small></div></section>
+    <section className={styles.ctaSection}><div className={styles.ctaGrid}/><div className={styles.ctaOrb}><div><Image src="/gamemate-mark-transparent.png" alt="" width={150} height={150}/></div><i/><i/></div><div className={styles.ctaContent}><p className={styles.kicker}>{t.ctaKicker}</p><h2>{t.ctaBefore}<br/><span>{t.ctaAccent}</span></h2><p>{t.ctaText}</p><div className={styles.ctaActions}><a href={stats.downloadUrl || FALLBACK_DOWNLOAD} className={styles.primaryButton}><Icon name="windows"/>{t.download}<span><Icon name="download"/></span></a><a href={stats.androidDownloadUrl || FALLBACK_ANDROID_DOWNLOAD} className={styles.androidButton}><Icon name="android"/>{t.androidDownload}<span><Icon name="download"/></span></a><Link href="/signup" className={styles.textButton}>{t.signup}<Icon name="arrow"/></Link></div><small>{t.version} {stats.latestVersion}{publishedLabel ? ` · ${t.released} ${publishedLabel}` : ""}</small></div></section>
 
     <footer className={styles.footer}><div><Link href="/" className={styles.brand}><span className={styles.brandMark}><Image src="/gamemate-mark-transparent.png" alt="" width={46} height={46}/></span><span className={styles.wordmark}>Game<b>Mate</b></span></Link><p>{t.footerLine}</p></div><div className={styles.footerLinks}><a href="#product">{t.navProduct}</a><a href="#features">{t.navFeatures}</a><a href="#how">{t.navHow}</a><Link href="/login">{t.login}</Link></div><small>© {new Date().getFullYear()} GameMate</small></footer>
   </main>;
