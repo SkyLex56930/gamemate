@@ -86,6 +86,8 @@
 .androidButton > svg { font-size: 1.2rem; color: #65e3b6; }
 .androidButton > span { width: 40px; height: 40px; display: grid; place-items: center; margin-left: 4px; border-radius: 11px; background: rgba(99,156,244,.12); }
 .androidButton:hover { transform: translateY(-3px); border-color: #65e3b6; background: rgba(22,46,74,.85); }
+.heroActions { gap: 10px; }
+.heroActions .primaryButton > span, .heroActions .androidButton > span { display: none; }
 .primaryButton:focus-visible, .androidButton:focus-visible { outline: 2px solid #65e3b6; outline-offset: 3px; }
 .textButton { display: inline-flex; align-items: center; gap: 10px; color: #c5cde0; font-size: .8rem; font-weight: 800; }
 .textButton svg { transition: transform .2s ease; }
