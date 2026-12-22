@@ -19,8 +19,11 @@ type GitHubRelease = {
 const RELEASES_URL =
   "https://api.github.com/repos/SkyLex56930/gamemate-releases/releases?per_page=100";
 const LAUNCHER_ASSET = "launcher_x64-setup.exe";
+const ANDROID_ASSET = /^GameMate_Android_.*\.apk$/i;
 const FALLBACK_DOWNLOAD =
   "https://github.com/SkyLex56930/gamemate-releases/releases/latest/download/launcher_x64-setup.exe";
+const FALLBACK_ANDROID_DOWNLOAD =
+  "https://github.com/SkyLex56930/gamemate-releases/releases/download/v1.0.18/GameMate_Android_1.1.0.apk";
 
 async function getOnlineUsers() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -56,6 +59,8 @@ export async function GET() {
   let latestVersion = "—";
   let publishedAt: string | null = null;
   let downloadUrl = FALLBACK_DOWNLOAD;
+  let androidDownloadUrl = FALLBACK_ANDROID_DOWNLOAD;
+  let androidFound = false;
   let downloads = 0;
 
   try {
@@ -74,6 +79,12 @@ export async function GET() {
       );
 
       for (const release of published) {
+        const android = release.assets.find((asset) => ANDROID_ASSET.test(asset.name));
+        if (android && !androidFound) {
+          androidDownloadUrl = android.browser_download_url;
+          androidFound = true;
+        }
+
         const launcher = release.assets.find(
           (asset) => asset.name === LAUNCHER_ASSET,
         );
@@ -99,6 +110,7 @@ export async function GET() {
       downloads,
       latestVersion,
       downloadUrl,
+      androidDownloadUrl,
       publishedAt,
     },
     {
