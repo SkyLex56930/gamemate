@@ -28,7 +28,7 @@ export default function VoiceOverlaySettings({ onNotice }: Props) {
   return (
     <div className="voice-overlay-settings">
       <div className="voice-overlay-settings-preview" aria-hidden="true">
-        <div className="overlay-preview-title"><img src="/gamemate-mark-transparent.png" alt="" /><span><strong>Escouade classée</strong><small>VOCAL SQUAD</small></span></div>
+        <div className="overlay-preview-title"><img src="/hushback/ghost.svg" alt="" /><span><strong>Escouade classée</strong><small>VOCAL SQUAD</small></span></div>
         {[
           { name: "Alex · toi", status: "mic", color: "cyan" },
           { name: "Nova", status: "speaking", color: "violet" },

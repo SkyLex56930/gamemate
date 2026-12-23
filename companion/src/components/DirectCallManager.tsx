@@ -1,3 +1,4 @@
+import { bindOfferedMedia } from "../lib/offeredMedia";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel, Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
@@ -100,6 +101,7 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
 
   const channelRef = useRef<RealtimeChannel | null>(null);
   const peerRef = useRef<RTCPeerConnection | null>(null);
+  const pendingOffer = useRef<RTCPeerConnection | null>(null);
   const audioTransceiverRef = useRef<RTCRtpTransceiver | null>(null);
   const videoTransceiverRef = useRef<RTCRtpTransceiver | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -118,7 +120,7 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
   const nativeNotifiedCallRef = useRef<string | null>(null);
 
   const userId = session?.user.id ?? null;
-  const otherName = call?.other_display_name || call?.other_username || "Joueur GameMate";
+  const otherName = call?.other_display_name || call?.other_username || "Joueur HUSHBACK";
   const incoming = Boolean(call && userId && call.callee_id === userId);
 
   useEffect(() => {
@@ -137,7 +139,12 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
       void supabase.removeChannel(channelRef.current);
     }
     channelRef.current = null;
-    peerRef.current?.close();
+    if (peerRef.current) {
+      peerRef.current.onconnectionstatechange = null;
+      peerRef.current.ontrack = null;
+      peerRef.current.onicecandidate = null;
+      peerRef.current.close();
+    }
     peerRef.current = null;
     audioTransceiverRef.current = null;
     videoTransceiverRef.current = null;
@@ -149,6 +156,7 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
     screenStreamRef.current = null;
     localStreamRef.current?.getTracks().forEach((track) => track.stop());
     localStreamRef.current = null;
+    remoteStreamRef.current?.getTracks().forEach(track => { track.onended = null; track.stop(); });
     remoteStreamRef.current = null;
     cameraTrackRef.current = null;
     mutedRef.current = false;
@@ -186,7 +194,7 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
     });
 
     if (error || !data) {
-      console.error("GameMate direct call details:", error);
+      console.error("HUSHBACK direct call details:", error);
       return;
     }
 
@@ -309,7 +317,7 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
     try {
       await prepareCamera();
     } catch (error) {
-      console.error("GameMate camera:", error);
+      console.error("HUSHBACK camera:", error);
       setNotice(friendlyVideoError(error));
     }
   }, [prepareCamera, prepareMicrophone]);
@@ -323,14 +331,16 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
     const videoTrack = screenStreamRef.current?.getVideoTracks()[0]
       ?? (cameraEnabledRef.current ? cameraTrackRef.current : null);
 
-    audioTransceiverRef.current = peer.addTransceiver(audioTrack ?? "audio", {
-      direction: "sendrecv",
-      ...(audioTrack && stream ? { streams: [stream] } : {}),
-    });
-    videoTransceiverRef.current = peer.addTransceiver(videoTrack ?? "video", {
-      direction: "sendrecv",
-      ...(videoTrack && stream ? { streams: [stream] } : {}),
-    });
+    if (activeCall.caller_id === userId) {
+      audioTransceiverRef.current = peer.addTransceiver(audioTrack ?? "audio", {
+        direction: "sendrecv",
+        ...(audioTrack && stream ? { streams: [stream] } : {}),
+      });
+      videoTransceiverRef.current = peer.addTransceiver(videoTrack ?? "video", {
+        direction: "sendrecv",
+        ...(videoTrack && stream ? { streams: [stream] } : {}),
+      });
+    }
 
     peer.onicecandidate = (event) => {
       if (!event.candidate) return;
@@ -361,7 +371,7 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
         }, 8000);
       } else if (peer.connectionState === "failed") {
         setNotice("Connexion à l’appel impossible");
-        void supabase.rpc("end_direct_call_v16", { p_call_id: activeCall.id });
+        void supabase.rpc("end_direct_call_v16", { p_call_id: activeCall.id }).then(({ error }) => { if (error) console.error(error); });
       } else if (peer.connectionState === "connected" && disconnectTimerRef.current !== null) {
         window.clearTimeout(disconnectTimerRef.current);
         disconnectTimerRef.current = null;
@@ -370,7 +380,7 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
 
     peerRef.current = peer;
     return peer;
-  }, [sendSignal]);
+  }, [sendSignal, userId]);
 
   const flushPendingIce = useCallback(async (peer: RTCPeerConnection) => {
     const queued = pendingIceRef.current;
@@ -379,25 +389,30 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
       try {
         await peer.addIceCandidate(candidate);
       } catch (error) {
-        console.error("GameMate direct call ICE:", error);
+        console.error("HUSHBACK direct call ICE:", error);
       }
     }
   }, []);
 
   const createOffer = useCallback(async (activeCall: DirectCall) => {
     const peer = ensurePeer(activeCall);
-    if (peer.signalingState !== "stable" || peer.localDescription) return;
+    if (peer.signalingState !== "stable" || peer.localDescription || pendingOffer.current === peer) return;
+    pendingOffer.current = peer;
     try {
       const offer = await peer.createOffer();
+      if (peerRef.current !== peer) return;
       await peer.setLocalDescription(offer);
+      if (peerRef.current !== peer) return;
       sendSignal({
         to: activeCall.other_user_id,
         kind: "offer",
         description: { type: offer.type, sdp: offer.sdp },
       });
     } catch (error) {
-      console.error("GameMate direct call offer:", error);
-      setNotice("La liaison de l’appel n’a pas pu être créée");
+      console.error("HUSHBACK direct call offer:", error);
+      if (peerRef.current === peer) setNotice("La liaison de l’appel n’a pas pu être créée");
+    } finally {
+      if (pendingOffer.current === peer) pendingOffer.current = null;
     }
   }, [ensurePeer, sendSignal]);
 
@@ -415,6 +430,11 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
       if (signal.kind === "offer" && signal.description) {
         await peer.setRemoteDescription(signal.description);
         await flushPendingIce(peer);
+        const media = await bindOfferedMedia(peer, localStreamRef.current?.getAudioTracks()[0] ?? null,
+          screenStreamRef.current?.getVideoTracks()[0] ?? (cameraEnabledRef.current ? cameraTrackRef.current : null));
+        if (peer !== peerRef.current) return;
+        audioTransceiverRef.current = media.audio;
+        videoTransceiverRef.current = media.video;
         const answer = await peer.createAnswer();
         await peer.setLocalDescription(answer);
         sendSignal({
@@ -430,7 +450,7 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
         else pendingIceRef.current = [...pendingIceRef.current, signal.candidate];
       }
     } catch (error) {
-      console.error("GameMate direct call signal:", error);
+      console.error("HUSHBACK direct call signal:", error);
       setNotice("Erreur pendant la négociation de l’appel");
     }
   }, [ensurePeer, flushPendingIce, sendSignal, userId]);
@@ -440,6 +460,7 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
 
     try {
       await prepareLocalMedia(withCamera);
+      if (channelRef.current || callRef.current?.id !== activeCall.id || callRef.current.status !== "active") return;
       const channel = supabase.channel(`direct-call:${activeCall.id}`, {
         config: {
           private: true,
@@ -478,7 +499,7 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
             await channel.track({ user_id: userId, joined_at: new Date().toISOString() });
             sendMediaState();
           } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-            console.error("GameMate direct call channel:", error);
+            console.error("HUSHBACK direct call channel:", error);
             setNotice("Connexion privée à l’appel impossible");
           }
         });
@@ -496,7 +517,7 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
 
   const startCall = useCallback(async (calleeId: string, mode: MediaMode = "audio") => {
     if (!userId) {
-      setNotice("Reconnecte-toi à GameMate avant de lancer un appel");
+      setNotice("Reconnecte-toi à HUSHBACK avant de lancer un appel");
       return;
     }
     if (busy) {
@@ -511,7 +532,7 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
     setBusy(true);
     setNotice(mode === "video" ? "Préparation de l’appel vidéo…" : "Préparation de l’appel…");
     autoCameraRef.current = mode === "video";
-    console.info("[GameMate calls] start requested", { calleeId, mode });
+    console.info("[HUSHBACK calls] start requested", { calleeId, mode });
     try {
       const { data, error } = await supabase.rpc("start_direct_call_v19", {
         p_callee_id: calleeId,
@@ -519,16 +540,17 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
       });
 
       if (error || !data) {
-        console.error("GameMate start direct call:", error);
+        console.error("HUSHBACK start direct call:", error);
         setNotice(callError(error?.message));
         return;
       }
 
-      console.info("[GameMate calls] start accepted", { callId: (data as { id: string }).id });
+      console.info("[HUSHBACK calls] start accepted", { callId: (data as { id: string }).id });
+      setNotice("");
       requestSquadVoiceExit();
       await loadCall((data as { id: string }).id);
     } catch (error) {
-      console.error("GameMate start direct call / unexpected:", error);
+      console.error("HUSHBACK start direct call / unexpected:", error);
       setNotice("La demande d’appel a échoué. Vérifie ta connexion puis réessaie.");
     } finally {
       setBusy(false);
@@ -617,13 +639,13 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
     setFeedbackBusy(false);
 
     if (error) {
-      console.error("GameMate call feedback:", error);
+      console.error("HUSHBACK call feedback:", error);
       setFeedbackError("Ton avis n’a pas pu être envoyé. Réessaie dans un instant.");
       return;
     }
 
     setFeedbackCall(null);
-    setNotice("Merci, ton avis nous aide à améliorer les appels GameMate.");
+    setNotice("Merci, ton avis nous aide à améliorer les appels HUSHBACK.");
   }, [feedbackBusy, feedbackCall, feedbackComment, feedbackRating, feedbackTags]);
 
   const toggleMute = useCallback(() => {
@@ -856,6 +878,18 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
   }, [call, incoming]);
 
   useEffect(() => {
+    const id = call?.id;
+    if (!id || call?.status !== "active") return;
+    const pulse = async () => {
+      const { data } = await supabase.rpc("heartbeat_direct_call_v22", { p_call_id: id });
+      if (data && data !== "active" && callRef.current?.id === id) await loadCall(id);
+    };
+    void pulse();
+    const timer = window.setInterval(() => void pulse(), 15000);
+    return () => window.clearInterval(timer);
+  }, [call?.id, call?.status, loadCall]);
+
+  useEffect(() => {
     if (!call || call.status !== "active") return;
     void connectMedia(call);
     const origin = call.answered_at ? new Date(call.answered_at).getTime() : Date.now();
@@ -915,7 +949,7 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
     <aside className={`dc18 ${call.status} ${incoming ? "incoming" : "outgoing"} ${showStage ? "with-stage" : ""}`} aria-live="polite">
       {showStage ? (
         <div className="dc18-stage">
-          <DirectRemoteMedia stream={remoteStream} muted={deafened} video />
+          <DirectRemoteMedia stream={remoteStream} muted video />
           {!remoteVideoVisible ? (
             <div className="dc18-stage-placeholder">
               <span className="dc18-stage-avatar">
@@ -977,7 +1011,7 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
       </div>
 
       {notice && call.status === "active" ? <div className="dc18-notice">{notice}</div> : null}
-      {!showStage && remoteStream ? <DirectRemoteMedia stream={remoteStream} muted={deafened} video={false} /> : null}
+      {remoteStream ? <DirectRemoteMedia stream={remoteStream} muted={deafened} video={false} /> : null}
     </aside>
     {feedbackLayer}
     </>
@@ -1038,7 +1072,7 @@ function DirectRemoteMedia({ stream, muted, video }: { stream: MediaStream | nul
   useEffect(() => {
     const media = ref.current;
     if (!media || !stream) return undefined;
-    media.srcObject = stream;
+    media.srcObject = new MediaStream(video ? stream.getVideoTracks() : stream.getAudioTracks());
     void applyPreferredOutput(media).then(() => media.play()).catch(() => undefined);
     const updateOutput = () => void applyPreferredOutput(media).catch(() => undefined);
     window.addEventListener("gamemate-audio-devices-changed", updateOutput);
@@ -1054,7 +1088,7 @@ function DirectRemoteMedia({ stream, muted, video }: { stream: MediaStream | nul
   }, [muted]);
 
   return video
-    ? <video ref={(node) => { ref.current = node; }} className="dc18-remote-video" autoPlay playsInline />
+    ? <video ref={(node) => { ref.current = node; }} className="dc18-remote-video" muted autoPlay playsInline />
     : <audio ref={(node) => { ref.current = node; }} autoPlay />;
 }
 
@@ -1112,7 +1146,7 @@ function CallFeedbackModal({
   onSubmit: () => void;
   onDismiss: () => void;
 }) {
-  const name = call.other_display_name || call.other_username || "Joueur GameMate";
+  const name = call.other_display_name || call.other_username || "Joueur HUSHBACK";
   const duration = call.answered_at && call.ended_at
     ? Math.max(0, Math.floor((new Date(call.ended_at).getTime() - new Date(call.answered_at).getTime()) / 1000))
     : 0;

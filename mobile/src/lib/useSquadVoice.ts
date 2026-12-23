@@ -217,7 +217,7 @@ export function useSquadVoice(userId: string) {
       if (generation.current !== currentGeneration) return;
       dispose(); setStatus("idle"); setRoom(null);
       setError(String(cause).includes("native module")
-        ? "Installe la nouvelle version de GameMate pour activer le vocal sur ton téléphone."
+        ? "Installe la nouvelle version de HUSHBACK pour activer le vocal sur ton téléphone."
         : "Microphone ou connexion au vocal indisponible. Vérifie l’autorisation du micro puis réessaie.");
     }
   }, [dispose, handleSignal, syncPresence, userId]);

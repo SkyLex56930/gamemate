@@ -196,7 +196,7 @@ export default function AudioDeviceSettings({ onNotice }: Props) {
 
       <div className="audio-device-grid">
         <section className="audio-device-card">
-          <header><span>MIC</span><div><strong>Périphérique d’entrée</strong><small>Microphone utilisé par GameMate</small></div></header>
+          <header><span>MIC</span><div><strong>Périphérique d’entrée</strong><small>Microphone utilisé par HUSHBACK</small></div></header>
           <label>
             <span>Source d’entrée</span>
             <select value={preferences.inputDeviceId} onChange={(event) => updatePreference("inputDeviceId", event.target.value)}>
@@ -236,7 +236,7 @@ export default function AudioDeviceSettings({ onNotice }: Props) {
 
           <div className="audio-output-note">
             <span><Icon name={outputSelectionAvailable ? "check" : "info"} size={16} /></span>
-            <p>{outputSelectionAvailable ? "Les sons GameMate utilisent immédiatement cette sortie." : "Le WebView utilise la sortie Windows par défaut sur cet appareil."}</p>
+            <p>{outputSelectionAvailable ? "Les sons HUSHBACK utilisent immédiatement cette sortie." : "Le WebView utilise la sortie Windows par défaut sur cet appareil."}</p>
           </div>
 
           <button type="button" className="audio-test-button" onClick={() => void testSpeaker()}>
@@ -246,7 +246,7 @@ export default function AudioDeviceSettings({ onNotice }: Props) {
       </div>
 
       <section className="audio-processing">
-        <header><div><strong>Traitement de la voix</strong><small>Appliqué au test micro et prêt pour le futur vocal GameMate.</small></div><span>LOCAL</span></header>
+        <header><div><strong>Traitement de la voix</strong><small>Appliqué au test micro et prêt pour le futur vocal HUSHBACK.</small></div><span>LOCAL</span></header>
         <div>
           <ProcessingToggle label="Annulation d’écho" description="Limite le retour des haut-parleurs." checked={preferences.echoCancellation} onChange={(value) => updatePreference("echoCancellation", value)} />
           <ProcessingToggle label="Réduction du bruit" description="Atténue les bruits continus." checked={preferences.noiseSuppression} onChange={(value) => updatePreference("noiseSuppression", value)} />

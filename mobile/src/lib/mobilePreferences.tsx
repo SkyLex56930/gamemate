@@ -19,7 +19,7 @@ export type MobilePreferences = {
 };
 
 export const accentPalettes: Record<Accent, { label: string; primary: string; light: string; secondary: string }> = {
-  violet: { label: "GameMate", primary: "#7C5CFF", light: "#B8A7FF", secondary: "#20DCFF" },
+  violet: { label: "HUSHBACK", primary: "#A137EF", light: "#E3A9FF", secondary: "#D889FF" },
   cyan: { label: "Cyan pulse", primary: "#05B5DA", light: "#69EAF7", secondary: "#7C5CFF" },
   magenta: { label: "Magenta rush", primary: "#DE39C2", light: "#FF8BE2", secondary: "#6864FF" },
   emerald: { label: "Emerald ops", primary: "#15BE89", light: "#69EFBF", secondary: "#23BFE1" },

@@ -44,7 +44,7 @@ export default async function PreferencesPage() {
     .eq("user_id", user.id);
 
   return (
-    <main className="min-h-screen bg-[#050812] text-white">
+    <main className="min-h-screen bg-[#08060F] text-white">
       <div className="mx-auto max-w-6xl px-5 py-8 md:px-8 md:py-12">
         <Link
           href="/dashboard"
@@ -55,7 +55,7 @@ export default async function PreferencesPage() {
 
         <div className="mt-8">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
-            Profil GameMate
+            Profil Hushback
           </p>
 
           <h1 className="mt-2 text-3xl font-bold md:text-4xl">
@@ -63,7 +63,7 @@ export default async function PreferencesPage() {
           </h1>
 
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-400">
-            Choisis ce que tu veux trouver sur GameMate.
+            Choisis ce que tu veux trouver sur Hushback.
             Ces préférences seront utilisées pour améliorer tes futures
             recommandations et ton matching.
           </p>

@@ -18,30 +18,34 @@ import { supabase } from "./src/lib/supabase";
 import { startMobilePresence, stopMobilePresence } from "./src/lib/presence";
 import { AppNavigator } from "./src/navigation/AppNavigator";
 import { MobilePreferencesProvider } from "./src/lib/mobilePreferences";
+import { useFonts } from "expo-font";
+import { BrandLogo } from "./src/components/BrandLogo";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { theme } from "./src/theme/theme";
 import { DirectCallsProvider } from "./src/lib/directCalls";
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts({ Anton: require("./assets/hushback/Anton.ttf") });
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let mounted = true;
-
-    supabase.auth.getSession().then(({ data }) => {
+    let observed = false;
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!mounted) return;
-
-      setSession(data.session);
+      observed = true;
+      setSession(nextSession);
       setLoading(false);
     });
-
-    const { data } = supabase.auth.onAuthStateChange(
-      (_event, nextSession) => {
-        setSession(nextSession);
-      }
-    );
-
+    // Never let an older async read override a sign-in or sign-out event.
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (mounted && !observed && !error) setSession(data.session);
+    }).catch(() => {
+      // The form remains available when the stored session cannot be read.
+    }).finally(() => {
+      if (mounted) setLoading(false);
+    });
     return () => {
       mounted = false;
       data.subscription.unsubscribe();
@@ -83,12 +87,13 @@ export default function App() {
       {Platform.OS === "android" && <NavigationBar hidden />}
       <MobilePreferencesProvider>
         <SafeAreaView style={styles.root} edges={["top"]}>
-          {loading ? (
+          {loading || (!fontsLoaded && !fontError) ? (
             <View style={styles.loading}>
-              <ActivityIndicator size="large" />
+              <BrandLogo style={{ width: 244, height: 90 }} />
+              <ActivityIndicator color={theme.colors.cyan} style={{ marginTop: 16 }} />
             </View>
           ) : session ? (
-            <DirectCallsProvider session={session}>
+            <DirectCallsProvider key={session.user.id} session={session}>
               <AppNavigator session={session} />
             </DirectCallsProvider>
           ) : (

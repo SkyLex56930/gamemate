@@ -4,6 +4,7 @@ export type ProfileCompletionInput = {
     display_name?: string | null;
     avatar_url?: string | null;
     banner_url?: string | null;
+    equipped_banner_cosmetic_id?: string | null;
     bio?: string | null;
     region?: string | null;
     language?: string | null;
@@ -64,7 +65,7 @@ export function getProfileCompletion(input: ProfileCompletionInput) {
       label: "Bannière",
       description: "Personnalise l'en-tête de ton profil.",
       points: 5,
-      done: Boolean(profile?.banner_url),
+      done: Boolean(profile?.banner_url || profile?.equipped_banner_cosmetic_id),
       section: "identity",
     },
     {
@@ -78,7 +79,7 @@ export function getProfileCompletion(input: ProfileCompletionInput) {
     {
       id: "location",
       label: "Région et langue",
-      description: "Aide GameMate à proposer des joueurs compatibles.",
+      description: "Aide HUSHBACK à proposer des joueurs compatibles.",
       points: 10,
       done: Boolean(profile?.region?.trim() && profile?.language?.trim()),
       section: "identity",
@@ -87,7 +88,7 @@ export function getProfileCompletion(input: ProfileCompletionInput) {
       id: "games",
       label: "Jeux et plateformes",
       description: "Ajoute au moins un jeu à ton profil.",
-      points: 15,
+      points: 20,
       done: userGames.length > 0,
       section: "games",
     },

@@ -94,7 +94,15 @@ export default function MessagesPage({
   const [conversations, setConversations] = useState<ConversationView[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [draft, setDraft] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draft = drafts[selectedConversationId ?? ""] ?? "";
+  const [onlyUnread, setOnlyUnread] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [needle, setNeedle] = useState("");
+  const [cursor, setCursor] = useState(0);
+  const sideInput = useRef<HTMLInputElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const hit = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("conversations");
   const [friends, setFriends] = useState<FriendWithPresence[]>([]);
@@ -370,11 +378,12 @@ export default function MessagesPage({
 
   const loadMessages = useCallback(
     async (conversationId: string, background = false) => {
-      if (!userId) return;
+      if (!userId || selectedConversationIdRef.current !== conversationId) return;
 
       const requestId = ++messageRequestIdRef.current;
 
       if (!background) {
+        setMessages([]);
         setLoadingMessages(true);
         setError("");
       }
@@ -385,24 +394,16 @@ export default function MessagesPage({
         .eq("conversation_id", conversationId)
         .order("created_at", { ascending: true });
 
+      if (requestId !== messageRequestIdRef.current || selectedConversationIdRef.current !== conversationId) return;
       if (messagesError) {
         console.error("Messages / thread:", messagesError);
-        if (!background) {
-          setError("Impossible de charger cette conversation.");
-          setLoadingMessages(false);
-        }
-        return;
-      }
-
-      if (
-        requestId !== messageRequestIdRef.current ||
-        selectedConversationIdRef.current !== conversationId
-      ) {
+        if (!background) setError("Impossible de charger cette conversation.");
+        setLoadingMessages(false);
         return;
       }
 
       setMessages((data ?? []) as Message[]);
-      if (!background) setLoadingMessages(false);
+      setLoadingMessages(false);
 
       const { error: readError } = await supabase.rpc("mark_conversation_read", {
         p_conversation_id: conversationId,
@@ -477,6 +478,8 @@ export default function MessagesPage({
       const conversation = data as Conversation;
       forceBottomRef.current = true;
       stickToBottomRef.current = true;
+      setFinding(false); setNeedle(""); setCursor(0);
+      setMessages([]);
       selectedConversationIdRef.current = conversation.id;
       setSelectedConversationId(conversation.id);
       onInitialUserHandled();
@@ -587,62 +590,77 @@ export default function MessagesPage({
     const body = threadBodyRef.current;
     if (!body) return;
 
-    if (!forceBottomRef.current && !stickToBottomRef.current) return;
-
-    const jumpToBottom = () => {
+    if ((finding && needle.trim()) || (!forceBottomRef.current && !stickToBottomRef.current)) return;
+    const frame = requestAnimationFrame(() => {
       body.scrollTop = Math.max(0, body.scrollHeight - body.clientHeight);
-    };
-
-    requestAnimationFrame(() => {
-      jumpToBottom();
-      requestAnimationFrame(() => {
-        jumpToBottom();
-        setTimeout(jumpToBottom, 60);
-        setTimeout(jumpToBottom, 180);
-      });
     });
-
     forceBottomRef.current = false;
-  }, [messages, selectedConversationId, loadingMessages]);
+    return () => cancelAnimationFrame(frame);
+  }, [messages, selectedConversationId, loadingMessages, finding, needle]);
 
   const selectedConversation =
     conversations.find(
       (conversation) => conversation.conversation.id === selectedConversationId
     ) ?? null;
 
+  const matches = useMemo(() => {
+    const term = fold(needle);
+    return term && finding ? messages.filter(m => !parseVoiceMessage(m.body) && fold(m.body).includes(term)) : [];
+  }, [needle, finding, messages]);
+  const matchIndex = matches.length ? Math.min(cursor, matches.length - 1) : 0;
+  const matchId = matches[matchIndex]?.id;
+  useEffect(() => {
+    if (matchId) hit.current?.scrollIntoView({ block: "center" });
+  }, [matchId]);
+  function step(delta: number) {
+    if (matches.length) setCursor((matchIndex + delta + matches.length) % matches.length);
+  }
+  function changeList(tab: SidebarTab) {
+    setSidebarTab(tab);
+    setOnlyUnread(false);
+    setQuery("");
+  }
+  function newMessage() {
+    changeList("friends");
+    requestAnimationFrame(() => sideInput.current?.focus());
+  }
+  const filteredCalls = callHistory.filter(x => fold([x.other_display_name, x.other_username, callHistoryLabel(x)].join(" ")).includes(fold(query).replace(/^@/, "")));
   const filteredConversations = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) return conversations;
+    const normalized = fold(query).replace(/^@/, "");
+    const rows = onlyUnread ? conversations.filter(item => item.unread > 0) : conversations;
+    if (!normalized) return rows;
 
-    return conversations.filter(({ profile, lastMessage }) =>
+    return rows.filter(({ profile, lastMessage }) =>
       [
         profile.display_name,
         profile.username,
         profile.region,
         profile.language,
-        lastMessage?.body,
+        lastMessage ? messagePreview(lastMessage.body) : "",
       ]
         .filter(Boolean)
         .join(" ")
-        .toLowerCase()
+        .toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .includes(normalized)
     );
-  }, [conversations, query]);
+  }, [conversations, query, onlyUnread]);
 
   const filteredFriends = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
+    const normalized = fold(query).replace(/^@/, "");
     if (!normalized) return friends;
 
     return friends.filter(({ profile }) =>
       [profile.display_name, profile.username, profile.region, profile.language]
         .filter(Boolean)
         .join(" ")
-        .toLowerCase()
+        .toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .includes(normalized)
     );
   }, [friends, query]);
 
   async function selectConversation(conversationId: string) {
+    if (recording || sendingVoice) { setError("Termine ton vocal avant de changer de discussion."); return; }
+    setFinding(false); setNeedle(""); setCursor(0);
     forceBottomRef.current = true;
     stickToBottomRef.current = true;
     selectedConversationIdRef.current = conversationId;
@@ -651,12 +669,14 @@ export default function MessagesPage({
   }
 
   async function openFriendConversation(friendUserId: string) {
+    if (recording || sendingVoice) { setError("Termine ton vocal avant de changer de discussion."); return; }
+    setFinding(false); setNeedle(""); setCursor(0);
     forceBottomRef.current = true;
     setError("");
 
     const existing = conversations.find((item) => item.profile.id === friendUserId);
     if (existing) {
-      setSidebarTab("conversations");
+      changeList("conversations");
       await selectConversation(existing.conversation.id);
       return;
     }
@@ -673,7 +693,8 @@ export default function MessagesPage({
     }
 
     const conversation = data as Conversation;
-    setSidebarTab("conversations");
+    changeList("conversations");
+    setMessages([]);
     selectedConversationIdRef.current = conversation.id;
     setSelectedConversationId(conversation.id);
     await loadConversations();
@@ -700,6 +721,7 @@ export default function MessagesPage({
 
     const conversationId = selectedConversationId;
     setSending(true);
+    setFinding(false);
     setError("");
 
     const body = draft.trim();
@@ -724,7 +746,13 @@ export default function MessagesPage({
       return;
     }
 
-    setDraft("");
+    setDrafts(prev => prev[conversationId] === draft ? { ...prev, [conversationId]: "" } : prev);
+    if (selectedConversationIdRef.current !== conversationId) {
+      setSending(false);
+      void loadConversations(true);
+      return;
+    }
+    composer.current?.focus();
     forceBottomRef.current = true;
     stickToBottomRef.current = true;
     playMessageSendSound();
@@ -852,7 +880,7 @@ export default function MessagesPage({
     } catch (recordError) {
       console.error("Messages / microphone:", recordError);
       releaseRecorderStream();
-      setError("GameMate n’a pas accès au micro. Autorise-le dans Windows puis réessaie.");
+      setError("HUSHBACK n’a pas accès au micro. Autorise-le dans Windows puis réessaie.");
     }
   }
 
@@ -909,12 +937,12 @@ export default function MessagesPage({
 
   if (!session) {
     return (
-      <section className="messages-clean locked">
+      <section className="inbox-clean locked">
         <div>
-          <span className="messages-kicker">MESSAGES</span>
+          <span className="inbox-kicker">MESSAGES</span>
           <h1>Discute avec tes mates.</h1>
           <p>Connecte-toi pour accéder à tes conversations.</p>
-          <button type="button" className="messages-primary" onClick={onLogin}>
+          <button type="button" className="inbox-primary" onClick={onLogin}>
             Se connecter
           </button>
         </div>
@@ -923,80 +951,43 @@ export default function MessagesPage({
   }
 
   return (
-    <div className="messages-clean">
-      <header className="messages-page-head">
-        <div>
-          <span className="messages-kicker">SOCIAL</span>
-          <h1>Messages</h1>
-        </div>
-        <span className="messages-unread-total">
-          {unreadTotal} non lu{unreadTotal > 1 ? "s" : ""}
-        </span>
-      </header>
+    <div className="inbox-clean">
+      {error && <div className="inbox-error"><span>{error}</span><button type="button" onClick={() => { setError(""); void loadConversations(); void loadFriends(); void loadCallHistory(); if (selectedConversationId) void loadMessages(selectedConversationId); }}>Réessayer</button></div>}
 
-      {error && <div className="messages-error"><span>{error}</span><button type="button" onClick={() => { setError(""); void loadConversations(); void loadFriends(); void loadCallHistory(); if (selectedConversationId) void loadMessages(selectedConversationId); }}>Réessayer</button></div>}
-
-      <section className={`messages-layout ${selectedConversation ? "thread-open" : ""}`}>
-        <aside className="messages-sidebar">
-          <div className="messages-sidebar-top">
-            <div className="messages-sidebar-tabs">
-              <button
-                type="button"
-                className={sidebarTab === "conversations" ? "active" : ""}
-                onClick={() => setSidebarTab("conversations")}
-              >
-                Discussions
-              </button>
-              <button
-                type="button"
-                className={sidebarTab === "friends" ? "active" : ""}
-                onClick={() => setSidebarTab("friends")}
-              >
-                Amis
-                <span>{friends.length}</span>
-              </button>
-              <button
-                type="button"
-                className={sidebarTab === "calls" ? "active" : ""}
-                onClick={() => setSidebarTab("calls")}
-              >
-                Appels
-              </button>
+      <section className={`inbox-layout ${selectedConversation ? "thread-open" : ""}`}>
+        <aside className="inbox-sidebar">
+          <div className="inbox-top">
+            <div className="inbox-heading">
+              <h1>Messagerie</h1>
+              <button type="button" className="inbox-compose" onClick={newMessage} aria-label="Nouveau message" title="Nouveau message"><Icon name="edit" size={18}/></button>
             </div>
-
-            <div className="messages-my-presence">
-              <span className={`messages-presence-dot ${myPresence}`} />
-              <select
-                value={myPresence}
-                onChange={(event) => void changeMyPresence(event.target.value as OwnPresenceStatus)}
-                aria-label="Mon statut"
-              >
-                <option value="online">En ligne</option>
-                <option value="away">Absent</option>
-                <option value="dnd">Ne pas déranger</option>
-                <option value="invisible">Invisible</option>
-              </select>
+            <div className="inbox-search">
+              <Icon name="search" size={16}/>
+              <input ref={sideInput} value={query} onChange={event => setQuery(event.target.value)} aria-label="Rechercher dans la liste"
+                placeholder={sidebarTab === "friends" ? "Rechercher un ami" : sidebarTab === "calls" ? "Rechercher un appel" : "Pseudo ou dernier message"} />
+              {query && <button type="button" onClick={() => setQuery("")} aria-label="Effacer la recherche"><Icon name="close" size={16}/></button>}
             </div>
+            <div className="inbox-tabs">
+              {(["conversations", "friends", "calls"] as const).map(tab => <button key={tab} type="button"
+                aria-pressed={sidebarTab === tab} onClick={() => changeList(tab)}>
+                {{ conversations: "Discussions", friends: "Amis", calls: "Appels" }[tab]}
+              </button>)}
+            </div>
+            {sidebarTab === "conversations" && <div className="inbox-filters">
+              <button aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>Toutes</button>
+              <button aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>Non lues {unreadTotal > 0 && <b>{conversations.filter(row => row.unread > 0).length}</b>}</button>
+            </div>}
           </div>
-
-          <div className="messages-search">
-            <Icon name="search" size={17} />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={sidebarTab === "friends" ? "Rechercher un ami..." : sidebarTab === "calls" ? "Historique des appels" : "Rechercher une conversation..."}
-              disabled={sidebarTab === "calls"}
-            />
-          </div>
-
           {sidebarTab === "conversations" ? (
-            <div className="messages-conversations">
+            <div className="inbox-conversations">
               {loadingList ? (
-                <div className="messages-empty">Chargement...</div>
+                <div className="inbox-empty">Chargement...</div>
               ) : filteredConversations.length === 0 ? (
-                <div className="messages-empty">
-                  <strong>Aucune conversation</strong>
-                  <p>Ouvre l’onglet Amis pour démarrer une discussion.</p>
+                <div className="inbox-empty">
+                  <strong>{query ? "Aucun résultat" : onlyUnread ? "Tout est lu" : "Aucune conversation"}</strong>
+                  <button type="button" onClick={query || onlyUnread ? () => changeList("conversations") : newMessage}>
+                    {query || onlyUnread ? "Voir toutes les discussions" : "Choisir un ami"}
+                  </button>
                 </div>
               ) : (
                 filteredConversations.map((item) => (
@@ -1011,12 +1002,12 @@ export default function MessagesPage({
               )}
             </div>
           ) : sidebarTab === "friends" ? (
-            <div className="messages-friends">
+            <div className="inbox-friends">
               {loadingFriends ? (
-                <div className="messages-empty">Chargement...</div>
+                <div className="inbox-empty">Chargement...</div>
               ) : filteredFriends.length === 0 ? (
-                <div className="messages-empty">
-                  <strong>Aucun ami</strong>
+                <div className="inbox-empty">
+                  <strong>{query ? "Aucun résultat" : "Aucun ami"}</strong>
                   <p>Les amis acceptés apparaîtront ici.</p>
                 </div>
               ) : (
@@ -1033,12 +1024,12 @@ export default function MessagesPage({
               )}
             </div>
           ) : (
-            <div className="messages-calls">
+            <div className="inbox-calls">
               {loadingCalls ? (
-                <div className="messages-empty">Chargement...</div>
-              ) : callHistory.length === 0 ? (
-                <div className="messages-empty"><strong>Aucun appel</strong><p>Tes appels privés apparaîtront ici.</p></div>
-              ) : callHistory.map((item) => (
+                <div className="inbox-empty">Chargement...</div>
+              ) : filteredCalls.length === 0 ? (
+                <div className="inbox-empty"><strong>{query ? "Aucun résultat" : "Aucun appel"}</strong><p>Tes appels privés apparaîtront ici.</p></div>
+              ) : filteredCalls.map((item) => (
                 <CallHistoryItem
                   key={item.call_id}
                   item={item}
@@ -1048,47 +1039,77 @@ export default function MessagesPage({
               ))}
             </div>
           )}
+            <div className="inbox-my-presence">
+              <span className={`inbox-presence-dot ${myPresence}`} />
+              <span>Mon statut</span>
+              <select
+                value={myPresence}
+                onChange={(event) => void changeMyPresence(event.target.value as OwnPresenceStatus)}
+                aria-label="Mon statut"
+              >
+                <option value="online">En ligne</option>
+                <option value="away">Absent</option>
+                <option value="dnd">Ne pas déranger</option>
+                <option value="invisible">Invisible</option>
+              </select>
+            </div>
         </aside>
 
-        <main className="messages-thread">
+        <main className="inbox-thread">
           {selectedConversation ? (
             <>
-              <header className="messages-thread-head">
+              <header className="inbox-thread-head">
                 <button
                   type="button"
-                  className="messages-mobile-back"
+                  className="inbox-mobile-back"
                   onClick={() => {
+                    if (recording || sendingVoice) { setError("Termine ton vocal avant de changer de discussion."); return; }
                     selectedConversationIdRef.current = null;
+                    setFinding(false); setNeedle(""); setCursor(0);
                     setSelectedConversationId(null);
                   }}
                   aria-label="Retour aux conversations"
                 >
-                  ←
+                  <Icon name="arrow-left" size={19} />
                 </button>
 
-                <Avatar profile={selectedConversation.profile} size="medium" />
+                <button className="inbox-contact" title="Voir le profil" aria-label="Ouvrir le profil" onClick={() => onOpenProfile(selectedConversation.profile.id)}>
+                  <Avatar profile={selectedConversation.profile} size="medium" />
+                </button>
 
-                <div className="messages-thread-person">
+                <div className="inbox-thread-person">
                   <strong>{profileName(selectedConversation.profile)}</strong>
-                  <small className={`status-${selectedConversation.presence.status}`}><i className={`messages-presence-dot ${selectedConversation.presence.status}`} />{presenceActivity(selectedConversation.presence)}</small>
+                  <small className={`status-${selectedConversation.presence.status}`}><i className={`inbox-presence-dot ${selectedConversation.presence.status}`} />{presenceActivity(selectedConversation.presence)}</small>
                   <span>
                     {selectedConversation.profile.username
                       ? `@${selectedConversation.profile.username}`
                       : [selectedConversation.profile.region, selectedConversation.profile.language]
                           .filter(Boolean)
-                          .join(" · ") || "Profil GameMate"}
+                          .join(" · ") || "Profil HUSHBACK"}
                   </span>
                 </div>
 
-                <div className="messages-thread-actions">
-                  <button type="button" className="messages-call-btn" onClick={() => startDirectCall(selectedConversation.profile.id)} title="Appeler" aria-label={`Appeler ${profileName(selectedConversation.profile)}`}><Icon name="phone" size={17} /></button>
-                  <button type="button" className="messages-call-btn video" onClick={() => startDirectCall(selectedConversation.profile.id, "video")} title="Appel vidéo" aria-label={`Appeler ${profileName(selectedConversation.profile)} en vidéo`}><Icon name="video" size={17} /></button>
-                  <button type="button" className="messages-profile-btn" onClick={() => onOpenProfile(selectedConversation.profile.id)}>Profil</button>
+                <div className="inbox-thread-actions">
+                  <button type="button" title="Rechercher dans cette discussion" aria-label="Rechercher dans cette discussion" aria-pressed={finding}
+                    onClick={() => { setFinding(!finding); setNeedle(""); setCursor(0); }}><Icon name="search" size={17} /></button>
+                  <button type="button" className="inbox-call-btn" onClick={() => startDirectCall(selectedConversation.profile.id)} title="Appeler" aria-label={`Appeler ${profileName(selectedConversation.profile)}`}><Icon name="phone" size={17} /></button>
+                  <button type="button" className="inbox-call-btn video" onClick={() => startDirectCall(selectedConversation.profile.id, "video")} title="Appel vidéo" aria-label={`Appeler ${profileName(selectedConversation.profile)} en vidéo`}><Icon name="video" size={17} /></button>
+                  <button type="button" className="inbox-profile-btn" title="Voir le profil" aria-label="Voir le profil" onClick={() => onOpenProfile(selectedConversation.profile.id)}><Icon name="user" size={17}/></button>
                 </div>
               </header>
+              {finding && <div className="inbox-finder">
+                <Icon name="search" size={16}/>
+                <input autoFocus aria-label="Texte à retrouver" value={needle} placeholder="Chercher dans les messages chargés"
+                  onChange={e => { setNeedle(e.target.value); setCursor(0); }}
+                  onKeyDown={e => { if (e.key === "Escape") setFinding(false); if (e.key === "Enter") step(e.shiftKey ? -1 : 1); }} />
+                <small aria-live="polite">{needle && (matches.length ? (matchIndex + 1) + " / " + matches.length : "Aucun résultat")}</small>
+                <button disabled={!matches.length} onClick={() => step(-1)} aria-label="Précédent"><Icon name="arrow-left" size={17}/></button>
+                <button disabled={!matches.length} onClick={() => step(1)} aria-label="Suivant"><Icon name="arrow-right" size={17}/></button>
+                <button onClick={() => setFinding(false)} aria-label="Fermer la recherche"><Icon name="close" size={17}/></button>
+              </div>}
 
               <div
-                className="messages-thread-body"
+                className="inbox-thread-body"
                 ref={threadBodyRef}
                 onScroll={(event) => {
                   const body = event.currentTarget;
@@ -1097,31 +1118,25 @@ export default function MessagesPage({
                 }}
               >
                 {loadingMessages ? (
-                  <div className="messages-thread-empty">Chargement...</div>
+                  <div className="inbox-thread-empty">Chargement...</div>
                 ) : messages.length === 0 ? (
-                  <div className="messages-thread-empty">
+                  <div className="inbox-thread-empty">
                     <Avatar profile={selectedConversation.profile} size="large" />
                     <strong>{profileName(selectedConversation.profile)}</strong>
                     <p>Envoie le premier message.</p>
                   </div>
                 ) : (
-                  <div className="messages-flow">
+                  <div className="inbox-flow">
                     {messages.map((message, index) => {
                       const mine = message.sender_id === userId;
                       const previous = messages[index - 1];
-                      const showTime =
-                        !previous ||
-                        new Date(message.created_at).getTime() -
-                          new Date(previous.created_at).getTime() >
-                          10 * 60 * 1000;
-
+                      const next = messages[index + 1];
+                      const showTime = !previous || dayLabel(previous.created_at) !== dayLabel(message.created_at);
+                      const last = !next || next.sender_id !== message.sender_id ||
+                        dayLabel(next.created_at) !== dayLabel(message.created_at) || Date.parse(next.created_at) - Date.parse(message.created_at) > 180000;
                       return (
-                        <MessageBubble
-                          key={message.id}
-                          message={message}
-                          mine={mine}
-                          showTime={showTime}
-                        />
+                        <MessageBubble key={message.id} message={message} mine={mine} showTime={showTime}
+                          profile={selectedConversation.profile} last={last} hitRef={message.id === matchId ? hit : undefined} />
                       );
                     })}
                     <div ref={bottomRef} />
@@ -1129,9 +1144,9 @@ export default function MessagesPage({
                 )}
               </div>
 
-              <footer className={`messages-composer ${recording ? "is-recording" : ""}`}>
+              <footer className={`inbox-composer ${recording ? "is-recording" : ""}`}>
                 {recording ? (
-                  <div className="messages-voice-recorder" role="status" aria-live="polite">
+                  <div className="inbox-voice-recorder" role="status" aria-live="polite">
                     <button type="button" className="cancel" onClick={cancelVoiceRecording} aria-label="Annuler le vocal"><Icon name="trash" size={17} /></button>
                     <span className="recording-dot" />
                     <strong>{formatVoiceDuration(recordingSeconds)}</strong>
@@ -1141,10 +1156,16 @@ export default function MessagesPage({
                   </div>
                 ) : (
                   <>
-                    <button type="button" className="messages-mic-btn" disabled={sendingVoice || sending} onClick={() => void startVoiceRecording()} aria-label="Enregistrer un message vocal" title="Message vocal"><Icon name="mic" size={19} /></button>
+                    <button type="button" className="inbox-mic-btn" disabled={sendingVoice || sending} onClick={() => void startVoiceRecording()} aria-label="Enregistrer un message vocal" title="Message vocal"><Icon name="mic" size={19} /></button>
                     <textarea
+                      ref={composer}
+                      aria-label="Ton message"
                       value={draft}
-                      onChange={(event) => setDraft(event.target.value)}
+                      onChange={event => {
+                        const text = event.target.value;
+                        const id = selectedConversation.conversation.id;
+                        setDrafts(prev => ({ ...prev, [id]: text }));
+                      }}
                       onKeyDown={onComposerKeyDown}
                       maxLength={4000}
                       rows={1}
@@ -1157,10 +1178,13 @@ export default function MessagesPage({
               </footer>
             </>
           ) : (
-            <div className="messages-no-thread">
-              <img src="/gamemate-mark-transparent.png" alt="" />
-              <strong>Sélectionne une conversation</strong>
-              <p>Choisis un mate dans la colonne de gauche pour commencer.</p>
+            <div className="inbox-no-thread">
+              <div className="inbox-welcome">
+                <img src="/hushback/ghost.svg" alt="" />
+                <strong>On se retrouve en jeu ?</strong>
+                <p>Reprends une discussion ou écris à un ami.</p>
+                <button type="button" className="inbox-primary" onClick={newMessage}><Icon name="edit" size={17}/> Nouveau message</button>
+              </div>
             </div>
           )}
         </main>
@@ -1183,20 +1207,20 @@ function FriendItem({
   onProfile: () => void;
 }) {
   return (
-    <div className="messages-friend">
-      <button type="button" className="messages-friend-main" onClick={onMessage}>
-        <span className="messages-friend-avatar-wrap">
+    <div className="inbox-friend">
+      <button type="button" className="inbox-friend-main" onClick={onMessage}>
+        <span className="inbox-friend-avatar-wrap">
           <Avatar profile={friend.profile} size="small" />
-          <i className={`messages-presence-dot ${friend.presence.status}`} />
+          <i className={`inbox-presence-dot ${friend.presence.status}`} />
         </span>
 
-        <span className="messages-friend-copy">
+        <span className="inbox-friend-copy">
           <strong>{profileName(friend.profile)}</strong>
           <small className={`status-${friend.presence.status}`}>{presenceActivity(friend.presence)}</small>
         </span>
       </button>
 
-      <div className="messages-friend-actions">
+      <div className="inbox-friend-actions">
         <button type="button" onClick={onMessage} title="Envoyer un message" aria-label="Envoyer un message">
           <Icon name="message-circle" size={16} />
         </button>
@@ -1215,18 +1239,18 @@ function FriendItem({
 }
 
 function CallHistoryItem({ item, onMessage, onCall }: { item: DirectCallHistory; onMessage: () => void; onCall: () => void }) {
-  const name = item.other_display_name || item.other_username || "Joueur GameMate";
+  const name = item.other_display_name || item.other_username || "Joueur HUSHBACK";
   const missed = item.status === "missed" && item.direction === "incoming";
   return (
-    <article className={`messages-call-item ${missed ? "missed" : ""}`}>
-      <button type="button" className="messages-call-main" onClick={onMessage}>
-        <span className="messages-avatar small">{item.other_avatar_url ? <img src={item.other_avatar_url} alt={name} /> : name.slice(0, 1).toUpperCase()}</span>
-        <span className="messages-call-copy">
+    <article className={`inbox-call-item ${missed ? "missed" : ""}`}>
+      <button type="button" className="inbox-call-main" onClick={onMessage}>
+        <span className="inbox-avatar small">{item.other_avatar_url ? <img src={item.other_avatar_url} alt={name} /> : name.slice(0, 1).toUpperCase()}</span>
+        <span className="inbox-call-copy">
           <strong>{name}</strong>
           <small><Icon name={item.direction === "incoming" ? "arrow-left" : "arrow-right"} size={12} />{callHistoryLabel(item)} · {formatRelativeTime(item.started_at)}</small>
         </span>
       </button>
-      <button type="button" className="messages-call-back" onClick={onCall} title="Rappeler" aria-label={`Rappeler ${name}`}><Icon name={item.media_mode === "video" ? "video" : "phone"} size={16} /></button>
+      <button type="button" className="inbox-call-back" onClick={onCall} title="Rappeler" aria-label={`Rappeler ${name}`}><Icon name={item.media_mode === "video" ? "video" : "phone"} size={16} /></button>
     </article>
   );
 }
@@ -1245,20 +1269,21 @@ function ConversationItem({
   return (
     <button
       type="button"
-      className={`messages-conversation ${active ? "active" : ""}`}
+      className={`inbox-conversation ${active ? "active" : ""}`}
       onClick={onClick}
+      aria-current={active ? "true" : undefined}
     >
-      <span className="messages-friend-avatar-wrap">
+      <span className="inbox-friend-avatar-wrap">
         <Avatar profile={item.profile} size="small" />
-        <i className={`messages-presence-dot ${item.presence.status}`} />
+        <i className={`inbox-presence-dot ${item.presence.status}`} />
       </span>
 
-      <span className="messages-conversation-copy">
-        <span className="messages-conversation-top">
+      <span className="inbox-conversation-copy">
+        <span className="inbox-conversation-top">
           <strong>{profileName(item.profile)}</strong>
           <small>{formatRelativeTime(item.lastMessage?.created_at ?? item.conversation.updated_at)}</small>
         </span>
-        <span className="messages-preview">
+        <span className="inbox-preview">
           {item.lastMessage ? (
             <>
               {item.lastMessage.sender_id === currentUserId && <i>Toi : </i>}
@@ -1271,44 +1296,29 @@ function ConversationItem({
       </span>
 
       {item.unread > 0 && (
-        <span className="messages-unread">{item.unread > 99 ? "99+" : item.unread}</span>
+        <span className="inbox-unread">{item.unread > 99 ? "99+" : item.unread}</span>
       )}
     </button>
   );
 }
 
-function MessageBubble({
-  message,
-  mine,
-  showTime,
-}: {
-  message: Message;
-  mine: boolean;
-  showTime: boolean;
+function MessageBubble({ message, mine, showTime, profile, last, hitRef }: {
+  message: Message; mine: boolean; showTime: boolean; profile: Profile; last: boolean;
+  hitRef?: React.RefObject<HTMLDivElement | null>;
 }) {
-  const voicePayload = parseVoiceMessage(message.body);
-  return (
-    <>
-      {showTime && (
-        <div className="messages-time-divider">
-          {formatMessageTime(message.created_at)}
+  const voice = parseVoiceMessage(message.body);
+  return <>
+    {showTime && <div className="inbox-time-divider">{dayLabel(message.created_at)}</div>}
+    <div ref={hitRef} className={["inbox-row", mine ? "mine" : "theirs", last && "last", hitRef && "found"].filter(Boolean).join(" ")}>
+      {!mine && <div className="inbox-thumb">{last && <Avatar size="small" profile={profile} />}</div>}
+      <div className="inbox-stack">
+        <div className="inbox-bubble" title={shortTime(message.created_at)}>
+          {voice ? <VoiceMessagePlayer payload={voice} /> : <p>{message.body}</p>}
         </div>
-      )}
-      <div className={`messages-row ${mine ? "mine" : "theirs"}`}>
-        <div className="messages-bubble">
-          {voicePayload ? (
-            <VoiceMessagePlayer payload={voicePayload} />
-          ) : (
-            <p>{message.body}</p>
-          )}
-          <small>
-            {shortTime(message.created_at)}
-            {mine && message.read_at ? " · Lu" : ""}
-          </small>
-        </div>
+        {last && <small>{shortTime(message.created_at)}{mine && message.read_at ? "  ·  Lu" : ""}</small>}
       </div>
-    </>
-  );
+    </div>
+  </>;
 }
 
 function VoiceMessagePlayer({ payload }: { payload: VoiceMessagePayload }) {
@@ -1342,7 +1352,7 @@ function VoiceMessagePlayer({ payload }: { payload: VoiceMessagePayload }) {
   }
 
   return (
-    <div className={`messages-voice-player ${failed ? "failed" : ""}`}>
+    <div className={`inbox-voice-player ${failed ? "failed" : ""}`}>
       <button type="button" onClick={() => void togglePlayback()} disabled={!url || failed} aria-label={playing ? "Mettre le vocal en pause" : "Lire le message vocal"}><Icon name={playing ? "minus" : "play"} size={16} /></button>
       <div className="voice-waveform" style={{ "--voice-progress": `${progress}%` } as React.CSSProperties}>{Array.from({ length: 24 }, (_, index) => <i key={index} />)}</div>
       <span>{failed ? "Indisponible" : formatVoiceDuration(Math.max(0, Math.round(payload.duration * (1 - progress / 100))))}</span>
@@ -1380,9 +1390,10 @@ function Avatar({
   size: "small" | "medium" | "large";
 }) {
   const name = profileName(profile);
+  const [failed, setFailed] = useState("");
   return (
-    <span className={`messages-avatar ${size}`}>
-      {profile.avatar_url ? <img src={profile.avatar_url} alt={name} /> : name.slice(0, 1).toUpperCase()}
+    <span className={`inbox-avatar ${size}`}>
+      {profile.avatar_url && failed !== profile.avatar_url ? <img src={profile.avatar_url} onError={() => setFailed(profile.avatar_url ?? "")} alt="" /> : name.slice(0, 1).toUpperCase()}
     </span>
   );
 }
@@ -1443,7 +1454,7 @@ function updateConversationPreview(
 }
 
 function profileName(profile: Profile) {
-  return profile.display_name || profile.username || "Joueur GameMate";
+  return profile.display_name || profile.username || "Joueur HUSHBACK";
 }
 
 function offlinePresence(userId: string): PresenceSnapshot {
@@ -1478,14 +1489,17 @@ function shortTime(value: string) {
   }).format(new Date(value));
 }
 
-function formatMessageTime(value: string) {
-  return new Intl.DateTimeFormat("fr-FR", {
-    weekday: "short",
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(value));
+function fold(value: string) {
+  return value.trim().toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function dayLabel(value: string) {
+  const stamp = new Date(value);
+  const today = new Date();
+  if (stamp.toDateString() === today.toDateString()) return "Aujourd’hui";
+  today.setDate(today.getDate() - 1);
+  if (stamp.toDateString() === today.toDateString()) return "Hier";
+  return stamp.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 }
 
 function formatRelativeTime(value: string) {

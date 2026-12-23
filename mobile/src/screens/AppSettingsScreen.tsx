@@ -1,12 +1,13 @@
+import { Sections } from "../components/HubControls";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { accentPalettes, useMobilePreferences, type Accent, type SessionReminderMinutes } from "../lib/mobilePreferences";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme/theme";
-import type { PushStatus } from "../lib/mobilePush";
+import { signOutPhone, type PushStatus } from "../lib/mobilePush";
 
 type Privacy = {
   show_bio: boolean;
@@ -32,7 +33,7 @@ const privacyDefaults: Privacy = {
 const pushStatusText: Record<PushStatus, string> = {
   checking: "Activation des alertes en cours…",
   ready: "Alertes activées sur ce téléphone.",
-  "expo-go": "Installe la version Android GameMate pour recevoir les alertes hors de l’application.",
+  "expo-go": "Installe HUSHBACK sur ton téléphone pour recevoir les alertes hors de l’application.",
   simulator: "Les alertes nécessitent un vrai téléphone.",
   "missing-project": "Le projet Expo doit être lié avant d’activer les alertes.",
   denied: "Les notifications sont désactivées dans les réglages du téléphone.",
@@ -45,10 +46,28 @@ export function AppSettingsScreen({ onBack, pushStatus, retryPush }: {
   const insets = useSafeAreaInsets();
   const { preferences, updatePreferences } = useMobilePreferences();
   const accent = accentPalettes[preferences.accent].primary;
+  const [panel,setPanel]=useState(0);
   const [privacy, setPrivacy] = useState<Privacy>(privacyDefaults);
   const [privacyLoaded, setPrivacyLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+
+  const [leaving, setLeaving] = useState(false);
+  function confirmLogout() {
+    Alert.alert("Se déconnecter ?", "Tes autres appareils resteront connectés.", [
+      { text: "Annuler", style: "cancel" },
+      { text: "Se déconnecter", style: "destructive", onPress: async () => {
+        setLeaving(true);
+        try {
+          await signOutPhone();
+        } catch {
+          setLeaving(false);
+          retryPush();
+          Alert.alert("Déconnexion impossible", "Vérifie ta connexion Internet et réessaie.");
+        }
+      } },
+    ]);
+  }
 
   const loadPrivacy = useCallback(async () => {
     setPrivacyLoaded(false);
@@ -59,7 +78,7 @@ export function AppSettingsScreen({ onBack, pushStatus, retryPush }: {
       const row = data as Partial<Privacy> | null;
       setPrivacy(Object.fromEntries(Object.keys(privacyDefaults).map((key) => [
         key, typeof row?.[key as keyof Privacy] === "boolean"
-          ? row[key as keyof Privacy] : true,
+          ? row[key as keyof Privacy] : privacyDefaults[key as keyof Privacy],
       ])) as Privacy);
       setNotice("");
       setPrivacyLoaded(true);
@@ -110,14 +129,15 @@ export function AppSettingsScreen({ onBack, pushStatus, retryPush }: {
         <Ionicons name="arrow-back" size={22} color={theme.colors.text} />
       </Pressable>
       <View style={styles.headerCopy}>
-        <Text style={[styles.kicker, { color: accent }]}>GAMEMATE MOBILE</Text>
-        <Text style={styles.title}>Paramètres de l’application</Text>
+        <Text style={[styles.kicker, { color: accent }]}>HUSHBACK MOBILE</Text>
+        <Text style={styles.title}>Paramètres</Text>
       </View>
     </View>
 
+    <Sections labels={["Interface","Alertes","Vie privée"]} index={panel} select={setPanel}/>
+    {panel===0 && <>
     <View style={styles.card}>
-      <Text style={styles.section}>01 · Apparence</Text>
-      <Text style={styles.hint}>Les quatre palettes du Companion PC.</Text>
+      <Text style={styles.section}>Couleur d’accent</Text>
       <View style={styles.palettes}>
         {(Object.keys(accentPalettes) as Accent[]).map((key) => <Pressable key={key}
           accessibilityRole="radio" accessibilityState={{ checked: preferences.accent === key }}
@@ -131,8 +151,11 @@ export function AppSettingsScreen({ onBack, pushStatus, retryPush }: {
     </View>
 
     <View style={styles.card}>
-      <Text style={styles.section}>02 · Affichage</Text>
-      <Text style={styles.hint}>Ajuste la lecture des conversations.</Text>
+      <Text style={styles.section}>Aperçu de la discussion</Text>
+      <View style={{gap:preferences.density==="compact"?4:12,padding:14,borderRadius:15,backgroundColor:theme.colors.background}}>
+        <Text style={{alignSelf:"flex-start",fontSize:preferences.messageSize==="large"?17:14,color:"white",backgroundColor:theme.colors.surfaceSoft,padding:11,borderRadius:13}}>On se retrouve en vocal ?</Text>
+        <Text style={{alignSelf:"flex-end",fontSize:preferences.messageSize==="large"?17:14,color:"white",backgroundColor:accent,padding:11,borderRadius:13}}>J’arrive !</Text>
+      </View>
       <Text style={styles.optionTitle}>Taille des messages</Text>
       <View style={styles.choices}>
         <Choice label="Normale" selected={preferences.messageSize === "normal"} accent={accent}
@@ -149,8 +172,9 @@ export function AppSettingsScreen({ onBack, pushStatus, retryPush }: {
       </View>
     </View>
 
-    <View style={styles.card}>
-      <Text style={styles.section}>03 · Notifications</Text>
+    </>}
+    {panel===1 && <View style={styles.card}>
+      <Text style={styles.section}>Notifications</Text>
       <SettingSwitch title="Compteur de messages" hint="Affiche les messages non lus dans la navigation."
         value={preferences.messageBadges} accent={accent}
         onChange={(messageBadges) => updatePreferences({ messageBadges })} />
@@ -183,12 +207,20 @@ export function AppSettingsScreen({ onBack, pushStatus, retryPush }: {
       <SettingSwitch title="Aperçu du message" hint="Affiche le texte sur l’écran verrouillé. Désactivé par défaut."
         value={preferences.showMessagePreview} accent={accent}
         onChange={(showMessagePreview) => updatePreferences({ showMessagePreview })} />
-    </View>
+    </View>}
 
-    <View style={styles.card}>
-      <Text style={styles.section}>04 · Confidentialité</Text>
-      <Text style={styles.hint}>Ces choix s’appliquent à ton compte GameMate.</Text>
+    {panel===2 && <View style={styles.card}>
+      <Text style={styles.section}>Confidentialité</Text>
+      <Text style={styles.hint}>Ces choix s’appliquent à ton compte HUSHBACK.</Text>
       {!privacyLoaded && !notice ? <ActivityIndicator color={accent} /> : null}
+      {privacyToggle("show_bio", "Présentation", "Afficher ta bio sur ton profil.")}
+      {privacyToggle("show_region", "Région", "Afficher ta région.")}
+      {privacyToggle("show_language", "Langue", "Afficher ta langue.")}
+      {privacyToggle("show_games", "Jeux", "Afficher tes jeux.")}
+      {privacyToggle("show_gaming_dna", "Style de jeu", "Afficher tes traits de joueur.")}
+      {privacyToggle("show_looking_for", "Recherche", "Afficher tes objectifs de jeu.")}
+      {privacyToggle("show_availability", "Disponibilités", "Afficher tes créneaux.")}
+      {privacyToggle("allow_direct_calls", "Appels directs", "Autoriser les appels directs.")}
       {privacyToggle("show_last_seen", "Dernière connexion", "Permet aux autres de voir ta dernière activité.")}
       {privacyToggle("allow_friend_requests", "Ajout depuis mon profil", "Affiche le bouton de demande d’ami sur ton profil public.")}
       {privacyToggle("allow_squad_invites", "Invitations d’équipe", "Autorise les invitations aux groupes.")}
@@ -200,7 +232,11 @@ export function AppSettingsScreen({ onBack, pushStatus, retryPush }: {
         style={[styles.save, { backgroundColor: accent }, (!privacyLoaded || saving) && styles.disabled]}>
         <Text style={styles.saveText}>{saving ? "Enregistrement…" : "Enregistrer la confidentialité"}</Text>
       </Pressable>
-    </View>
+    </View>}
+    <Pressable onPress={confirmLogout} accessibilityRole="button" disabled={leaving}
+      style={[styles.save, { backgroundColor: "#431A32", minHeight: 50, marginVertical: 18 }]}>
+      <Text style={styles.saveText}>{leaving ? "Déconnexion…" : "Se déconnecter de ce téléphone"}</Text>
+    </Pressable>
   </ScrollView>;
 }
 
@@ -232,7 +268,7 @@ const styles = StyleSheet.create({
   headerCopy: { flex: 1 },
   back: { width: 42, height: 42, borderRadius: 13, backgroundColor: theme.colors.surface, alignItems: "center", justifyContent: "center" },
   kicker: { fontSize: 10, fontWeight: "800", letterSpacing: 1.1 },
-  title: { fontSize: 20, fontWeight: "900", color: theme.colors.text },
+  title: { color: theme.colors.text, fontSize: 24, textTransform: "uppercase", fontFamily: "Anton", transform: [{ skewX: "-5deg" }] },
   card: { padding: 17, borderRadius: 18, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, gap: 11 },
   divider: { height: 1, backgroundColor: theme.colors.border, marginVertical: 3 },
   section: { color: theme.colors.text, fontSize: 17, fontWeight: "800" },

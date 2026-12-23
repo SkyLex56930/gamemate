@@ -45,3 +45,10 @@ Thumbs.db
 
 # Metro
 .metro-health-check*
+
+# Local configuration
+.env
+.env.*
+!.env.example
+App.backup-v2.tsx
+assets/gamemate-*.png

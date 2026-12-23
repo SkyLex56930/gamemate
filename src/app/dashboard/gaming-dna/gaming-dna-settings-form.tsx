@@ -145,7 +145,7 @@ export default function GamingDnaSettingsForm({
     <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
 
       {/* TAGS */}
-      <section className="rounded-3xl border border-white/10 bg-[#0A0F1D] p-6 md:p-8">
+      <section className="rounded-3xl border border-white/10 bg-[#14101F] p-6 md:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold">
@@ -196,13 +196,13 @@ export default function GamingDnaSettingsForm({
                         }
                         className={`rounded-xl border px-4 py-3 text-sm font-medium transition ${
                           selected
-                            ? "border-violet-400/40 bg-gradient-to-r from-violet-500/20 to-cyan-500/10 text-violet-200 shadow-[0_0_20px_rgba(124,58,237,0.08)]"
-                            : "border-white/10 bg-[#070B16] text-slate-400 hover:border-white/20 hover:text-white"
+                            ? "border-violet-400/40 bg-gradient-to-r from-violet-500/20 to-purple-500/10 text-violet-200 shadow-[0_0_20px_rgba(124,58,237,0.08)]"
+                            : "border-white/10 bg-[#0E0A17] text-slate-400 hover:border-white/20 hover:text-white"
                         }`}
                       >
                         <span className="flex items-center gap-2">
                           {selected && (
-                            <span className="text-cyan-300">
+                            <span className="text-purple-300">
                               ✓
                             </span>
                           )}
@@ -256,7 +256,7 @@ export default function GamingDnaSettingsForm({
 
       {/* RESUME */}
       <aside>
-        <div className="sticky top-6 rounded-3xl border border-white/10 bg-[#0A0F1D] p-6">
+        <div className="sticky top-6 rounded-3xl border border-white/10 bg-[#14101F] p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
             Ton Gaming DNA
           </p>
@@ -274,7 +274,7 @@ export default function GamingDnaSettingsForm({
 
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/5">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-cyan-400 transition-all"
+                className="h-full rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-purple-400 transition-all"
                 style={{
                   width: `${
                     (selectedTagIds.length /
@@ -321,7 +321,7 @@ export default function GamingDnaSettingsForm({
           <div className="mt-6 border-t border-white/10 pt-5">
             <p className="text-xs leading-relaxed text-slate-500">
               Ces informations aideront
-              GameMate à te proposer des joueurs
+              Hushback à te proposer des joueurs
               avec lesquels tu as plus de chances
               de bien t&apos;entendre.
             </p>

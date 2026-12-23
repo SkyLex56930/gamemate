@@ -104,16 +104,16 @@ export default function LookingForForm({
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#070A12] px-6 py-10 text-white">
+    <main className="relative min-h-screen overflow-hidden bg-[#0B0811] px-6 py-10 text-white">
       <div className="pointer-events-none absolute left-1/2 top-0 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-violet-600/10 blur-[120px]" />
-      <div className="pointer-events-none absolute bottom-0 right-0 h-[420px] w-[420px] rounded-full bg-cyan-500/5 blur-[110px]" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-[420px] w-[420px] rounded-full bg-purple-500/5 blur-[110px]" />
 
       <div className="relative mx-auto max-w-6xl">
         <OnboardingHeader
           step={5}
           title="Qu’est-ce que"
           highlightedTitle="tu recherches ?"
-          description="Choisis ce que tu veux trouver sur GameMate. Tu pourras modifier ces préférences plus tard."
+          description="Choisis ce que tu veux trouver sur Hushback. Tu pourras modifier ces préférences plus tard."
         />
 
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -128,7 +128,7 @@ export default function LookingForForm({
                 className={`group min-h-44 rounded-3xl border p-6 text-left transition-all duration-300 ${
                   selected
                     ? "border-violet-400/50 bg-gradient-to-br from-violet-500/15 via-slate-900 to-slate-950 shadow-[0_0_35px_rgba(124,58,237,0.10)]"
-                    : "border-white/10 bg-slate-900/70 hover:-translate-y-1 hover:border-violet-500/30"
+                    : "border-white/10 bg-[#14101F]/70 hover:-translate-y-1 hover:border-violet-500/30"
                 }`}
               >
                 <div className="flex items-start justify-between gap-5">
@@ -171,7 +171,7 @@ export default function LookingForForm({
           })}
         </div>
 
-        <div className="mt-8 rounded-3xl border border-white/10 bg-slate-900/70 p-6">
+        <div className="mt-8 rounded-3xl border border-white/10 bg-[#14101F]/70 p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-sm font-semibold">

@@ -17,7 +17,7 @@ use std::os::windows::process::CommandExt;
 
 const RELEASES_API_URL: &str =
     "https://api.github.com/repos/SkyLex56930/gamemate-releases/releases/latest";
-const COMPANION_ASSET_NAME: &str = "GameMate.Companion_x64-setup.exe";
+const COMPANION_ASSET_NAME: &str = "HUSHBACK.Companion_x64-setup.exe";
 
 #[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x08000000;
@@ -36,7 +36,7 @@ struct LatestRelease {
 }
 
 #[derive(Default)]
-struct VoiceOverlayState(Mutex<Option<Value>>);
+struct VoiceOverlayState(Mutex<Option<Value>>, Mutex<()>);
 
 struct LifecycleState {
     relaunch_launcher: AtomicBool,
@@ -54,13 +54,18 @@ fn possible_launcher_paths() -> Vec<PathBuf> {
         paths.push(PathBuf::from(path));
     }
     if let Some(local_app_data) = env::var_os("LOCALAPPDATA") {
-        let programs = PathBuf::from(local_app_data).join("Programs");
+        let local = PathBuf::from(local_app_data);
+        let programs = local.join("Programs");
+        paths.push(local.join("HUSHBACK Launcher").join("launcher.exe"));
+        paths.push(programs.join("HUSHBACK Launcher").join("launcher.exe"));
+        paths.push(local.join("launcher").join("launcher.exe"));
         paths.push(programs.join("launcher").join("launcher.exe"));
         paths.push(programs.join("GameMate Launcher").join("launcher.exe"));
         paths.push(programs.join("GameMate Launcher").join("GameMate Launcher.exe"));
     }
     if let Some(program_files) = env::var_os("PROGRAMFILES") {
         let root = PathBuf::from(program_files);
+        paths.push(root.join("HUSHBACK Launcher").join("launcher.exe"));
         paths.push(root.join("launcher").join("launcher.exe"));
         paths.push(root.join("GameMate Launcher").join("launcher.exe"));
     }
@@ -105,32 +110,31 @@ fn get_voice_overlay_state(state: State<'_, VoiceOverlayState>) -> Option<Value>
 }
 
 #[tauri::command]
-fn sync_voice_overlay(
-    app: AppHandle,
-    state: State<'_, VoiceOverlayState>,
-    snapshot: Option<Value>,
-) -> Result<(), String> {
-    if let Ok(mut current) = state.0.lock() {
-        *current = snapshot.clone();
-    }
+async fn sync_voice_overlay(app: AppHandle, snapshot: Option<Value>) -> Result<(), String> {
+    *app.state::<VoiceOverlayState>().0.lock().map_err(|e| e.to_string())? = snapshot;
+    tauri::async_runtime::spawn_blocking(move || update_overlay_window(&app))
+        .await.map_err(|e| e.to_string())?
+}
 
-    let Some(snapshot) = snapshot else {
+fn update_overlay_window(app: &AppHandle) -> Result<(), String> {
+    let state = app.state::<VoiceOverlayState>();
+    let _guard = state.1.lock().map_err(|e| e.to_string())?;
+    if state.0.lock().map_err(|e| e.to_string())?.is_none() {
         if let Some(window) = app.get_webview_window("voice-overlay") {
             window.hide().map_err(|error| error.to_string())?;
         }
         return Ok(());
-    };
+    }
 
     let window = if let Some(window) = app.get_webview_window("voice-overlay") {
-        window.show().map_err(|error| error.to_string())?;
         window
     } else {
         let window = WebviewWindowBuilder::new(
-            &app,
+            app,
             "voice-overlay",
             WebviewUrl::App("index.html?overlay=voice".into()),
         )
-        .title("GameMate Voice Overlay")
+        .title("HUSHBACK Voice Overlay")
         .inner_size(370.0, 430.0)
         .position(18.0, 18.0)
         .decorations(false)
@@ -139,17 +143,22 @@ fn sync_voice_overlay(
         .resizable(false)
         .skip_taskbar(true)
         .focusable(false)
+        .visible(false)
         .shadow(false)
         .build()
         .map_err(|error| format!("Impossible de créer l’overlay vocal : {error}"))?;
-        let _ = window.set_ignore_cursor_events(true);
+
         window
     };
 
+    window.set_ignore_cursor_events(true).map_err(|e| e.to_string())?;
+    let Some(snapshot) = state.0.lock().map_err(|e| e.to_string())?.clone() else {
+        return window.hide().map_err(|e| e.to_string());
+    };
     window
         .emit("voice-overlay:update", snapshot)
         .map_err(|error| format!("Impossible d’actualiser l’overlay vocal : {error}"))?;
-    Ok(())
+    window.show().map_err(|e| e.to_string())
 }
 
 fn numeric_version(version: &str) -> Vec<u64> {
@@ -197,10 +206,11 @@ fn latest_release() -> Result<LatestRelease, String> {
         "$ErrorActionPreference='Stop';\
          $ProgressPreference='SilentlyContinue';\
          [Console]::OutputEncoding=[System.Text.Encoding]::UTF8;\
-         $headers=@{{'User-Agent'='GameMate-Companion';'Accept'='application/vnd.github+json';'Cache-Control'='no-cache'}};\
+         $headers=@{{'User-Agent'='HUSHBACK-Companion';'Accept'='application/vnd.github+json';'Cache-Control'='no-cache'}};\
          $release=Invoke-RestMethod -Headers $headers -Uri '{}';\
          if ($release.draft -or $release.prerelease) {{ throw 'La dernière release n''est pas stable.' }};\
          $asset=$release.assets | Where-Object {{ $_.name -eq '{}' }} | Select-Object -First 1;\
+         if (-not $asset) {{ $asset=$release.assets | Where-Object {{ $_.name -eq 'GameMate.Companion_x64-setup.exe' }} | Select-Object -First 1 }};\
          if (-not $asset) {{ throw 'L''installateur Companion est absent de la release.' }};\
          Write-Output ([string]$release.tag_name + [char]9 + [string]$asset.browser_download_url)",
         api_url,
@@ -358,11 +368,11 @@ async fn install_companion_update(app: AppHandle, lifecycle: State<'_, Lifecycle
         let release = latest_release()?;
         let current_version = env!("CARGO_PKG_VERSION");
         if !is_newer_version(&release.version, current_version) {
-            return Err("GameMate Companion est déjà à jour.".to_string());
+            return Err("HUSHBACK Companion est déjà à jour.".to_string());
         }
 
         let installer_path = env::temp_dir().join(format!(
-            "GameMate.Companion_{}_x64-setup.exe",
+            "HUSHBACK.Companion_{}_x64-setup.exe",
             release.version
         ));
         if installer_path.exists() {
@@ -407,11 +417,11 @@ pub fn run() {
                     stop_running_launcher(&launcher_path);
                 });
             }
-            let open_item = MenuItem::with_id(app, "open", "Ouvrir GameMate", true, None::<&str>)?;
-            let quit_item = MenuItem::with_id(app, "quit", "Quitter GameMate", true, None::<&str>)?;
+            let open_item = MenuItem::with_id(app, "open", "Ouvrir HUSHBACK", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quitter HUSHBACK", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open_item, &quit_item])?;
             let mut tray = TrayIconBuilder::with_id("gamemate-tray")
-                .tooltip("GameMate Companion")
+                .tooltip("HUSHBACK Companion")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {

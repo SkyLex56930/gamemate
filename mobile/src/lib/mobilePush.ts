@@ -20,46 +20,82 @@ Notifications.setNotificationHandler({
 
 type PushData = Record<string, unknown>;
 
+// Only mute this phone. Other devices keep their settings.
+let activeToken: string | null = null;
+let signingOut = false;
+let registration: Promise<void> = Promise.resolve();
+
+export async function signOutPhone() {
+  if (signingOut) return;
+  signingOut = true;
+  try {
+    await registration;
+    if (activeToken) {
+      const { error } = await supabase.rpc("register_mobile_push_device", {
+        p_token: activeToken, p_messages: false, p_friend_requests: false,
+        p_invitations: false, p_message_preview: false,
+      });
+      if (error) throw error;
+    }
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) throw error;
+    activeToken = null;
+    await Notifications.dismissAllNotificationsAsync().catch(() => undefined);
+    await Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
+  } finally {
+    signingOut = false;
+  }
+}
+
 export function useMobilePush(session: Session, onOpen: (data: PushData) => void | Promise<void>) {
   const { preferences } = useMobilePreferences();
   const [status, setStatus] = useState<PushStatus>("checking");
   const lastHandled = useRef<string | null>(null);
 
-  const register = useCallback(async (askPermission: boolean) => {
-    if (Constants.appOwnership === "expo") { setStatus("expo-go"); return; }
-    if (!Device.isDevice) { setStatus("simulator"); return; }
+  const register = useCallback((askPermission: boolean) => {
+    if (signingOut) return Promise.resolve();
+    registration = registration.then(async () => {
+      if (signingOut) return;
+      if (Constants.appOwnership === "expo") { setStatus("expo-go"); return; }
+      if (!Device.isDevice) { setStatus("simulator"); return; }
 
-    const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
-    if (!projectId) { setStatus("missing-project"); return; }
+      const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
+      if (!projectId) { setStatus("missing-project"); return; }
 
-    try {
-      if (Platform.OS === "android") {
-        await Notifications.setNotificationChannelAsync("gamemate", {
-          name: "GameMate", importance: Notifications.AndroidImportance.HIGH,
+      try {
+        if (Platform.OS === "android") {
+          await Notifications.setNotificationChannelAsync("gamemate", {
+            name: "HUSHBACK", importance: Notifications.AndroidImportance.HIGH,
+          });
+        }
+
+        let { status: permission } = await Notifications.getPermissionsAsync();
+        if (permission !== "granted" && askPermission) {
+          permission = (await Notifications.requestPermissionsAsync()).status;
+        }
+        if (permission !== "granted") { setStatus("denied"); return; }
+
+        const result = await Notifications.getExpoPushTokenAsync({ projectId });
+        if (signingOut) return;
+        const { data: current } = await supabase.auth.getSession();
+        if (current.session?.user.id !== session.user.id) return;
+        const { error } = await supabase.rpc("register_mobile_push_device", {
+          p_token: result.data,
+          p_messages: preferences.pushMessages,
+          p_friend_requests: preferences.pushFriends,
+          p_invitations: preferences.pushInvitations,
+          p_message_preview: preferences.showMessagePreview,
         });
+        if (error) throw error;
+        activeToken = result.data;
+        setStatus("ready");
+      } catch (error) {
+        console.error("Notifications mobile :", error);
+        setStatus("error");
       }
-
-      let { status: permission } = await Notifications.getPermissionsAsync();
-      if (permission !== "granted" && askPermission) {
-        permission = (await Notifications.requestPermissionsAsync()).status;
-      }
-      if (permission !== "granted") { setStatus("denied"); return; }
-
-      const result = await Notifications.getExpoPushTokenAsync({ projectId });
-      const { error } = await supabase.rpc("register_mobile_push_device", {
-        p_token: result.data,
-        p_messages: preferences.pushMessages,
-        p_friend_requests: preferences.pushFriends,
-        p_invitations: preferences.pushInvitations,
-        p_message_preview: preferences.showMessagePreview,
-      });
-      if (error) throw error;
-      setStatus("ready");
-    } catch (error) {
-      console.error("Notifications mobile :", error);
-      setStatus("error");
-    }
-  }, [preferences.pushMessages, preferences.pushFriends, preferences.pushInvitations,
+    });
+    return registration;
+  }, [session.user.id, preferences.pushMessages, preferences.pushFriends, preferences.pushInvitations,
     preferences.showMessagePreview]);
 
   useEffect(() => {

@@ -506,11 +506,11 @@ function userGameKey(game: Pick<UserGame, "game_id" | "platform_id">) {
 }
 
 function ownerName(post: LfgPost) {
-  return post.owner_display_name || post.owner_username || "Joueur GameMate";
+  return post.owner_display_name || post.owner_username || "Joueur HUSHBACK";
 }
 
 function applicationName(application: LfgApplication) {
-  return application.display_name || application.username || "Joueur GameMate";
+  return application.display_name || application.username || "Joueur HUSHBACK";
 }
 
 function toLocalDateTime(date: Date) {

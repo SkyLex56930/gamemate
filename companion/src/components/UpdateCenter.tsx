@@ -113,12 +113,12 @@ export default function UpdateCenter() {
       </div>
 
       {open && createPortal(
-        <div className="gm-update-popover" style={popoverPosition} role="dialog" aria-label="Mises à jour GameMate">
+        <div className="gm-update-popover" style={popoverPosition} role="dialog" aria-label="Mises à jour HUSHBACK">
           <div className="gm-update-popover-head">
             <span><Icon name="download" size={18} /></span>
             <div>
               <strong>Mises à jour</strong>
-              <small>GameMate Companion</small>
+              <small>HUSHBACK Companion</small>
             </div>
           </div>
 

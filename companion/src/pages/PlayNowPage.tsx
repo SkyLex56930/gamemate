@@ -181,8 +181,8 @@ export default function PlayNowPage({
   return (
     <div className="pnx">
       <header className="pnx-header">
-        <div><span className="pnx-eyebrow">PLAY NOW</span><h1>Configure. Lance. <em>Joue.</em></h1>
-          <p>Une recherche guidée en trois étapes, avec seulement les réglages qui comptent.</p></div>
+        <div><span className="pnx-eyebrow">RECHERCHE RAPIDE</span><h1>Jouer maintenant</h1>
+          <p>Choisis ton jeu et le type de partie que tu veux rejoindre.</p></div>
         <div className="pnx-steps"><span className="active"><b>1</b>Jeu</span><i /><span className="active"><b>2</b>Session</span><i /><span><b>3</b>Résultats</span></div>
       </header>
 
@@ -232,7 +232,7 @@ export default function PlayNowPage({
 
       <section className="pnx-launch-card">
         <div className="pnx-launch-summary">
-          <span className="pnx-launch-art">{selectedGame?.gameName.slice(0,2).toUpperCase() ?? "GM"}</span>
+          <span className="pnx-launch-art">{selectedGame?.gameName.slice(0,2).toUpperCase() ?? "HB"}</span>
           <div><small>TA RECHERCHE</small><strong>{selectedGame?.gameName ?? "Aucun jeu"} · {partySize} joueurs</strong>
             <span>{selectedIntent?.label ?? "Session libre"} · {searchModeLabel(searchMode)}</span></div>
         </div>
@@ -240,7 +240,7 @@ export default function PlayNowPage({
           <Toggle label="Micro requis" checked={micRequired} onChange={setMicRequired} />
           <Toggle label="Crossplay" checked={crossplay} onChange={setCrossplay} />
         </div>
-        <button className="pnx-launch-button" type="button" disabled={!selectedGame} onClick={() => void startSearch()}><span><Icon name="play" /></span><span><strong>Lancer la recherche</strong><small>Profils GameMate réels</small></span><Icon name="arrow-right" /></button>
+        <button className="pnx-launch-button" type="button" disabled={!selectedGame} onClick={() => void startSearch()}><span><Icon name="play" /></span><span><strong>Lancer la recherche</strong><small>Profils HUSHBACK réels</small></span><Icon name="arrow-right" /></button>
       </section>
       {status === "error" && error && <div className="pnx-error">{error}</div>}
     </div>
@@ -252,8 +252,8 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
 }
 
 function SearchingView({ game, intent, onCancel }: { game: UserGame | null; intent: string | null; onCancel: () => void }) {
-  return <section className="pnx-searching"><div className="pnx-search-orbit"><span /><i /><img src="/gamemate-mark-transparent.png" alt="" /></div>
-    <small>RECHERCHE EN COURS</small><h1>{game?.gameName ?? "GameMate"}</h1><p>{intent ? `${intent} · ` : ""}Recherche de profils compatibles.</p>
+  return <section className="pnx-searching"><div className="pnx-search-orbit"><span /><i /><img src="/hushback/ghost.svg" alt="" /></div>
+    <small>RECHERCHE EN COURS</small><h1>{game?.gameName ?? "HUSHBACK"}</h1><p>{intent ? `${intent} · ` : ""}Recherche de profils compatibles.</p>
     <div className="pnx-search-pills"><span>Profils réels</span><span>Filtres actifs</span><span>Matching sécurisé</span></div>
     <button type="button" onClick={onCancel}>Annuler la recherche</button></section>;
 }
@@ -263,11 +263,11 @@ function ResultsView({ game, results, onRetry, onEdit, onOpenProfile }: {
 }) {
   return <div className="pnx pnx-result-page"><header className="pnx-result-head"><div><span className="pnx-eyebrow">PLAY NOW · RÉSULTATS</span>
     <h1>{results.length ? `${results.length} mate${results.length > 1 ? "s" : ""} à découvrir` : "Aucun mate pour le moment"}</h1>
-    <p>{game?.gameName ?? "Recherche GameMate"}</p></div><div><button type="button" onClick={onEdit}>Modifier</button><button type="button" className="primary" onClick={onRetry}>Relancer</button></div></header>
+    <p>{game?.gameName ?? "Recherche HUSHBACK"}</p></div><div><button type="button" onClick={onEdit}>Modifier</button><button type="button" className="primary" onClick={onRetry}>Relancer</button></div></header>
     {results.length === 0 ? <section className="pnx-no-results"><span><Icon name="search" size={28} /></span><h2>Élargis légèrement la recherche.</h2><p>Passe en mode Rapide ou active le crossplay pour afficher davantage de profils.</p><button type="button" onClick={onEdit}>Modifier les paramètres</button></section> :
-      <div className="pnx-result-grid">{results.map((mate) => { const name = mate.display_name || mate.username || "Joueur GameMate"; const reasons = buildReasons(mate, game);
+      <div className="pnx-result-grid">{results.map((mate) => { const name = mate.display_name || mate.username || "Joueur HUSHBACK"; const reasons = buildReasons(mate, game);
         return <article key={mate.user_id}><div className="pnx-result-top"><span className="pnx-result-avatar">{mate.avatar_url ? <img src={mate.avatar_url} alt={name} /> : name.slice(0,1).toUpperCase()}</span>
-          <div><strong>{name}</strong><small>{[mate.platform_name,mate.rank_text].filter(Boolean).join(" · ") || "Profil GameMate"}</small></div></div>
+          <div><strong>{name}</strong><small>{[mate.platform_name,mate.rank_text].filter(Boolean).join(" · ") || "Profil HUSHBACK"}</small></div></div>
           <p>{mate.bio || "Aucune présentation pour le moment."}</p><div className="pnx-result-reasons">{reasons.map((reason) => <span key={reason}><Icon name="check" size={12} /> {reason}</span>)}</div>
           {onOpenProfile && <button type="button" onClick={() => onOpenProfile(mate.user_id)}>Voir le profil <Icon name="arrow-right" size={14} /></button>}</article>; })}</div>}
   </div>;

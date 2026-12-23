@@ -1,3 +1,6 @@
+import { Avatar } from "../components/Avatar";
+import { stamp } from "../components/Social";
+import { Sections } from "../components/HubControls";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -11,6 +14,7 @@ import { theme } from "../theme/theme";
 type Invitation = {
   id: string;
   kind: "friend" | "squad";
+  avatar?: string | null;
   senderId: string;
   createdAt: string;
   name: string;
@@ -19,6 +23,7 @@ type Invitation = {
 export function NotificationsScreen({ session, onBack }: { session: Session; onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const palette = useAccentPalette();
+  const [filter,setFilter]=useState(0);
   const [items, setItems] = useState<Invitation[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -40,18 +45,19 @@ export function NotificationsScreen({ session, onBack }: { session: Session; onB
         ...(squads.data ?? []).map((row) => row.sender_id),
       ])];
       const profiles = ids.length ? await supabase.from("profiles")
-        .select("id,display_name,username").in("id", ids) : { data: [], error: null };
+        .select("id,display_name,username,avatar_url").in("id", ids) : { data: [], error: null };
       if (profiles.error) throw profiles.error;
       const names = new Map((profiles.data ?? []).map((row) =>
         [row.id, row.display_name || row.username || "Un joueur"]));
 
+      const photos = new Map((profiles.data ?? []).map(row=>[row.id,row.avatar_url]));
       setItems([
         ...(friends.data ?? []).map((row) => ({
-          id: row.id, kind: "friend" as const, senderId: row.requester_id,
+          id: row.id, kind: "friend" as const, senderId: row.requester_id, avatar:photos.get(row.requester_id),
           createdAt: row.created_at, name: names.get(row.requester_id) ?? "Un joueur",
         })),
         ...(squads.data ?? []).map((row) => ({
-          id: row.id, kind: "squad" as const, senderId: row.sender_id,
+          id: row.id, kind: "squad" as const, senderId: row.sender_id, avatar:photos.get(row.sender_id),
           createdAt: row.created_at, name: names.get(row.sender_id) ?? "Un joueur",
         })),
       ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
@@ -92,27 +98,29 @@ export function NotificationsScreen({ session, onBack }: { session: Session; onB
     }
   }
 
+  const visible = items.filter(item=>filter===0 || item.kind===(filter===1?"friend":"squad"));
   return <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]}>
     <View style={styles.header}>
       <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Retour à l’accueil">
         <Ionicons name="arrow-back" size={22} color={theme.colors.text} />
       </Pressable>
-      <View><Text style={[styles.kicker, { color: palette.secondary }]}>SOCIAL</Text>
-        <Text style={styles.title}>Invitations</Text></View>
+      <View style={{flex:1}}><Text style={[styles.kicker, { color: palette.secondary }]}>SOCIAL</Text>
+        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>Notifications</Text></View>
     </View>
-    <Text style={styles.hint}>Demandes d’amis et invitations d’équipe en attente.</Text>
+    <Sections labels={["Tout ("+items.length+")","Amis","Squads"]} index={filter} select={setFilter}/>
     {loading && !items.length ? <ActivityIndicator color={palette.primary} /> : null}
     {!!error && <Pressable onPress={() => void load()}><Text style={styles.error}>{error}</Text></Pressable>}
-    {!loading && !items.length && !error ? <View style={styles.empty}>
+    {!loading && !visible.length && !error ? <View style={styles.empty}>
       <Ionicons name="notifications-outline" size={28} color={theme.colors.textSoft} />
       <Text style={styles.hint}>Aucune invitation en attente.</Text>
     </View> : null}
-    {items.map((item) => <View key={`${item.kind}-${item.id}`} style={styles.card}>
-      <View style={[styles.icon, { backgroundColor: palette.primary }]}>
-        <Ionicons name={item.kind === "friend" ? "person-add" : "people"} size={20} color="#FFFFFF" />
-      </View>
+    {visible.map((item) => <View key={`${item.kind}-${item.id}`} style={styles.card}>
+      <Avatar size={47} name={item.name} url={item.avatar}/>
       <View style={styles.details}>
-        <Text style={styles.name}>{item.name}</Text>
+        <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
+          <Text style={[styles.name,{flex:1}]} numberOfLines={1}>{item.name}</Text>
+          <Text style={styles.hint}>{stamp(item.createdAt)}</Text>
+        </View>
         <Text style={styles.hint}>{item.kind === "friend" ? "Souhaite t’ajouter comme ami" : "T’invite dans son équipe"}</Text>
         <View style={styles.actions}>
           <Pressable disabled={!!busyId} onPress={() => void respond(item, true)}
@@ -135,7 +143,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", gap: 12, alignItems: "center" },
   back: { width: 42, height: 42, borderRadius: 13, backgroundColor: theme.colors.surface, alignItems: "center", justifyContent: "center" },
   kicker: { fontSize: 10, fontWeight: "800", letterSpacing: 1 },
-  title: { fontSize: 22, fontWeight: "900", color: theme.colors.text },
+  title: { color: theme.colors.text, fontSize: 24, textTransform: "uppercase", fontFamily: "Anton", transform: [{ skewX: "-5deg" }] },
   hint: { color: theme.colors.textSoft, fontSize: 12, lineHeight: 17 },
   error: { color: theme.colors.danger, fontSize: 12 },
   empty: { marginTop: 25, alignItems: "center", gap: 8 },

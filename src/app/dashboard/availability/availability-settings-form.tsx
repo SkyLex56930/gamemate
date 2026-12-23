@@ -193,7 +193,7 @@ export default function AvailabilitySettingsForm({
     <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
 
       {/* FORMULAIRE */}
-      <section className="rounded-3xl border border-white/10 bg-[#0A0F1D] p-6 md:p-8">
+      <section className="rounded-3xl border border-white/10 bg-[#14101F] p-6 md:p-8">
         <div>
           <h2 className="text-xl font-bold">
             Jours disponibles
@@ -219,8 +219,8 @@ export default function AvailabilitySettingsForm({
                 }
                 className={`rounded-2xl border px-4 py-4 text-center transition ${
                   selected
-                    ? "border-violet-400/40 bg-gradient-to-br from-violet-500/20 to-cyan-500/10 text-white shadow-[0_0_20px_rgba(124,58,237,0.08)]"
-                    : "border-white/10 bg-[#070B16] text-slate-500 hover:border-white/20 hover:text-white"
+                    ? "border-violet-400/40 bg-gradient-to-br from-violet-500/20 to-purple-500/10 text-white shadow-[0_0_20px_rgba(124,58,237,0.08)]"
+                    : "border-white/10 bg-[#0E0A17] text-slate-500 hover:border-white/20 hover:text-white"
                 }`}
               >
                 <span
@@ -267,7 +267,7 @@ export default function AvailabilitySettingsForm({
                     event.target.value
                   )
                 }
-                className="mt-2 w-full rounded-xl border border-white/10 bg-[#070B16] px-4 py-3 text-white outline-none transition focus:border-violet-500/60"
+                className="mt-2 w-full rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-white outline-none transition focus:border-violet-500/60"
               />
             </div>
 
@@ -284,7 +284,7 @@ export default function AvailabilitySettingsForm({
                     event.target.value
                   )
                 }
-                className="mt-2 w-full rounded-xl border border-white/10 bg-[#070B16] px-4 py-3 text-white outline-none transition focus:border-violet-500/60"
+                className="mt-2 w-full rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-white outline-none transition focus:border-violet-500/60"
               />
             </div>
           </div>
@@ -297,7 +297,7 @@ export default function AvailabilitySettingsForm({
           </h2>
 
           <p className="mt-2 text-sm text-slate-500">
-            GameMate pourra comparer correctement
+            Hushback pourra comparer correctement
             tes horaires avec ceux des autres joueurs.
           </p>
 
@@ -307,7 +307,7 @@ export default function AvailabilitySettingsForm({
               onChange={(event) =>
                 setTimezone(event.target.value)
               }
-              className="w-full rounded-xl border border-white/10 bg-[#070B16] px-4 py-3 text-sm text-white outline-none transition focus:border-violet-500/60"
+              className="w-full rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-sm text-white outline-none transition focus:border-violet-500/60"
             >
               <option value="Europe/Paris">
                 Europe / Paris
@@ -374,7 +374,7 @@ export default function AvailabilitySettingsForm({
 
       {/* RESUME */}
       <aside>
-        <div className="sticky top-6 rounded-3xl border border-white/10 bg-[#0A0F1D] p-6">
+        <div className="sticky top-6 rounded-3xl border border-white/10 bg-[#14101F] p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
             Tes disponibilités
           </p>
@@ -415,7 +415,7 @@ export default function AvailabilitySettingsForm({
             </p>
           )}
 
-          <div className="mt-7 rounded-2xl border border-white/10 bg-[#070B16] p-5">
+          <div className="mt-7 rounded-2xl border border-white/10 bg-[#0E0A17] p-5">
             <p className="text-xs uppercase tracking-wider text-slate-600">
               Créneau
             </p>
@@ -425,7 +425,7 @@ export default function AvailabilitySettingsForm({
             </p>
           </div>
 
-          <div className="mt-3 rounded-2xl border border-white/10 bg-[#070B16] p-5">
+          <div className="mt-3 rounded-2xl border border-white/10 bg-[#0E0A17] p-5">
             <p className="text-xs uppercase tracking-wider text-slate-600">
               Fuseau
             </p>
@@ -437,7 +437,7 @@ export default function AvailabilitySettingsForm({
 
           <div className="mt-6 border-t border-white/10 pt-5">
             <p className="text-xs leading-relaxed text-slate-500">
-              GameMate utilisera ces horaires pour
+              Hushback utilisera ces horaires pour
               favoriser les joueurs réellement
               disponibles en même temps que toi.
             </p>

@@ -1,3 +1,6 @@
+import { Sections } from "../components/HubControls";
+import { Avatar } from "../components/Avatar";
+import { SocialHeading, stamp } from "../components/Social";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -12,7 +15,7 @@ import { useSquadVoice } from "../lib/useSquadVoice";
 import { theme } from "../theme/theme";
 
 type Game = { id: number; name: string };
-type Member = { user_id: string; display_name: string | null; username: string | null; role: "owner" | "member" };
+type Member = { avatar_url?: string|null; user_id: string; display_name: string | null; username: string | null; role: "owner" | "member" };
 type Channel = { id: string; name: string; channel_type: "text" | "voice"; is_default: boolean };
 type SquadMessage = { id: string; channel_id: string; sender_id: string; sender_display_name: string | null; sender_username: string | null; body: string; created_at: string };
 type Squad = { squad_id: string; owner_id: string; name: string; description: string | null; game_id: number | null; game_name: string | null; max_members: number; members: Member[]; channels: Channel[]; messages: SquadMessage[] };
@@ -32,7 +35,7 @@ export function SquadsScreen({ session, openTab, reminderRequestId }: { session:
   const [state, setState] = useState<SquadState>(EMPTY);
   const [games, setGames] = useState<Game[]>([]);
   const [friends, setFriends] = useState<Friend[]>([]);
-  const [tab, setTab] = useState<"overview" | "planning" | "chat">("overview");
+  const [tab, setTab] = useState<"overview" | "planning" | "chat">(openTab ?? "overview");
   useEffect(() => {
     if (openTab !== "planning") return;
     const timer = setTimeout(() => setTab("planning"), 0);
@@ -42,7 +45,16 @@ export function SquadsScreen({ session, openTab, reminderRequestId }: { session:
   const [gameId, setGameId] = useState<number | null>(null);
   const [maxMembers, setMaxMembers] = useState(6);
   const [channelId, setChannelId] = useState("");
-  const [draft, setDraft] = useState("");
+  const [drafts,setDrafts]=useState<Record<string,string>>({});
+  const draftKey=session.user.id+"/"+channelId;
+  const draft=drafts[draftKey] || "";
+  const setDraft=(value:string)=>setDrafts(old=>({...old,[draftKey]:value}));
+  const [showRooms,setShowRooms]=useState(false);
+  function openRoom(id:string) {
+    setChannelId(id); setTab("chat"); setShowRooms(false);
+    setEditingChannelId(null); setShowCreateChannel(false);
+    scroll.current?.scrollTo({y:0,animated:false});
+  }
   const [newChannelName, setNewChannelName] = useState("");
   const [newChannelType, setNewChannelType] = useState<"text" | "voice">("text");
   const [showCreateChannel, setShowCreateChannel] = useState(false);
@@ -156,7 +168,7 @@ export function SquadsScreen({ session, openTab, reminderRequestId }: { session:
     const sent = await perform("message", () => supabase.rpc("send_squad_channel_message", {
       p_squad_id: squad.squad_id, p_channel_id: channelId, p_body: body,
     }), "Message envoyé.");
-    if (sent) setDraft("");
+    if (sent) setDrafts(old=>old[draftKey]===draft ? {...old,[draftKey]:""}:old);
   }
 
   function startEditingSquad() {
@@ -259,8 +271,7 @@ export function SquadsScreen({ session, openTab, reminderRequestId }: { session:
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView ref={scroll} contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + 105 + keyboardInset }]}
         keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
-        <Text style={[styles.kicker, { color: palette.secondary }]}>SOCIAL · EN ÉQUIPE</Text>
-        <Text style={styles.title}>Mes squads</Text>
+        {!squad && <SocialHeading title="Mes squads" subtitle="Salons, vocal et planning" />}
         {!!notice && <Text style={styles.notice}>{notice}</Text>}
         {!!error && <Pressable onPress={() => void load()}><Text style={styles.error}>{error}</Text></Pressable>}
         {loading && !squad ? <ActivityIndicator color={palette.primary} /> : null}
@@ -294,23 +305,10 @@ export function SquadsScreen({ session, openTab, reminderRequestId }: { session:
         </View>}
 
         {squad && <>
-          <View style={styles.hero}>
-            <View style={[styles.heroIcon, { backgroundColor: palette.primary }]}><Ionicons name="people" size={29} color="#FFF" /></View>
-            <View style={styles.flex}>
-              <Text style={styles.heroEyebrow}>{owner ? "TA SQUAD · CHEF" : "TA SQUAD"}</Text>
-              <Text style={styles.heroTitle}>{squad.name}</Text>
-              <Text style={styles.muted}>{squad.game_name || "Tous les jeux"} · {squad.members.length}/{squad.max_members} membres</Text>
-            </View>
-            <Ionicons name="shield-checkmark-outline" size={23} color={palette.secondary} />
-          </View>
-          <View style={styles.tabs}>
-            {(["overview", "planning", "chat"] as const).map((value) => <Pressable key={value} onPress={() => setTab(value)}
-              accessibilityRole="tab" accessibilityState={{ selected: tab === value }}
-              style={[styles.tab, tab === value && { borderColor: palette.primary, backgroundColor: palette.primary }]}>
-              <Ionicons name={value === "overview" ? "people-outline" : value === "planning" ? "calendar-outline" : "chatbubbles-outline"} size={16} color={tab === value ? "#FFF" : theme.colors.textSoft} />
-              <Text style={styles.tabText}>{value === "overview" ? "Équipe" : value === "planning" ? "Calendrier" : "Salons"}</Text>
-            </Pressable>)}
-          </View>
+          <SocialHeading title={squad.name} subtitle={[squad.game_name || "Multi-jeux",squad.members.length+"/"+squad.max_members+" membres",owner?"Chef":""].filter(Boolean).join(" · ")}>
+            <View style={[styles.heroIcon,{backgroundColor:"#221035ee"}]}><Text style={{fontFamily:"Anton",fontSize:24,color:palette.light}}>{squad.name.slice(0,2).toUpperCase()}</Text></View>
+          </SocialHeading>
+          <Sections labels={["Équipe","Calendrier","Salons"]} index={tab==="overview"?0:tab==="planning"?1:2} select={index=>setTab(index===0?"overview":index===1?"planning":"chat")}/>
           {voice.room && voice.status !== "idle" && <View style={styles.voiceDock}>
             <Ionicons name="headset-outline" size={21} color={palette.secondary} />
             <View style={styles.flex}><Text style={styles.bold}>{voice.room.channelName}</Text>
@@ -325,9 +323,23 @@ export function SquadsScreen({ session, openTab, reminderRequestId }: { session:
 
           {tab === "overview" && <>
             {!!squad.description && <View style={styles.card}><Text style={styles.muted}>{squad.description}</Text></View>}
+            {!!squad.channels?.length && <View style={styles.card}>
+              <Text style={styles.cardTitle}>Mes salons</Text>
+              {squad.channels.map(channel=>{
+                const audio=channel.channel_type==="voice";
+                const last=audio ? null : (squad.messages??[]).filter(m=>m.channel_id===channel.id).sort((a,b)=>b.created_at.localeCompare(a.created_at))[0];
+                return <Pressable accessibilityRole="button" key={channel.id} onPress={()=>openRoom(channel.id)} style={[styles.row,{minHeight:50}]}>
+                  <View style={[styles.conversationIcon,{backgroundColor:theme.colors.surfaceSoft}]}><Ionicons name={audio?"headset-outline":"chatbubble-outline"} size={20} color={audio ? theme.colors.success : palette.light}/></View>
+                  <View style={styles.flex}>
+                    <Text style={styles.bold} numberOfLines={1}>{channel.name}</Text>
+                    <Text style={styles.muted} numberOfLines={1}>{audio ? "Salon vocal" : last ? (last.sender_display_name || last.sender_username || "Joueur")+" · "+last.body : "Discussion"}</Text>
+                  </View><Ionicons name="chevron-forward" size={15} color={theme.colors.textMuted}/>
+                </Pressable>;
+              })}
+            </View>}
             <View style={styles.card}><Text style={styles.cardTitle}>Membres</Text>
               {squad.members.map((member) => <View key={member.user_id} style={styles.row}>
-                <View style={styles.memberAvatar}><Text style={styles.bold}>{(member.display_name || member.username || "G").slice(0, 1).toUpperCase()}</Text></View>
+                <Avatar name={member.display_name || member.username || "Joueur"} url={member.avatar_url} size={40}/>
                 <Text style={[styles.bold, styles.flex]}>{member.display_name || member.username || "Joueur"}</Text>
                 {member.role === "owner" && <Text style={styles.muted}>Chef</Text>}
               </View>)}
@@ -370,7 +382,12 @@ export function SquadsScreen({ session, openTab, reminderRequestId }: { session:
           {tab === "planning" && <SquadSchedule squadId={squad.squad_id} userId={session.user.id} gameId={squad.game_id} maxMembers={squad.max_members} isOwner={Boolean(owner)} />}
 
           {tab === "chat" && <>
-            <View style={styles.card}>
+            <Pressable style={[styles.row,{minHeight:44}]} accessibilityRole="button" accessibilityState={{expanded:showRooms || !selectedChannel}} onPress={()=>setShowRooms(current=>!current)}>
+              <Ionicons name="list-outline" size={20} color={palette.light}/>
+              <Text style={[styles.bold,styles.flex]}>{showRooms || !selectedChannel ? "Tous les salons" : owner?"Changer ou gérer les salons":"Changer de salon"}</Text>
+              <Ionicons name={showRooms || !selectedChannel?"chevron-up":"chevron-down"} size={17} color={palette.light}/>
+            </Pressable>
+            {(showRooms || !selectedChannel) && <View style={styles.card}>
               <View style={styles.row}>
                 <View style={styles.flex}>
                   <Text style={styles.cardTitle}>Salons</Text>
@@ -387,7 +404,7 @@ export function SquadsScreen({ session, openTab, reminderRequestId }: { session:
               {textChannels.map((channel) => <ChannelItem key={channel.id} channel={channel} selected={channel.id === channelId}
                 color={palette.primary} owner={Boolean(owner)} busy={Boolean(busy)}
                 editing={editingChannelId === channel.id} editingName={editingChannelName} onEditingName={setEditingChannelName}
-                onSelect={() => { setChannelId(channel.id); setDraft(""); }}
+                onSelect={()=>openRoom(channel.id)}
                 onStartEdit={() => { setEditingChannelId(channel.id); setEditingChannelName(channel.name); }}
                 onCancelEdit={() => setEditingChannelId(null)} onSave={() => void renameChannel(channel)}
                 onDelete={() => deleteChannel(channel)} />)}
@@ -396,7 +413,7 @@ export function SquadsScreen({ session, openTab, reminderRequestId }: { session:
               {voiceChannels.map((channel) => <ChannelItem key={channel.id} channel={channel} selected={channel.id === channelId}
                 color={palette.primary} owner={Boolean(owner)} busy={Boolean(busy)}
                 editing={editingChannelId === channel.id} editingName={editingChannelName} onEditingName={setEditingChannelName}
-                onSelect={() => { setChannelId(channel.id); setDraft(""); }}
+                onSelect={()=>openRoom(channel.id)}
                 onStartEdit={() => { setEditingChannelId(channel.id); setEditingChannelName(channel.name); }}
                 onCancelEdit={() => setEditingChannelId(null)} onSave={() => void renameChannel(channel)}
                 onDelete={() => deleteChannel(channel)} />)}
@@ -415,7 +432,7 @@ export function SquadsScreen({ session, openTab, reminderRequestId }: { session:
                   <Text style={styles.primaryText}>{busy === "channel-create" ? "Création…" : "Créer le salon"}</Text>
                 </Pressable>
               </View>}
-            </View>
+            </View>}
 
             {selectedChannel?.channel_type === "text" && <View style={styles.card}>
               <View style={styles.conversationHead}>
@@ -424,9 +441,10 @@ export function SquadsScreen({ session, openTab, reminderRequestId }: { session:
                   <Text style={styles.muted}>Salon textuel de la squad</Text></View>
               </View>
               {messages.length === 0 && <Text style={styles.emptyChat}>Aucun message ici pour le moment. Lance la discussion !</Text>}
-              {messages.map((message) => <View key={message.id} style={[styles.message, message.sender_id === session.user.id && styles.ownMessage]}>
+              {messages.map((message) => <View key={message.id} style={[styles.message, message.sender_id === session.user.id && [styles.ownMessage,{backgroundColor:palette.primary+"6B"}]]}>
                 <Text style={[styles.messageAuthor, { color: palette.secondary }]}>{message.sender_display_name || message.sender_username || "Joueur"}</Text>
-                <Text style={styles.messageBody}>{message.body}</Text>
+                <Text selectable style={styles.messageBody}>{message.body}</Text>
+                <Text style={{alignSelf:"flex-end",fontSize:11,color:theme.colors.textSoft}}>{stamp(message.created_at)}</Text>
               </View>)}
               <View style={styles.composer}>
                 <TextInput value={draft} onChangeText={setDraft} multiline maxLength={4000} onFocus={() => requestAnimationFrame(() => scroll.current?.scrollToEnd({ animated: true }))}
@@ -510,8 +528,6 @@ function Chip({ title, selected, onPress }: { title: string; selected: boolean; 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.background },
   page: { padding: 18, gap: 15 },
-  kicker: { fontSize: 10, fontWeight: "900", letterSpacing: 1 },
-  title: { color: theme.colors.text, fontSize: 30, fontWeight: "900" },
   card: { padding: 16, borderRadius: 17, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, gap: 11 },
   cardTitle: { color: theme.colors.text, fontSize: 19, fontWeight: "800" },
   hero: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: 20,
@@ -558,8 +574,8 @@ const styles = StyleSheet.create({
   tabText: { color: theme.colors.text, fontSize: 11, fontWeight: "800" },
   memberAvatar: { width: 33, height: 33, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.surfaceSoft },
   leave: { alignSelf: "flex-start", padding: 10 },
-  message: { alignSelf: "flex-start", maxWidth: "95%", borderRadius: 12, backgroundColor: theme.colors.surfaceSoft, padding: 10, gap: 4 },
-  ownMessage: { alignSelf: "flex-end" },
+  message: { alignSelf: "flex-start", maxWidth: "91%", borderRadius: 16,borderBottomLeftRadius:4, backgroundColor: theme.colors.surfaceSoft, padding: 10, gap: 4 },
+  ownMessage: { alignSelf: "flex-end",borderBottomRightRadius:4,borderBottomLeftRadius:16 },
   messageAuthor: { fontSize: 11, fontWeight: "800" },
   messageBody: { color: theme.colors.text, fontSize: 13, lineHeight: 18 },
   composer: { flexDirection: "row", alignItems: "flex-end", gap: 8 },

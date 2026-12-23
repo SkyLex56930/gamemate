@@ -243,7 +243,7 @@ export default function PublicProfilePage({
       <section className="pub6 pub6-loading">
         <span className="pub6-loader" />
         <strong>Chargement du profil joueur…</strong>
-        <small>GameMate prépare les informations publiques.</small>
+        <small>HUSHBACK prépare les informations publiques.</small>
       </section>
     );
   }
@@ -264,11 +264,11 @@ export default function PublicProfilePage({
 
   const { profile, social, privacy } = data;
   const primaryGame = data.games.find((game) => game.is_primary) ?? data.games[0] ?? null;
-  const name = profile.display_name || profile.username || "Joueur GameMate";
+  const name = profile.display_name || profile.username || "Joueur HUSHBACK";
   const initial = name.slice(0, 1).toUpperCase();
   const accent = profile.frame?.style?.accent || "#7c5cff";
   const frameGradient = profile.frame?.style?.gradient || `linear-gradient(135deg, ${accent}, #23c7ff)`;
-  const bannerGradient = profile.banner_cosmetic?.style?.gradient || "linear-gradient(120deg, #101d45 0%, #251557 48%, #09293b 100%)";
+  const bannerGradient = profile.banner_cosmetic?.style?.gradient || "url(/hushback/horizon.webp) center 42% / cover";
   const pageStyle = {
     "--pub-accent": accent,
     "--pub-frame": frameGradient,
@@ -285,7 +285,7 @@ export default function PublicProfilePage({
             <img src={profile.banner_url} alt="" />
           )}
           <div className="pub6-banner-glow" />
-          <span className="pub6-brand">GAMEMATE / PLAYER PROFILE</span>
+          <span className="pub6-brand">HUSHBACK / PLAYER PROFILE</span>
         </div>
 
         <div className="pub6-hero-content">
@@ -303,7 +303,7 @@ export default function PublicProfilePage({
               )}
             </div>
             <p className="pub6-handle">
-              {profile.username ? `@${profile.username}` : "Compte GameMate"}
+              {profile.username ? `@${profile.username}` : "Compte HUSHBACK"}
             </p>
             {presence && (
               <div className={`pub6-presence ${presence.status}`}>

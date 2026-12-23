@@ -19,7 +19,7 @@ type GitHubRelease = {
 const RELEASES_URL =
   "https://api.github.com/repos/SkyLex56930/gamemate-releases/releases?per_page=100";
 const LAUNCHER_ASSET = "launcher_x64-setup.exe";
-const ANDROID_ASSET = /^GameMate_Android_.*\.apk$/i;
+const ANDROID_ASSET = /^(?:GameMate|Hushback)_Android_.*\.apk$/i;
 const FALLBACK_DOWNLOAD =
   "https://github.com/SkyLex56930/gamemate-releases/releases/latest/download/launcher_x64-setup.exe";
 const FALLBACK_ANDROID_DOWNLOAD =
@@ -67,7 +67,7 @@ export async function GET() {
     const response = await fetch(RELEASES_URL, {
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent": "GameMate-Website",
+        "User-Agent": "Hushback-Website",
       },
       next: { revalidate: 60 },
     });

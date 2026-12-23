@@ -28,7 +28,7 @@ export default function OfficialMessagesPanel({
     const { data, error } = await supabase.rpc("get_my_admin_messages");
 
     if (error) {
-      setError("Impossible de charger les messages GameMate.");
+      setError("Impossible de charger les messages HUSHBACK.");
       setLoading(false);
       return;
     }
@@ -80,7 +80,7 @@ export default function OfficialMessagesPanel({
   }, [session.user.id, loadMessages]);
 
   if (loading) {
-    return <div className="messages-official-empty">Chargement des messages GameMate...</div>;
+    return <div className="messages-official-empty">Chargement des messages HUSHBACK...</div>;
   }
 
   if (error) {
@@ -98,12 +98,12 @@ export default function OfficialMessagesPanel({
     <div className="messages-official-panel">
       <header className="messages-official-head">
         <div className="messages-official-logo">
-          <img src="/gamemate-mark-transparent.png" alt="" />
+          <img src="/hushback/ghost.svg" alt="" />
         </div>
         <div>
           <span className="messages-kicker">COMPTE OFFICIEL</span>
-          <strong>GameMate</strong>
-          <small>Messages envoyés par l’équipe GameMate</small>
+          <strong>HUSHBACK</strong>
+          <small>Messages envoyés par l’équipe HUSHBACK</small>
         </div>
         <span className="messages-official-verified">
           <Icon name="check" size={14} />
@@ -114,9 +114,9 @@ export default function OfficialMessagesPanel({
       <div className="messages-official-body">
         {messages.length === 0 ? (
           <div className="messages-official-empty">
-            <img src="/gamemate-mark-transparent.png" alt="" />
+            <img src="/hushback/ghost.svg" alt="" />
             <strong>Aucun message officiel.</strong>
-            <p>Les informations importantes de l’équipe GameMate apparaîtront ici.</p>
+            <p>Les informations importantes de l’équipe HUSHBACK apparaîtront ici.</p>
           </div>
         ) : (
           <div className="messages-official-list">
@@ -124,7 +124,7 @@ export default function OfficialMessagesPanel({
               <article key={message.id} className="messages-official-message">
                 <header>
                   <div>
-                    <span>GameMate</span>
+                    <span>HUSHBACK</span>
                     <time>
                       {new Date(message.created_at).toLocaleString("fr-FR", {
                         dateStyle: "medium",

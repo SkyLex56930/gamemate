@@ -81,7 +81,7 @@ export async function applyPreferredOutput(media: HTMLMediaElement) {
     await target.setSinkId(outputDeviceId === "default" ? "" : outputDeviceId);
   } catch {
     // Un casque peut être débranché entre deux lancements. Dans ce cas,
-    // GameMate revient immédiatement sur la sortie Windows au lieu de perdre le son.
+    // HUSHBACK revient immédiatement sur la sortie Windows au lieu de perdre le son.
     localStorage.setItem(audioDevicePreferenceKeys.output, "default");
     await target.setSinkId("");
   }
@@ -94,7 +94,7 @@ export function friendlyMediaError(error: unknown) {
   }
 
   if (error.name === "NotAllowedError" || error.name === "SecurityError") {
-    return "Accès au microphone refusé. Autorise GameMate dans les paramètres Windows.";
+    return "Accès au microphone refusé. Autorise HUSHBACK dans les paramètres Windows.";
   }
   if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
     return "Aucun microphone compatible n’a été détecté.";

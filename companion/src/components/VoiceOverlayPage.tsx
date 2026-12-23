@@ -40,7 +40,7 @@ export default function VoiceOverlayPage() {
   return (
     <main className="voice-overlay-root">
       <header>
-        <img src="/gamemate-mark-transparent.png" alt="" />
+        <img src="/hushback/ghost.svg" alt="" />
         <span><strong>{snapshot.title}</strong><small>{snapshot.kind === "direct" ? "APPEL PRIVÉ" : "VOCAL SQUAD"}</small></span>
       </header>
       <section aria-label="Participants au vocal">

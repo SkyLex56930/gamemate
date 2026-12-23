@@ -54,29 +54,31 @@ const HomeStack = createNativeStackNavigator<HomeStackParamList>();
 const Stack = createNativeStackNavigator<MessagesStackParamList>();
 const ProfileStack = createNativeStackNavigator<ProfileStackParamList>();
 
-function MessagesStackView({ session, onUnreadChange }: {
+function MessagesStackView({ session, onUnreadChange, onMessage }: {
+  onMessage: (id: string) => void;
   session: Session;
   onUnreadChange: (count: number) => void;
 }) {
   return <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="Conversations">
-      {(props) => <MessagesScreen {...props} session={session} onUnreadChange={onUnreadChange} />}
+      {(props) => <MessagesScreen {...props} session={session} onMessage={onMessage} onUnreadChange={onUnreadChange} />}
     </Stack.Screen>
     <Stack.Screen name="Chat">
-      {(props) => <ChatScreen {...props} session={session} />}
+      {(props) => <ChatScreen key={props.route.params.conversationId} {...props} session={session} />}
     </Stack.Screen>
   </Stack.Navigator>;
 }
 
-function HomeStackView({ session, onNavigate, onOpenConversation, onUnreadChange }: {
+function HomeStackView({ session, onPlanning, onNavigate, onOpenConversation, onUnreadChange }: {
   session: Session;
+  onPlanning: () => void;
   onNavigate: (tab: "Messages" | "Reseau" | "Squads" | "Profil" | "Boutique") => void;
   onOpenConversation: (item: ConversationItem) => void;
   onUnreadChange: (count: number) => void;
 }) {
   return <HomeStack.Navigator screenOptions={{ headerShown: false }}>
     <HomeStack.Screen name="TableauDeBord">
-      {({ navigation }) => <HomeScreen session={session} onNavigate={onNavigate}
+      {({ navigation }) => <HomeScreen session={session} onPlanning={onPlanning} onNavigate={onNavigate}
         onOpenConversation={onOpenConversation} onUnreadChange={onUnreadChange}
         onNotifications={() => navigation.navigate("Notifications")} />}
     </HomeStack.Screen>
@@ -212,31 +214,32 @@ export function AppNavigator({ session }: { session: Session }) {
       sceneStyle: { backgroundColor: theme.colors.background },
       tabBarHideOnKeyboard: true,
       tabBarActiveTintColor: "#FFFFFF",
-      tabBarInactiveTintColor: "#7187A8",
-      tabBarActiveBackgroundColor: "rgba(118,94,255,0.16)",
+      tabBarInactiveTintColor: "#A699B8",
+      tabBarActiveBackgroundColor: accent + "32",
       tabBarStyle: (route.name === "Messages" && getFocusedRouteNameFromRoute(route) === "Chat")
         ? { display: "none" }
         : {
-          position: "absolute", left: 16, right: 16, bottom: Math.max(insets.bottom, 16),
+          position: "absolute", left: 10, right: 10, bottom: Math.max(insets.bottom, 12),
           height: 68, paddingTop: 7, paddingBottom: 7, borderTopWidth: 0,
           borderRadius: 24, backgroundColor: "transparent", borderWidth: 1,
-          borderColor: "rgba(80, 202, 255, 0.25)", overflow: "hidden",
-          elevation: 20, shadowColor: "#765EFF", shadowOpacity: 0.24,
+          borderColor: "#483057", overflow: "hidden",
+          elevation: 20, shadowColor: "#9D35EC", shadowOpacity: 0.24,
           shadowRadius: 18, shadowOffset: { width: 0, height: 8 },
         },
-      tabBarBackground: () => <LinearGradient colors={["rgba(7,22,43,0.98)", "rgba(14,20,55,0.98)"]}
+      tabBarBackground: () => <LinearGradient colors={["rgba(26,19,37,0.99)", "rgba(16,12,24,0.99)"]}
         start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />,
       tabBarItemStyle: { borderRadius: 18, margin: 3 },
-      tabBarLabelStyle: { fontSize: 9, fontWeight: "800" },
+      tabBarLabelStyle: { fontSize: 10, fontWeight: "800" },
       tabBarIcon: ({ focused, color }) => <Ionicons name={iconName(route.name, focused)} size={22} color={color} />,
     })}>
       <Tabs.Screen name="Accueil">
         {() => <HomeStackView session={session} onNavigate={goToTab}
+          onPlanning={()=>{ reminderRequest.current += 1; navigation.navigate("Squads",{tab:"planning", requestId:reminderRequest.current}); }}
           onOpenConversation={openConversation} onUnreadChange={onUnreadChange} />}
       </Tabs.Screen>
       <Tabs.Screen name="Messages" options={{ tabBarBadge: preferences.messageBadges && unread > 0 ? unread : undefined,
       tabBarBadgeStyle: { backgroundColor: accent, color: "#FFFFFF", fontSize: 9, fontWeight: "900" } }}>
-        {() => <MessagesStackView session={session} onUnreadChange={onUnreadChange} />}
+        {() => <MessagesStackView session={session} onMessage={openMessage} onUnreadChange={onUnreadChange} />}
       </Tabs.Screen>
       <Tabs.Screen name="Reseau" options={{ title: "Réseau" }}>
         {() => <DiscoverScreen session={session} onMessage={(userId) => { void openMessage(userId); }}

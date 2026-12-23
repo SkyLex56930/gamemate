@@ -143,6 +143,17 @@ export default function SettingsPage({
   onLogin,
   onLogout,
 }: Props) {
+  const [query, setQuery] = useState("");
+  const terms: Record<Tab,string> = {
+    overview: "démarrage badges notifications ouvrir accueil",
+    appearance: "palette couleurs contraste densité taille texte menu navigation thème",
+    performance: "animations effets ressources économie énergie flou",
+    audio: "micro casque sortie son volume notifications alertes appels haut-parleurs",
+    social: "statut invisible en ligne activité présence confidentialité",
+    system: "connexion déconnexion diagnostic importer exporter sauvegarde réinitialiser"
+  };
+  const clean = (v:string)=>v.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const matches = tabs.filter(t=>clean([t.label,t.hint,terms[t.id]].join(" ")).includes(clean(query)));
   const [tab, setTab] = useState<Tab>("overview");
   const [startupSection, setStartupSection] = useState<StartupSection>(readStartupSection);
   const [presence, setPresence] = useState<OwnPresenceStatus>(readPresenceStatus);
@@ -298,7 +309,7 @@ export default function SettingsPage({
 
   async function copyDiagnostics() {
     const details = [
-      "GameMate Companion V9",
+      "HUSHBACK Companion",
       `Compte: ${session ? "connecté" : "déconnecté"}`,
       `Interface: ${uiScale} / ${navigationMode}`,
       `Accent: ${appearance.accent}`,
@@ -325,33 +336,28 @@ export default function SettingsPage({
     <div className="settings-page">
       <header className="settings-command-head">
         <div>
-          <span className="settings-eyebrow"><i /> COMPANION CONTROL CENTER</span>
-          <h1>Ton setup. Tes règles.</h1>
-          <p>Ajuste l’expérience GameMate avec des réglages persistants et réellement appliqués.</p>
+          <span className="settings-eyebrow"><i /> HUSHBACK</span>
+          <h1>Paramètres</h1>
+          <p>Personnalise ton interface, tes raccourcis et ton audio.</p>
         </div>
         <div className="settings-head-status">
           <span className={session ? "is-online" : ""}><i /> {connectedLabel}</span>
           <strong>{displayName}</strong>
-          <small>Configuration locale V9</small>
+          <small>Sur ce PC</small>
         </div>
       </header>
 
-      <section className="settings-health-grid" aria-label="État du Companion">
-        <HealthCard icon="palette" label="Profil visuel" value={appearance.accent} detail={appearance.highContrast ? "Contraste renforcé" : "Contraste standard"} />
-        <HealthCard icon="gauge" label="Moteur visuel" value={performance.preset} detail={`${performance.motion}% animations`} />
-        <HealthCard icon="volume-2" label="Audio" value={soundEnabled ? `${masterVolume}%` : "Coupé"} detail="Volume principal" />
-        <HealthCard icon="wifi" label="Présence" value={presenceLabel(presence)} detail={session ? "Synchronisée" : "Mode local"} />
-      </section>
-
       <div className="settings-workspace">
         <aside className="settings-nav">
-          <div className="settings-nav-title"><span>RÉGLAGES</span><b>6 modules</b></div>
-          {tabs.map((item) => (
+          <label className="hub-search"><Icon name="search" size={17}/><input aria-label="Rechercher un réglage" placeholder="Rechercher un réglage" type="search" value={query} onChange={e=>setQuery(e.currentTarget.value)}
+            onKeyDown={e=>{ if(e.key==="Escape")setQuery(""); if(e.key==="Enter" && matches.length){setTab(matches[0].id);setQuery("");setNotice("");} }}/></label>
+          {!matches.length && <button type="button" onClick={()=>setQuery("")}>Aucun résultat · Effacer</button>}
+          {matches.map((item) => (
             <button
               key={item.id}
               type="button"
               className={tab === item.id ? "active" : ""}
-              onClick={() => { setTab(item.id); setNotice(""); }}
+              onClick={() => { setTab(item.id); setNotice(""); setQuery(""); }}
             >
               <span className="settings-nav-icon"><Icon name={item.icon} /></span>
               <span className="settings-nav-copy"><strong>{item.label}</strong><small>{item.hint}</small></span>
@@ -365,15 +371,22 @@ export default function SettingsPage({
 
           {tab === "overview" && (
             <>
-              <SettingsPanel index="01" kicker="DÉMARRAGE" title="Ouverture du Companion" description="Choisis ton point d’entrée quand GameMate démarre.">
+      <section className="settings-health-grid" aria-label="État du Companion">
+        <HealthCard onOpen={()=>setTab("appearance")} icon="palette" label="Apparence" value={accentLabel(appearance.accent)} detail={appearance.highContrast ? "Contraste renforcé" : "Contraste standard"} />
+        <HealthCard onOpen={()=>setTab("performance")} icon="gauge" label="Performances" value={performance.preset === "custom" ? "Personnalisé" : presetLabel(performance.preset)} detail={`${performance.motion}% animations`} />
+        <HealthCard onOpen={()=>setTab("audio")} icon="volume-2" label="Audio" value={soundEnabled ? `${masterVolume}%` : "Coupé"} detail="Volume principal" />
+        <HealthCard onOpen={()=>setTab("social")} icon="wifi" label="Présence" value={presenceLabel(presence)} detail={session ? "Synchronisée" : "Mode local"} />
+      </section>
+
+              <SettingsPanel index="01" kicker="DÉMARRAGE" title="Ouverture du Companion" description="Choisis ton point d’entrée quand HUSHBACK démarre.">
                 <ChoiceGrid>
                   <Choice active={startupSection === "home"} icon="home" title="Accueil" subtitle="Vue d’ensemble" onClick={() => saveStartup("home")} />
-                  <Choice active={startupSection === "play"} icon="play" title="Play Now" subtitle="Lancer une session" onClick={() => saveStartup("play")} />
+                  <Choice active={startupSection === "play"} icon="play" title="Jouer" subtitle="Lancer une session" onClick={() => saveStartup("play")} />
                   <Choice active={startupSection === "friends"} icon="users" title="Amis" subtitle="Activité sociale" onClick={() => saveStartup("friends")} />
                   <Choice active={startupSection === "messages"} icon="message-circle" title="Messages" subtitle="Conversations" onClick={() => saveStartup("messages")} />
                 </ChoiceGrid>
               </SettingsPanel>
-              <SettingsPanel index="02" kicker="SIGNAL" title="Indicateurs d’attention" description="Garde les informations importantes visibles dans la navigation.">
+              <SettingsPanel index="02" kicker="SIGNAL" title="Notifications" description="Garde les informations importantes visibles dans la navigation.">
                 <Toggle title="Badges de notifications" description="Affiche les demandes, messages et alertes non lus." checked={notificationBadges} onChange={onNotificationBadgesChange} />
               </SettingsPanel>
             </>
@@ -385,7 +398,7 @@ export default function SettingsPage({
                 <div className="settings-accent-grid">
                   {(["violet", "cyan", "magenta", "emerald"] as Accent[]).map((accent) => (
                     <button key={accent} type="button" className={`settings-accent ${accent} ${appearance.accent === accent ? "active" : ""}`} onClick={() => onAppearanceChange({ ...appearance, accent })}>
-                      <i /><span><strong>{accentLabel(accent)}</strong><small>{accent === "violet" ? "Signature GameMate" : "Palette alternative"}</small></span><b><Icon name="check" size={15} /></b>
+                      <i /><span><strong>{accentLabel(accent)}</strong><small>{accent === "violet" ? "Signature HUSHBACK" : "Palette alternative"}</small></span><b><Icon name="check" size={15} /></b>
                     </button>
                   ))}
                 </div>
@@ -424,7 +437,7 @@ export default function SettingsPage({
                 <Range title="Profondeur du verre" description="Flou des surfaces translucides" value={performance.blur} onChange={(blur) => onPerformanceChange({ ...performance, preset: "custom", blur })} />
                 <Range title="Particules ambiantes" description="Densité du décor animé" value={performance.particles} onChange={(particles) => onPerformanceChange({ ...performance, preset: "custom", particles })} />
                 <Range title="Fluidité des animations" description="Amplitude et vitesse des mouvements" value={performance.motion} onChange={(motion) => onPerformanceChange({ ...performance, preset: "custom", motion })} />
-                <Toggle title="Économie en arrière-plan" description="Réduit automatiquement les effets quand GameMate n’est pas actif." checked={performance.reduceWhenInactive} onChange={(reduceWhenInactive) => onPerformanceChange({ ...performance, preset: "custom", reduceWhenInactive })} />
+                <Toggle title="Économie en arrière-plan" description="Réduit automatiquement les effets quand HUSHBACK n’est pas actif." checked={performance.reduceWhenInactive} onChange={(reduceWhenInactive) => onPerformanceChange({ ...performance, preset: "custom", reduceWhenInactive })} />
               </SettingsPanel>
             </>
           )}
@@ -439,10 +452,10 @@ export default function SettingsPage({
                 <Range title="Notifications" description="Alertes reçues et événements sociaux" value={notificationVolume} disabled={!soundEnabled || !notificationSound} onChange={(value) => setVolume(soundPreferenceKeys.receiveVolume, value, setNotificationVolume)} />
                 <Range title="Messages envoyés" description="Retour sonore après un envoi réussi" value={sendVolume} disabled={!soundEnabled || !messageSendSound} onChange={(value) => setVolume(soundPreferenceKeys.sendVolume, value, setSendVolume)} />
               </SettingsPanel>
-              <SettingsPanel index="03" kicker="ROUTAGE" title="Sons et alertes" description="Active séparément les signaux réellement utilisés par GameMate.">
+              <SettingsPanel index="03" kicker="ROUTAGE" title="Sons et alertes" description="Active séparément les signaux réellement utilisés par HUSHBACK.">
                 <Toggle title="Audio du Companion" description="Interrupteur principal de tous les sons." checked={soundEnabled} onChange={(value) => setSound(soundPreferenceKeys.all, value, setSoundEnabled)} />
                 <Toggle title="Son de notification" description="Joué à la réception d’une notification, sauf en mode Ne pas déranger." checked={notificationSound} disabled={!soundEnabled} actionLabel="Tester" onAction={() => playNotificationSound(true)} onChange={(value) => setSound(soundPreferenceKeys.receive, value, setNotificationSound)} />
-                <Toggle title="Notifications Windows" description="Affiche les messages et invitations quand GameMate n’est pas au premier plan, sauf en mode Ne pas déranger." checked={desktopNotifications} onChange={(value) => {
+                <Toggle title="Notifications Windows" description="Affiche les messages et invitations quand HUSHBACK n’est pas au premier plan, sauf en mode Ne pas déranger." checked={desktopNotifications} onChange={(value) => {
                   setSound(desktopNotificationPreferenceKeys.enabled, value, setDesktopNotifications);
                   if (value) void prepareNativeNotifications();
                 }} />
@@ -458,7 +471,7 @@ export default function SettingsPage({
 
           {tab === "social" && (
             <>
-              <SettingsPanel index="01" kicker="PRÉSENCE" title="Visibilité GameMate" description="Le statut est enregistré et synchronisé avec Supabase quand tu es connecté.">
+              <SettingsPanel index="01" kicker="PRÉSENCE" title="Visibilité HUSHBACK" description="Le statut est enregistré et synchronisé avec Supabase quand tu es connecté.">
                 <div className="settings-presence-grid">
                   {(["online", "away", "dnd", "invisible"] as OwnPresenceStatus[]).map((status) => (
                     <button key={status} type="button" className={presence === status ? "active" : ""} onClick={() => void changePresence(status)}>
@@ -497,10 +510,10 @@ export default function SettingsPage({
 
           {tab === "system" && (
             <>
-              <SettingsPanel index="01" kicker="COMPTE" title={session ? displayName : "Aucun compte connecté"} description={accountEmail ?? "Connecte-toi pour synchroniser ton expérience GameMate."}>
+              <SettingsPanel index="01" kicker="COMPTE" title={session ? displayName : "Aucun compte connecté"} description={accountEmail ?? "Connecte-toi pour synchroniser ton expérience HUSHBACK."}>
                 <div className="settings-account-card">
                   <div className="settings-account-avatar">{displayName.slice(0, 1).toUpperCase()}</div>
-                  <div><span>SESSION GAMEMATE</span><strong>{accountEmail ?? "Mode invité"}</strong><small>{session ? `ID · ${session.user.id}` : "Les réglages restent disponibles localement."}</small></div>
+                  <div><span>SESSION HUSHBACK</span><strong>{accountEmail ?? "Mode invité"}</strong><small>{session ? `ID · ${session.user.id}` : "Les réglages restent disponibles localement."}</small></div>
                   <button type="button" className={session ? "settings-danger-btn" : "settings-primary-btn"} onClick={session ? onLogout : onLogin}>{session ? "Se déconnecter" : "Se connecter"}</button>
                 </div>
               </SettingsPanel>
@@ -523,8 +536,8 @@ export default function SettingsPage({
   );
 }
 
-function HealthCard({ icon, label, value, detail }: { icon: IconName; label: string; value: string; detail: string }) {
-  return <article className="settings-health"><span><Icon name={icon} /></span><div><small>{label}</small><strong>{value}</strong><em>{detail}</em></div></article>;
+function HealthCard({ icon, label, value, detail, onOpen }: { onOpen:()=>void; icon: IconName; label: string; value: string; detail: string }) {
+  return <button type="button" onClick={onOpen} className="settings-health"><span><Icon name={icon} /></span><div><small>{label}</small><strong>{value}</strong><em>{detail}</em></div></button>;
 }
 
 function SettingsPanel({ index, kicker, title, description, children }: { index: string; kicker: string; title: string; description: string; children: ReactNode }) {
@@ -538,7 +551,7 @@ function Choice({ active, icon, title, subtitle, onClick }: { active: boolean; i
 }
 
 function Toggle({ title, description, checked, disabled = false, actionLabel, onAction, onChange }: { title: string; description: string; checked: boolean; disabled?: boolean; actionLabel?: string; onAction?: () => void; onChange: (value: boolean) => void }) {
-  return <div className={`settings-toggle ${disabled ? "disabled" : ""}`}><div><strong>{title}</strong><small>{description}</small></div><div className="settings-toggle-actions">{actionLabel && onAction && <button type="button" onClick={onAction} disabled={disabled}>{actionLabel}</button>}<button type="button" className={`settings-switch ${checked ? "on" : ""}`} role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}><i /></button></div></div>;
+  return <div className={`settings-toggle ${disabled ? "disabled" : ""}`}><div><strong>{title}</strong><small>{description}</small></div><div className="settings-toggle-actions">{actionLabel && onAction && <button type="button" onClick={onAction} disabled={disabled}>{actionLabel}</button>}<button type="button" className={`settings-switch ${checked ? "on" : ""}`} role="switch" aria-label={title} aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}><i /></button></div></div>;
 }
 
 function Range({ title, description, value, disabled = false, onChange }: { title: string; description: string; value: number; disabled?: boolean; onChange: (value: number) => void }) {

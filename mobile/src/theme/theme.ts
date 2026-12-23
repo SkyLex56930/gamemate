@@ -1,25 +1,25 @@
 export const theme = {
   colors: {
-    background: "#020615",
-    surface: "#07162B",
-    surfaceSoft: "#0B1E39",
-    surfaceHover: "#112B4C",
+    background: "#090710",
+    surface: "#16121F",
+    surfaceSoft: "#221B30",
+    surfaceHover: "#30223F",
 
-    border: "#1A3D66",
+    border: "#352A46",
 
-    text: "#F5F5F5",
-    textSoft: "#A9B9D0",
-    textMuted: "#7085A4",
+    text: "#FCF9FF",
+    textSoft: "#C3B9D1",
+    textMuted: "#A398B5",
 
-    primary: "#765EFF",
-    primarySoft: "#C2B6FF",
+    primary: "#9D35EC",
+    primarySoft: "#E3A9FF",
 
-    cyan: "#22DDFD",
-    magenta: "#EC4DFF",
+    cyan: "#DC99FF",
+    magenta: "#BF5BFF",
 
-    success: "#23A55A",
+    success: "#45DCA9",
     warning: "#F0B232",
-    danger: "#F23F43",
+    danger: "#FF8199",
   },
 
   radius: {

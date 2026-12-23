@@ -39,7 +39,7 @@ function App() {
   const [updateStatus, setUpdateStatus] =
     useState<UpdateStatus | null>(null);
   const [message, setMessage] = useState(
-    "Vérification de GameMate Companion...",
+    "Vérification de HUSHBACK Companion…",
   );
 
   useEffect(() => {
@@ -48,7 +48,8 @@ function App() {
 
   async function refreshStatus() {
     setLauncherState("checking");
-    setMessage("Vérification de GameMate Companion...");
+    setUpdateStatus(null);
+    setMessage("Vérification de HUSHBACK Companion…");
 
     try {
       const status =
@@ -65,15 +66,15 @@ function App() {
 
         if (!status.installed) {
           setMessage(
-            `GameMate Companion n’est pas encore installé. Dernière version : ${latest.latest_version}.`,
+            `La version ${latest.latest_version} est disponible pour Windows.`,
           );
         } else if (latest.update_available) {
           setMessage(
-            `Une mise à jour est disponible : ${latest.latest_version}.`,
+            `La version ${latest.latest_version} est disponible.`,
           );
         } else {
           setMessage(
-            `GameMate Companion est à jour (${latest.latest_version}).`,
+            latest.installed_version ? "Ton Companion est à jour." : "Companion détecté. Version locale inconnue.",
           );
         }
       } catch (updateError) {
@@ -82,8 +83,8 @@ function App() {
         setLauncherState("ready");
         setMessage(
           status.installed
-            ? "GameMate Companion est installé. Impossible de vérifier les mises à jour pour le moment."
-            : "GameMate Companion n’est pas encore installé.",
+            ? "La vérification est indisponible. Tu peux lancer ta version locale."
+            : "Aucune version HUSHBACK disponible pour le moment. Réessaie plus tard.",
         );
       }
     } catch (error) {
@@ -102,7 +103,7 @@ function App() {
 
     setLauncherState("installing");
     setMessage(
-      "Téléchargement de l’installateur officiel GameMate Companion...",
+      "Téléchargement de l’installateur officiel HUSHBACK Companion…",
     );
 
     try {
@@ -110,9 +111,10 @@ function App() {
         await invoke<CompanionStatus>("install_companion");
 
       setCompanion(status);
+      setUpdateStatus(null);
       setLauncherState("ready");
       setMessage(
-        "Installation terminée. GameMate Companion est prêt.",
+        "Installation terminée. HUSHBACK Companion est prêt.",
       );
     } catch (error) {
       console.error(error);
@@ -120,7 +122,7 @@ function App() {
       setMessage(
         typeof error === "string"
           ? error
-          : "Impossible d’installer GameMate Companion.",
+          : "Impossible d’installer HUSHBACK Companion.",
       );
     }
   }
@@ -132,7 +134,7 @@ function App() {
     setMessage(
       `Téléchargement de la mise à jour ${
         updateStatus?.latest_version ?? ""
-      }...`,
+      }…`,
     );
 
     try {
@@ -147,7 +149,7 @@ function App() {
       setUpdateStatus(latest);
       setLauncherState("ready");
       setMessage(
-        `Mise à jour terminée. GameMate Companion ${latest.latest_version} est à jour.`,
+        `Mise à jour terminée. HUSHBACK Companion ${latest.latest_version} est à jour.`,
       );
     } catch (error) {
       console.error(error);
@@ -155,7 +157,7 @@ function App() {
       setMessage(
         typeof error === "string"
           ? error
-          : "Impossible de mettre GameMate Companion à jour.",
+          : "Impossible de mettre HUSHBACK Companion à jour.",
       );
     }
   }
@@ -164,7 +166,7 @@ function App() {
     if (launcherState === "launching") return;
 
     setLauncherState("launching");
-    setMessage("Ouverture de GameMate Companion...");
+    setMessage("Ouverture de HUSHBACK Companion…");
 
     try {
       await invoke<string>("launch_companion");
@@ -172,7 +174,7 @@ function App() {
       window.setTimeout(() => {
         setLauncherState("ready");
         setMessage(
-          "GameMate Companion est installé sur ce PC.",
+          "HUSHBACK Companion est installé sur ce PC.",
         );
       }, 1500);
     } catch (error) {
@@ -181,51 +183,9 @@ function App() {
       setMessage(
         typeof error === "string"
           ? error
-          : "Impossible de lancer GameMate Companion.",
+          : "Impossible de lancer HUSHBACK Companion.",
       );
     }
-  }
-
- async function handlePrimaryAction() {
-  if (
-    launcherState === "checking" ||
-    launcherState === "installing" ||
-    launcherState === "updating" ||
-    launcherState === "launching"
-  ) {
-    return;
-  }
-
-  if (!companion.installed) {
-    await installCompanion();
-    return;
-  }
-
-  if (updateStatus?.update_available) {
-    await updateCompanion();
-  }
-
-  await launchCompanion();
-}
-  async function handleSecondaryAction() {
-    if (
-      launcherState === "checking" ||
-      launcherState === "installing" ||
-      launcherState === "updating" ||
-      launcherState === "launching"
-    ) {
-      return;
-    }
-
-    if (
-      companion.installed &&
-      updateStatus?.update_available
-    ) {
-      await updateCompanion();
-      return;
-    }
-
-    await refreshStatus();
   }
 
   async function handleMinimize() {
@@ -250,32 +210,12 @@ function App() {
     launcherState === "updating" ||
     launcherState === "launching";
 
-  const primaryLabel =
-    launcherState === "installing"
-      ? "Installation..."
-      : launcherState === "launching"
-        ? "Lancement..."
-        : companion.installed
-          ? "Lancer GameMate"
-          : "Installer GameMate";
-
-  const statusLabel =
-    launcherState === "checking"
-      ? "Vérification"
-      : launcherState === "installing"
-        ? "Installation"
-        : launcherState === "updating"
-          ? "Mise à jour"
-          : launcherState === "launching"
-          ? "Lancement"
-          : launcherState === "error"
-            ? "Erreur"
-            : updateStatus?.update_available &&
-                companion.installed
-              ? "Mise à jour disponible"
-              : companion.installed
-                ? "À jour"
-                : "À installer";
+  const canUpdate = Boolean(companion.installed && updateStatus?.update_available);
+  const primaryLabel = busy
+    ? ({ checking: "Vérification…", installing: "Installation…", launching: "Lancement…", updating: "Mise à jour…" } as Record<string, string>)[launcherState]
+    : canUpdate ? "Mettre à jour" : companion.installed ? "Lancer le Companion" : "Installer le Companion";
+  const statusLabel = launcherState === "error" ? "Action interrompue" : busy ? primaryLabel :
+    canUpdate ? "Mise à jour disponible" : companion.installed ? "Prêt à jouer" : "Installation requise";
 
   return (
     <div className="launcher-shell">
@@ -293,12 +233,12 @@ function App() {
         >
           <div className="titlebar-left">
             <img
-              src="/gamemate-logo.png"
-              alt="GameMate"
+              src="/hushback/ghost.svg"
+              alt=""
               className="titlebar-logo"
             />
             <div className="titlebar-brand">
-              <strong>GameMate</strong>
+              <strong>HUSHBACK</strong>
               <span>Launcher</span>
             </div>
           </div>
@@ -338,219 +278,37 @@ function App() {
         </div>
 
         <main className="launcher-main">
-          <div className="ambient ambient-purple" />
-          <div className="ambient ambient-blue" />
-
-          <section className="hero-panel">
-            <div className="hero-copy">
-              <div
-                className={`status-pill ${
-                  companion.installed ? "" : "status-pill-install"
-                } ${launcherState === "error" ? "status-pill-error" : ""}`}
-              >
-                <span className="status-dot" />
-                {updateStatus?.update_available &&
-                companion.installed
-                  ? "Mise à jour disponible"
-                  : companion.installed
-                    ? "Prêt à jouer"
-                    : "Installation requise"}
-              </div>
-
-              <p className="eyebrow">GAMEMATE COMPANION</p>
-
-              <h1>
-                {companion.installed
-                  ? "Tout est prêt."
-                  : "Installe GameMate."}
-                <span>
-                  {updateStatus?.update_available &&
-                  companion.installed
-                    ? `Version ${updateStatus.latest_version} disponible.`
-                    : companion.installed
-                      ? "Lance le Companion."
-                      : "Le Launcher s’occupe du reste."}
-                </span>
-              </h1>
-
-              <p className="hero-description">
-                {companion.installed
-                  ? "Le Companion installé sur Windows a été détecté. Aucun dossier de développement n’est utilisé."
-                  : "Le Launcher télécharge l’installateur Windows depuis la release GameMate puis lance une vraie installation sur ce PC."}
-              </p>
-
-              <div className="hero-actions">
-                <button
-                  type="button"
-                  className="launch-button"
-                  onClick={() => void handlePrimaryAction()}
-                  disabled={busy}
-                >
-                  <span className="play-icon">
-                    {companion.installed ? "▶" : "↓"}
-                  </span>
-                  {primaryLabel}
-                </button>
-
-                <button
-                  type="button"
-                  className="check-button"
-                  onClick={() => void handleSecondaryAction()}
-                  disabled={busy}
-                >
-                  {launcherState === "updating"
-                    ? "Mise à jour..."
-                    : updateStatus?.update_available &&
-                        companion.installed
-                      ? `Mettre à jour vers ${updateStatus.latest_version}`
-                      : "Vérifier les mises à jour"}
-                </button>
-              </div>
-
-              <div className="launcher-message" role="status">
-                <span
-                  className={`launcher-message-dot ${launcherState}`}
-                />
-                {message}
-              </div>
-
-              <div className="version-row">
-                <div>
-                  <span>VERSION INSTALLÉE</span>
-                  <strong>
-                    {companion.installed
-                      ? "Installée"
-                      : "Non installé"}
-                  </strong>
-                </div>
-
-                <div>
-                  <span>DERNIÈRE VERSION</span>
-                  <strong>
-                    {updateStatus?.latest_version ??
-                      "Vérification requise"}
-                  </strong>
-                </div>
-
-                <div>
-                  <span>ÉTAT</span>
-                  <strong
-                    className={
-                      companion.installed ? "online" : ""
-                    }
-                  >
-                    {statusLabel}
-                  </strong>
-                </div>
-              </div>
+          <div className="launcher-copy">
+            <img className="wordmark" src="/hushback/logo.svg" alt="HUSHBACK" />
+            <div className={`status ${launcherState} ${companion.installed ? "installed" : ""}`}>
+              <i />{statusLabel}
             </div>
-
-            <div className="hero-visual">
-              <div className="logo-ring logo-ring-one" />
-              <div className="logo-ring logo-ring-two" />
-              <div className="logo-aura" />
-              <img
-                src="/gamemate-logo.png"
-                alt="Logo GameMate"
-                className="hero-logo"
-              />
+            <h1>{canUpdate ? <>Nouvelle<br /><em>version.</em></> :
+              companion.installed ? <>Retrouve<br /><em>ta squad.</em></> :
+              <>Installe<br /><em>HUSHBACK.</em></>}</h1>
+            <div className="launcher-actions">
+              <button type="button" className="primary"
+                onClick={() => void (canUpdate ? updateCompanion() : companion.installed ? launchCompanion() : installCompanion())}
+                disabled={busy || (!companion.installed && !updateStatus)}>
+                {primaryLabel}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={companion.installed && !canUpdate ? "M4 12h16m-7-7 7 7-7 7" : "M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"} />
+                </svg>
+              </button>
+              <button type="button" className="secondary" disabled={busy}
+                onClick={() => void (canUpdate ? launchCompanion() : refreshStatus())}>
+                {canUpdate ? "Lancer sans mettre à jour" : "Vérifier les mises à jour"}
+              </button>
             </div>
-          </section>
-
-          <section className="bottom-grid">
-            <article className="update-card">
-              <div className="card-heading">
-                <div>
-                  <span className="eyebrow">INSTALLATION WINDOWS</span>
-                  <h2>GameMate Companion</h2>
-                </div>
-                <span className="date-badge">
-                  {updateStatus?.latest_version
-                    ? `V${updateStatus.latest_version}`
-                    : "VERSION"}
-                </span>
-              </div>
-
-              <p>
-                Cette version n’utilise plus le dossier
-                <strong> gamemate\companion</strong> de ton PC de
-                développement. Elle utilise uniquement le Companion
-                réellement installé sous Windows.
-              </p>
-
-              <ul>
-                <li>Téléchargement réel</li>
-                <li>Installateur Windows réel</li>
-                <li>Aucun npm pour lancer l’application</li>
-              </ul>
-            </article>
-
-            <article className="status-card">
-              <span className="eyebrow">ÉTAT DU COMPANION</span>
-
-              <div className="install-state">
-                <div
-                  className={`install-icon ${
-                    companion.installed ? "installed" : ""
-                  } ${launcherState === "error" ? "install-error" : ""}`}
-                >
-                  {companion.installed
-                    ? "✓"
-                    : launcherState === "error"
-                      ? "!"
-                      : "↓"}
-                </div>
-
-                <div>
-                  <strong>{statusLabel}</strong>
-                  <span>{message}</span>
-                </div>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className={`progress-fill ${
-                    busy ? "progress-indeterminate" : ""
-                  }`}
-                  style={{
-                    width: companion.installed ? "100%" : busy ? "38%" : "0%",
-                  }}
-                />
-              </div>
-
-              <div className="progress-meta">
-                <span>GameMate Companion</span>
-                <span>{statusLabel}</span>
-              </div>
-            </article>
-          </section>
-        </main>
-
-        <footer className="launcher-footer">
-          <span>GameMate Launcher · Alpha</span>
-          <span className="footer-dot">•</span>
-          <span>Windows</span>
-        </footer>
-
-        {(launcherState === "launching" ||
-          launcherState === "updating") && (
-          <div className="launch-splash">
-            <div className="launch-splash-card">
-              <img src="/gamemate-logo.png" alt="GameMate" />
-              <strong>
-                {launcherState === "updating"
-                  ? "Mise à jour de GameMate…"
-                  : "Lancement du Companion…"}
-              </strong>
-              <span>
-                {launcherState === "updating"
-                  ? "Téléchargement et installation de la dernière version."
-                  : "Ouverture de l’application installée."}
-              </span>
-              <div className="launch-splash-loader" />
-            </div>
+            <div className={`notice ${launcherState}`} role="status">{message}</div>
+            {busy && <progress aria-label={primaryLabel} />}
           </div>
-        )}
+        </main>
+        <footer>
+          <span>Companion <b>{companion.installed ? companion.installed_version ?? "Détecté" : "Non installé"}</b></span>
+          {updateStatus && <span>Dernière version <b>{updateStatus.latest_version}</b></span>}
+          <span>HUSHBACK Launcher · Windows</span>
+        </footer>
       </div>
     </div>
   );

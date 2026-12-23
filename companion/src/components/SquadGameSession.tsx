@@ -630,7 +630,7 @@ function SessionAvatar({ member }: { member: SquadMember }) {
 }
 
 function memberName(member: SquadMember) {
-  return member.display_name || member.username || "Joueur GameMate";
+  return member.display_name || member.username || "Joueur HUSHBACK";
 }
 
 function readinessLabel(readiness: MemberSessionState["readiness"]) {

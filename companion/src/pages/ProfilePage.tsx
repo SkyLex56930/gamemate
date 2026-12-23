@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { getProfileCompletion, type ProfileCompletionTask } from "../lib/profileCompletion";
@@ -113,6 +113,7 @@ export default function ProfilePage({
   const [ownedIds, setOwnedIds] = useState<Set<string>>(new Set());
   const [objectives, setObjectives] = useState<Objective[]>([]);
   const [progress, setProgress] = useState<ObjectiveProgress[]>([]);
+  const [allGames, setAllGames] = useState(false);
   const [libraryFilter, setLibraryFilter] = useState<"all" | "owned" | "frames" | "banners">("all");
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -394,48 +395,20 @@ export default function ProfilePage({
         draftPrimary: gameDrafts.some((item) => item.draftPrimary) ? game.draftPrimary : index === 0,
       }));
 
-      const gameKey = (game: Pick<UserGame, "game_id" | "platform_id">) =>
-        `${game.game_id}:${game.platform_id ?? "none"}`;
-      const originalKeys = new Set(userGames.map(gameKey));
-      const nextKeys = new Set(normalizedDrafts.map(gameKey));
-
-      for (const game of normalizedDrafts) {
-        const values = {
+      if (normalizedDrafts.some(game => !game.platform_id)) {
+        throw new Error("Choisis une plateforme pour chaque jeu.");
+      }
+      const { error: saveError } = await supabase.rpc("save_my_games_v22", {
+        p_games: normalizedDrafts.map(game => ({
+          game_id: game.game_id, platform_id: game.platform_id,
           rank_text: game.draftRank.trim() || null,
           role_text: game.draftRole.trim() || null,
           mode_text: game.draftMode.trim() || null,
-          mic_enabled: game.draftMic,
-          crossplay_enabled: game.draftCrossplay,
+          mic_enabled: game.draftMic, crossplay_enabled: game.draftCrossplay,
           is_primary: game.draftPrimary,
-        };
-
-        if (originalKeys.has(gameKey(game))) {
-          let query = supabase.from("user_games").update(values)
-            .eq("user_id", session.user.id)
-            .eq("game_id", game.game_id);
-          query = game.platform_id == null ? query.is("platform_id", null) : query.eq("platform_id", game.platform_id);
-          const { error: updateError } = await query;
-          if (updateError) throw updateError;
-        } else {
-          const { error: insertError } = await supabase.from("user_games").insert({
-            user_id: session.user.id,
-            game_id: game.game_id,
-            platform_id: game.platform_id,
-            ...values,
-          });
-          if (insertError) throw insertError;
-        }
-      }
-
-      for (const game of userGames.filter((item) => !nextKeys.has(gameKey(item)))) {
-        let query = supabase.from("user_games").delete()
-          .eq("user_id", session.user.id)
-          .eq("game_id", game.game_id);
-        query = game.platform_id == null ? query.is("platform_id", null) : query.eq("platform_id", game.platform_id);
-        const { error: deleteError } = await query;
-        if (deleteError) throw deleteError;
-      }
-
+        })),
+      });
+      if (saveError) throw new Error("Vérifie tes jeux et plateformes. Aucune modification enregistrée.");
       await finishSetup("Préférences de jeu enregistrées.");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Impossible d'enregistrer les jeux.");
@@ -546,7 +519,7 @@ export default function ProfilePage({
       <section className="prc locked">
         <div>
           <span className="prc-eyebrow">MON PROFIL</span>
-          <h1>Personnalise ton identité GameMate.</h1>
+          <h1>Personnalise ton identité HUSHBACK.</h1>
           <p>Connecte-toi pour accéder à ton profil et à ta bibliothèque.</p>
           <button className="prc-btn primary" type="button" onClick={onLogin}>Se connecter</button>
         </div>
@@ -562,7 +535,7 @@ export default function ProfilePage({
     ? { backgroundImage: equippedBanner.style.gradient }
     : localProfile?.banner_url
       ? { backgroundImage: `linear-gradient(90deg,rgba(3,10,20,.42),rgba(12,8,31,.34)),url("${localProfile.banner_url}")` }
-      : undefined;
+      : { backgroundImage: "linear-gradient(90deg, #0b0819c9, #24113433), url(/hushback/horizon.webp)" };
 
   return (
     <div className="prc">
@@ -577,16 +550,17 @@ export default function ProfilePage({
           </div>
 
           <div className="prc-name">
-            <span className="prc-eyebrow">PROFIL GAMEMATE</span>
+            <span className="prc-eyebrow">PROFIL HUSHBACK</span>
             <h1>{displayName}</h1>
             <p>
-              {localProfile?.username ? `@${localProfile.username}` : "Compte GameMate"}
+              {localProfile?.username ? `@${localProfile.username}` : "Compte HUSHBACK"}
               {localProfile?.region ? ` · ${localProfile.region}` : ""}
             </p>
           </div>
         </div>
 
         <div className="prc-media-actions">
+          <button type="button" className="hub-primary" onClick={() => openSetup("identity")}><Icon name="edit" size={16}/> Modifier mon profil</button>
           <input
             ref={avatarInputRef}
             type="file"
@@ -611,31 +585,11 @@ export default function ProfilePage({
           />
 
           <button type="button" disabled={busy === "avatar"} onClick={() => avatarInputRef.current?.click()}>
-            {busy === "avatar" ? "Envoi..." : "Changer l’avatar"}
+            {busy === "avatar" ? "Envoi..." : "Avatar"}
           </button>
           <button type="button" disabled={busy === "banner"} onClick={() => bannerInputRef.current?.click()}>
-            {busy === "banner" ? "Envoi..." : "Changer la bannière"}
+            {busy === "banner" ? "Envoi..." : "Bannière"}
           </button>
-        </div>
-      </section>
-
-      <section className="prc-completion">
-        <div className="prc-completion-ring" style={{ "--profile-progress": `${completion.percent * 3.6}deg` } as CSSProperties}>
-          <span><strong>{completion.percent}%</strong><small>COMPLET</small></span>
-        </div>
-        <div className="prc-completion-copy">
-          <span className="prc-eyebrow">PROGRESSION DU PROFIL</span>
-          <h2>{completion.percent === 100 ? "Ton profil est prêt." : "Un meilleur profil, de meilleurs mates."}</h2>
-          <p>{completion.nextTask ? completion.nextTask.description : "Toutes les informations importantes sont renseignées."}</p>
-          <div><i style={{ width: `${completion.percent}%` }} /></div>
-        </div>
-        <div className="prc-completion-next">
-          <small>{completion.completed} / {completion.total} ÉTAPES</small>
-          {completion.nextTask ? (
-            <button type="button" onClick={() => openSetup(completion.nextTask!.section)}>
-              <span>Prochaine étape</span><strong>{completion.nextTask.label}</strong><Icon name="arrow-right" size={16} />
-            </button>
-          ) : <span className="prc-complete-badge"><Icon name="check" size={15} /> Profil complet</span>}
         </div>
       </section>
 
@@ -644,14 +598,14 @@ export default function ProfilePage({
           Profil
         </button>
         <button type="button" className={tab === "setup" ? "active" : ""} onClick={() => setTab("setup")}>
-          Configurer
+          Modifier
           {completion.percent < 100 && <span>{completion.percent}%</span>}
         </button>
         <button type="button" className={tab === "privacy" ? "active" : ""} onClick={() => setTab("privacy")}>
           Confidentialité
         </button>
         <button type="button" className={tab === "library" ? "active" : ""} onClick={() => setTab("library")}>
-          Bibliothèque
+          Cosmétiques
           {ownedIds.size > 0 && <span>{ownedIds.size}</span>}
         </button>
       </nav>
@@ -669,34 +623,37 @@ export default function ProfilePage({
             <section className="prc-card">
               <header>
                 <div>
-                  <span className="prc-eyebrow">À PROPOS</span>
-                  <h2>Mon profil</h2>
+                  <h2>À propos</h2>
                 </div>
               </header>
               <p className="prc-bio">
                 {localProfile?.bio || "Ajoute une bio pour te présenter aux autres joueurs."}
               </p>
               <div className="prc-tags">
+                {localProfile?.language && <span><Icon name="globe" size={14}/>{localProfile.language}</span>}
                 {gamingDna.slice(0, 8).map((tag) => <span key={tag.id}>{tag.name}</span>)}
+              </div>
+              <div className="hub-wants"><button className="hub-more" onClick={()=>openSetup("preferences")}><Icon name="target" size={16}/> Je recherche <Icon name="edit" size={13}/></button>
+                <p>{lookingFor.map(item=>item.label).join(" · ") || "Indique le type de partie que tu recherches."}</p>
               </div>
             </section>
 
             <section className="prc-card">
               <header>
                 <div>
-                  <span className="prc-eyebrow">JEUX</span>
-                  <h2>Ma bibliothèque</h2>
+                  <h2>Mes jeux <small>{userGames.length}</small></h2>
                 </div>
+                <button className="hub-more" onClick={()=>openSetup("games")}><Icon name="plus" size={15}/> Gérer mes jeux</button>
               </header>
 
               {userGames.length > 0 ? (
                 <div className="prc-games">
-                  {userGames.slice(0, 6).map((game) => (
+                  {userGames.slice(0, allGames ? userGames.length : 4).map((game) => (
                     <div key={`${game.game_id}-${game.platform_id ?? "none"}`}>
                       <span>{game.gameName.slice(0, 2).toUpperCase()}</span>
                       <div>
                         <strong>{game.gameName}</strong>
-                        <small>{game.platformName ?? "Plateforme non renseignée"}</small>
+                        <small>{[game.platformName,game.rank_text,game.role_text,game.mode_text].filter(Boolean).join(" · ") || "Plateforme non renseignée"}</small>
                       </div>
                       {game.is_primary && <i>Principal</i>}
                     </div>
@@ -705,15 +662,27 @@ export default function ProfilePage({
               ) : (
                 <div className="prc-empty">Aucun jeu configuré.</div>
               )}
+              {userGames.length>4 && <button className="hub-more" onClick={()=>setAllGames(v=>!v)}>{allGames ? "Réduire" : "Voir tous mes jeux"}</button>}
             </section>
           </main>
 
           <aside>
+            <section className="prc-card hub-progress">
+              <header><h2>Mon profil</h2><strong>{completion.percent}%</strong></header>
+              <progress max={100} value={completion.percent} aria-label="Profil complété" />
+              <p>{completion.nextTask?.description ?? "Ton profil est complet."}</p>
+              {completion.nextTask && <button className="hub-more" onClick={() => {
+                const task = completion.nextTask;
+                if(task?.id==="avatar") avatarInputRef.current?.click();
+                else if(task?.id==="banner") setTab("library");
+                else if(task) openSetup(task.section);
+              }}>{completion.nextTask.label} <Icon name="arrow-right" size={15}/></button>}
+            </section>
             <section className="prc-card">
               <header>
                 <div>
                   <span className="prc-eyebrow">PERSONNALISATION</span>
-                  <h2>Équipé</h2>
+                  <h2>Mon apparence</h2>
                 </div>
               </header>
 
@@ -725,7 +694,7 @@ export default function ProfilePage({
                 </div>
                 <div>
                   <span>Bannière</span>
-                  <strong>{equippedBanner?.name ?? (localProfile?.banner_url ? "Image personnelle" : "Aucune")}</strong>
+                  <strong>{equippedBanner?.name ?? (localProfile?.banner_url ? "Image personnelle" : "Horizon")}</strong>
                   {equippedBanner && <button type="button" disabled={busy === "equip-banner"} onClick={() => void equipCosmetic(null, "banner")}>{busy === "equip-banner" ? "Mise à jour..." : "Déséquiper"}</button>}
                 </div>
               </div>
@@ -744,7 +713,7 @@ export default function ProfilePage({
                   </div>
                 </header>
                 <div className="prc-slots">
-                  {availability.slice(0, 4).map((slot, index) => (
+                  {availability.map((slot, index) => (
                     <div key={`${slot.day_of_week}-${slot.start_time}-${index}`}>
                       <strong>{days[slot.day_of_week]}</strong>
                       <span>{slot.start_time.slice(0,5)} – {slot.end_time.slice(0,5)}</span>
@@ -815,7 +784,7 @@ export default function ProfilePage({
                       </div>
                     ) : (
                       <div className="prc-preview-banner" style={{ backgroundImage: item.style?.gradient ?? undefined }}>
-                        <span>GameMate</span>
+                        <span>HUSHBACK</span>
                       </div>
                     )}
                     <b>{item.rarity}</b>
@@ -824,7 +793,7 @@ export default function ProfilePage({
                   <div className="prc-cosmetic-copy">
                     <span>{item.cosmetic_type === "frame" ? "CADRE" : "BANNIÈRE"}</span>
                     <h3>{item.name}</h3>
-                    <p>{item.unlock_label ?? "Cosmétique GameMate"}</p>
+                    <p>{item.unlock_label ?? "Cosmétique HUSHBACK"}</p>
                   </div>
 
                   <div className="prc-cosmetic-action">
@@ -1037,7 +1006,7 @@ function ProfileSetup({
         <div className="prc-setup-title">
           <span className="prc-eyebrow">CONFIGURATION</span>
           <h2>Construis ton profil</h2>
-          <p>Chaque information aide GameMate à proposer de meilleurs joueurs.</p>
+          <p>Chaque information aide HUSHBACK à proposer de meilleurs joueurs.</p>
         </div>
         {groups.map((group) => (
           <button type="button" key={group.id} className={section === group.id ? "active" : ""} onClick={() => onSectionChange(group.id)}>
@@ -1052,13 +1021,13 @@ function ProfileSetup({
       <main className="prc-setup-main">
         {section === "identity" && (
           <section className="prc-editor">
-            <EditorHeader step="01" title="Ton identité GameMate" description="Ces informations apparaissent sur ton profil public et dans les résultats de recherche." />
+            <EditorHeader step="01" title="Ton identité HUSHBACK" description="Ces informations apparaissent sur ton profil public et dans les résultats de recherche." />
             <div className="prc-form-grid two">
               <Field label="Pseudo" hint="Identifiant unique affiché avec @">
                 <input value={basicDraft.username} onChange={(event) => onBasicDraftChange({ ...basicDraft, username: event.target.value })} placeholder="Ton pseudo" />
               </Field>
               <Field label="Nom affiché" hint="Le nom visible par les autres joueurs">
-                <input value={basicDraft.display_name} onChange={(event) => onBasicDraftChange({ ...basicDraft, display_name: event.target.value })} placeholder="Ton nom GameMate" />
+                <input value={basicDraft.display_name} onChange={(event) => onBasicDraftChange({ ...basicDraft, display_name: event.target.value })} placeholder="Ton nom HUSHBACK" />
               </Field>
             </div>
             <Field label="Présentation" hint={`${basicDraft.bio.length}/240 caractères · 20 minimum recommandés`}>
@@ -1106,14 +1075,14 @@ function ProfileSetup({
                   <MiniToggle label="J'accepte le crossplay" checked={game.draftCrossplay} onChange={(value) => updateGame(index, { draftCrossplay: value })} />
                 </div>
               </article>
-            ))}</div> : <div className="prc-editor-empty"><span><Icon name="plus" /></span><h3>Aucun jeu configuré</h3><p>Ajoute d'abord un jeu depuis le portail GameMate, puis reviens préciser ton rang et ton rôle ici.</p></div>}
+            ))}</div> : <div className="prc-editor-empty"><span><Icon name="plus" /></span><h3>Aucun jeu configuré</h3><p>Sélectionne un jeu et une plateforme ci-dessus.</p></div>}
             {gameDrafts.length > 0 && <EditorSave saving={saving} onSave={onSaveGames} />}
           </section>
         )}
 
         {section === "preferences" && (
           <section className="prc-editor">
-            <EditorHeader step="03" title="Ton style de jeu" description="Décris l'ambiance que tu apprécies. GameMate n'affiche pas un faux score : ces informations servent de vrais signaux." />
+            <EditorHeader step="03" title="Ton style de jeu" description="Décris l'ambiance que tu apprécies. HUSHBACK n'affiche pas un faux score : ces informations servent de vrais signaux." />
             <div className="prc-choice-head"><div><span className="prc-eyebrow">GAMING DNA</span><h3>Comment tu joues</h3></div><b>{selectedDnaIds.length} / 8</b></div>
             <div className="prc-chip-grid">{dnaOptions.map((tag) => <button type="button" key={tag.id} className={selectedDnaIds.includes(tag.id) ? "active" : ""} onClick={() => toggleDna(tag.id)}>
               <span><Icon name={selectedDnaIds.includes(tag.id) ? "check" : "plus"} size={14} /></span><strong>{tag.name}</strong><small>{tag.category}</small></button>)}</div>
@@ -1156,5 +1125,5 @@ function MiniToggle({ label, checked, onChange }: { label: string; checked: bool
 }
 
 function EditorSave({ saving, onSave }: { saving: boolean; onSave: () => void }) {
-  return <footer className="prc-editor-save"><span>Les modifications sont synchronisées avec ton compte GameMate.</span><button type="button" disabled={saving} onClick={onSave}>{saving ? "Enregistrement..." : "Enregistrer les modifications"}</button></footer>;
+  return <footer className="prc-editor-save"><span>Les modifications sont synchronisées avec ton compte HUSHBACK.</span><button type="button" disabled={saving} onClick={onSave}>{saving ? "Enregistrement..." : "Enregistrer les modifications"}</button></footer>;
 }

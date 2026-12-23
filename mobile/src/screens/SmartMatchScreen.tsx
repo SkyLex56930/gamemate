@@ -1,5 +1,6 @@
+import { SocialHeading, Filter as Quick, SearchBox } from "../components/Social";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -57,6 +58,8 @@ export function SmartMatchScreen({ session, onMessage, onOpenSquads, onOpenSetti
   const [sameRegion, setSameRegion] = useState(false);
   const [commonAvailability, setCommonAvailability] = useState(false);
   const [advanced, setAdvanced] = useState(false);
+  const [onlineOnly,setOnlineOnly] = useState(false);
+  const request=useRef(0);
   const [sortMode, setSortMode] = useState<SortMode>("compatibility");
   const [results, setResults] = useState<Mate[]>([]);
   const [searched, setSearched] = useState(false);
@@ -81,7 +84,7 @@ export function SmartMatchScreen({ session, onMessage, onOpenSquads, onOpenSetti
       setAvailabilityCount(slots.error ? 0 : (slots.data ?? []).length);
       setCompletion(summary.completion);
       const rows = gameRows.data ?? [];
-      if (!rows.length) { setGames([]); return; }
+      if (!rows.length) { setGames([]); setResults([]); setLoading(false); setSearched(false); setError(""); return; }
       const platformIds = [...new Set(rows.map((row) => row.platform_id).filter((id): id is number => id !== null))];
       const [catalog, platforms] = await Promise.all([
         supabase.from("games").select("id,name").in("id", [...new Set(rows.map((row) => row.game_id))]),
@@ -103,22 +106,23 @@ export function SmartMatchScreen({ session, onMessage, onOpenSquads, onOpenSetti
       setError("");
     } catch (cause) {
       console.error("Matching mobile / profil :", cause);
-      setError("Impossible de charger tes jeux. Réessaie.");
+      setLoading(false); setError("Impossible de charger tes jeux. Réessaie.");
     } finally { setGamesLoading(false); }
   }, [session.user.id, selectedKey]);
 
   useFocusEffect(useCallback(() => { void loadProfile(); }, [loadProfile]));
 
-  const sorted = useMemo(() => [...results].sort((a, b) => {
+  const sorted = useMemo(() => results.filter(item=>!onlineOnly || item.presence_status==="online").sort((a, b) => {
     if (sortMode === "name") return mateName(a).localeCompare(mateName(b), "fr", { sensitivity: "base" });
     if (sortMode === "online") {
       const weight = (mate: Mate) => mate.presence_status === "online" ? 0 : mate.presence_status === "busy" ? 1 : 2;
       return weight(a) - weight(b) || b.compatibility_score - a.compatibility_score;
     }
     return b.compatibility_score - a.compatibility_score;
-  }), [results, sortMode]);
+  }), [results, sortMode, onlineOnly]);
 
-  async function search(silent = false) {
+  const search = useCallback(async (silent = false) => {
+    const id=++request.current;
     if (!selectedGame) { setError("Ajoute au moins un jeu dans les paramètres de ton profil."); return; }
     if (!silent) setLoading(true);
     setError(""); setNotice(""); setSearched(true);
@@ -130,15 +134,25 @@ export function SmartMatchScreen({ session, onMessage, onOpenSquads, onOpenSetti
         p_same_language: sameLanguage, p_same_region: sameRegion,
         p_availability_required: commonAvailability, p_query: query.trim() || null, p_limit: 60,
       });
+      if(id!==request.current)return;
       if (searchError) throw searchError;
       setResults((data ?? []) as Mate[]);
     } catch (cause) {
+      if(id!==request.current)return;
       console.error("Matching mobile / recherche :", cause);
       setResults([]);
       setError(cause instanceof Error && cause.message.includes("game_not_configured")
         ? "Ce jeu n’est plus configuré dans ton profil." : "Impossible de calculer les compatibilités. Réessaie.");
-    } finally { setLoading(false); }
-  }
+    } finally { if(id===request.current)setLoading(false); }
+  }, [selectedGame, crossplay, micOnly, sameRank, sameRole, sameMode, sameLanguage, sameRegion, commonAvailability, query]);
+
+  useFocusEffect(useCallback(()=>{
+    if (!selectedGame || gamesLoading) return;
+    const id=++request.current;
+    const timer=setTimeout(()=>{if(request.current===id) void search();}, 370);
+    return ()=>{clearTimeout(timer);request.current++;};
+  },[selectedGame,gamesLoading,search]));
+
 
   async function mateAction(mate: Mate, kind: "friend" | "accept" | "squad") {
     setBusy(`${kind}:${mate.user_id}`); setError(""); setNotice("");
@@ -161,22 +175,20 @@ export function SmartMatchScreen({ session, onMessage, onOpenSquads, onOpenSetti
   }
 
   function chooseGame(item: MyGame) {
+    if(selectedKey===gameKey(item))return;
     setSelectedKey(gameKey(item)); setCrossplay(item.crossplay_enabled);
     setSameRank(false); setSameRole(false); setSameMode(false);
     setResults([]); setSearched(false); setError("");
   }
 
+  const advancedCount = [sameRank,sameRole,sameMode,sameRegion,sameLanguage,commonAvailability].filter(Boolean).length;
   const heading = <View style={styles.heading}>
-    <Text style={[styles.kicker, { color: palette.secondary }]}>MATCHING INTELLIGENT · PC + MOBILE</Text>
-    <Text style={styles.title}>Trouver mes mates</Text>
-    <Text style={styles.muted}>Un score calculé avec vos profils et vos préférences de jeu.</Text>
-    <Pressable onPress={onOpenSettings} style={styles.profileQuality} accessibilityRole="button">
-      <Ionicons name="stats-chart-outline" size={22} color={palette.secondary} />
-      <View style={styles.flex}><Text style={styles.bold}>Mon profil : {completion == null ? "à vérifier" : `${completion}%`}</Text>
-        <Text style={styles.muted}>Complète ton profil pour affiner les résultats.</Text></View>
-      <Ionicons name="chevron-forward" size={17} color={theme.colors.textSoft} />
-    </Pressable>
-    <Text style={styles.section}>1 · Choisis ton jeu</Text>
+    <SocialHeading title="Joueurs" subtitle={selectedGame?.gameName || "Tes jeux et tes préférences"}>
+      <Pressable onPress={onOpenSettings} accessibilityRole="button" accessibilityLabel="Modifier mes préférences" style={{padding:11,backgroundColor:"#160f24e6",borderRadius:13,alignItems:"center",gap:3}}>
+        <Ionicons name="options-outline" size={18} color={palette.light}/>
+        {completion!==null && <Text style={{color:"white",fontSize:12,fontWeight:"800"}}>{completion}%</Text>}
+      </Pressable>
+    </SocialHeading>
     {gamesLoading && <ActivityIndicator color={palette.primary} />}
     {!gamesLoading && !games.length && <Pressable onPress={onOpenSettings} style={styles.empty}><Text style={styles.muted}>Ajoute un jeu à ton profil pour commencer. Ouvrir les paramètres →</Text></Pressable>}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -184,12 +196,16 @@ export function SmartMatchScreen({ session, onMessage, onOpenSquads, onOpenSetti
         selected={gameKey(item) === gameKey(selectedGame ?? item) && selectedGame === item}
         onPress={() => chooseGame(item)} color={palette.primary} />)}
     </ScrollView>
-    <Text style={styles.section}>2 · Tes critères</Text>
-    <TextInput value={query} onChangeText={setQuery} placeholder="Pseudo, région, rôle…" placeholderTextColor={theme.colors.textMuted}
-      returnKeyType="search" onSubmitEditing={() => void search()} style={styles.input} />
-    <Filter label="Micro obligatoire" value={micOnly} onChange={setMicOnly} color={palette.primary} />
-    <Filter label="Inclure le crossplay" value={crossplay} onChange={setCrossplay} color={palette.primary} />
-    <Pressable onPress={() => setAdvanced(!advanced)} style={styles.advanced}><Text style={[styles.bold, styles.flex]}>Critères avancés</Text><Ionicons name={advanced ? "chevron-up" : "chevron-down"} size={18} color={palette.secondary} /></Pressable>
+    <SearchBox value={query} onChange={setQuery} hint="Pseudo, région, rôle…"/>
+    <View style={styles.row}>
+      <Quick label="En ligne" selected={onlineOnly} press={()=>setOnlineOnly(!onlineOnly)}/>
+      <Quick label="Micro" selected={micOnly} press={()=>setMicOnly(!micOnly)}/>
+      <Quick label="Crossplay" selected={crossplay} press={()=>setCrossplay(!crossplay)}/>
+    </View>
+    <Pressable onPress={()=>setAdvanced(!advanced)} accessibilityRole="button" accessibilityState={{expanded:advanced}} style={styles.advanced}>
+      <Text style={[styles.bold,styles.flex]}>Filtres avancés{advancedCount ? " · "+advancedCount : ""}</Text>
+      <Ionicons name={advanced?"chevron-up":"chevron-down"} size={18} color={palette.light}/>
+    </Pressable>
     {advanced && <View style={styles.filters}>
       <Filter label="Même rang" detail={selectedGame?.rank_text || "Renseigne ton rang dans ton profil"} value={sameRank} onChange={setSameRank} disabled={!selectedGame?.rank_text} color={palette.primary} />
       <Filter label="Même rôle" detail={selectedGame?.role_text || "Renseigne ton rôle dans ton profil"} value={sameRole} onChange={setSameRole} disabled={!selectedGame?.role_text} color={palette.primary} />
@@ -199,15 +215,12 @@ export function SmartMatchScreen({ session, onMessage, onOpenSquads, onOpenSetti
       <Filter label="Créneau en commun" detail={availabilityCount ? `${availabilityCount} créneau(x) dans ton profil` : "Ajoute tes disponibilités dans ton profil"}
         value={commonAvailability} onChange={setCommonAvailability} disabled={!availabilityCount} color={palette.primary} />
     </View>}
-    <Pressable disabled={!selectedGame || loading} onPress={() => void search()} style={[styles.searchButton, { backgroundColor: palette.primary }, (!selectedGame || loading) && styles.disabled]}>
-      <Ionicons name="sparkles-outline" color="#FFF" size={19} /><Text style={styles.primaryText}>{loading ? "Calcul en cours…" : "Trouver mes meilleurs mates"}</Text>
-    </Pressable>
-    {searched && <View style={styles.row}><Text style={[styles.section, styles.flex]}>3 · {sorted.length} résultat{sorted.length > 1 ? "s" : ""}</Text>
+    {searched && <View style={styles.row}><Text style={[styles.section, styles.flex]}>{sorted.length} résultat{sorted.length > 1 ? "s" : ""}</Text>
       <Pressable onPress={() => setSortMode(sortMode === "compatibility" ? "online" : sortMode === "online" ? "name" : "compatibility")}
         style={styles.sort}><Text style={styles.sortText}>{sortMode === "compatibility" ? "Meilleur %" : sortMode === "online" ? "En ligne" : "Nom"} ↻</Text></Pressable></View>}
     {!!notice && <Text style={styles.notice}>{notice}</Text>}
-    {!!error && <Pressable onPress={() => void search()}><Text style={styles.error}>{error}</Text></Pressable>}
-    {searched && !loading && !results.length && !error && <Text style={styles.muted}>Aucun mate avec ces critères. Essaie d’en retirer un.</Text>}
+    {!!error && <Pressable onPress={() => void (selectedGame ? search() : loadProfile())}><Text style={styles.error}>{error}</Text></Pressable>}
+    {searched && !loading && !sorted.length && !error && <Text style={styles.muted}>Aucun mate avec ces critères. Essaie d’en retirer un.</Text>}
     {loading && <ActivityIndicator color={palette.primary} />}
   </View>;
 
@@ -222,7 +235,7 @@ export function SmartMatchScreen({ session, onMessage, onOpenSquads, onOpenSetti
           onMessage={() => onMessage(item.user_id)} onOpenFriends={onOpenFriends} onOpenSquads={onOpenSquads} />}
         contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + 110 + keyboardInset }]}
         keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={loading && searched} onRefresh={() => void search()} tintColor={palette.primary} />}
+        refreshControl={<RefreshControl refreshing={loading && searched} onRefresh={() => void (selectedGame ? search() : loadProfile())} tintColor={palette.primary} />}
       />
     </KeyboardAvoidingView>
   </View>;
@@ -241,14 +254,14 @@ function MateCard({ mate, color, secondary, expanded, onExpand, busy, onFriend, 
     <View style={styles.row}>
       <Avatar name={name} url={mate.avatar_url} size={49} />
       <View style={styles.flex}><Text style={styles.bold}>{name}</Text><Text style={styles.muted}>@{mate.username || "joueur"}</Text>
-        <Text style={[styles.status, { color: mate.presence_status === "online" ? theme.colors.success : theme.colors.textMuted }]}>{mate.presence_status === "online" ? "● En ligne" : mate.presence_status === "busy" ? "● Occupé" : "○ Hors ligne"}</Text></View>
+        <Text style={[styles.status, { color: mate.presence_status === "online" ? theme.colors.success : theme.colors.textMuted }]}>{mate.presence_status === "online" ? "● En ligne" : mate.presence_status === "away" ? "● Absent" : mate.presence_status === "dnd" || mate.presence_status === "busy" ? "● Occupé" : "○ Hors ligne"}</Text></View>
       <View style={[styles.score, { borderColor: color }]}><Text style={[styles.scoreNumber, { color }]}>{mate.compatibility_score}%</Text><Text style={styles.scoreLabel}>{level}</Text></View>
     </View>
     <View style={styles.bar}><View style={[styles.barFill, { backgroundColor: color, width: `${Math.max(0, Math.min(100, mate.compatibility_score))}%` }]} /></View>
     <Text style={styles.muted}>{[mate.game_name, mate.platform_name, mate.mic_enabled ? "Micro" : null, mate.crossplay_enabled ? "Crossplay" : null].filter(Boolean).join(" · ")}</Text>
     {!!mate.bio && <Text numberOfLines={expanded ? undefined : 2} style={styles.bio}>{mate.bio}</Text>}
     <View style={styles.chipsWrap}>{reasons.slice(0, 3).map((reason, index) => <Text key={`${reason.label}-${index}`} style={[styles.reasonChip, { color: secondary }]}>{reason.label}</Text>)}</View>
-    {!!slot && <Text style={styles.muted}>🕒 Créneau commun · {days[slot.day_of_week]} {slot.start_time.slice(0, 5)}–{slot.end_time.slice(0, 5)}</Text>}
+    {!!slot && <Text style={styles.muted}><Ionicons name="time-outline" size={14} color={secondary}/> Créneau commun · {days[slot.day_of_week]} {slot.start_time.slice(0, 5)}–{slot.end_time.slice(0, 5)}</Text>}
     <Pressable onPress={onExpand} accessibilityRole="button"><Text style={[styles.detailsLink, { color: secondary }]}>{expanded ? "Masquer les détails" : `Pourquoi ${mate.compatibility_score}% ?`}</Text></Pressable>
     {expanded && <View style={styles.details}>
       {!!mate.region && <Text style={styles.muted}>Région : {mate.region}</Text>}
@@ -290,8 +303,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.background },
   page: { paddingHorizontal: 18, gap: 13 },
   heading: { paddingTop: 14, gap: 12 },
-  kicker: { fontSize: 10, fontWeight: "900", letterSpacing: 1 },
-  title: { color: theme.colors.text, fontSize: 29, fontWeight: "900" },
   muted: { color: theme.colors.textSoft, fontSize: 12, lineHeight: 17 },
   bold: { color: theme.colors.text, fontSize: 13, fontWeight: "800" },
   section: { color: theme.colors.text, fontSize: 16, fontWeight: "900" },
@@ -315,7 +326,7 @@ const styles = StyleSheet.create({
   error: { color: theme.colors.danger, fontSize: 12 },
   notice: { color: theme.colors.success, fontSize: 12 },
   empty: { borderRadius: 12, padding: 16, backgroundColor: theme.colors.surface },
-  card: { padding: 15, borderRadius: 17, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, gap: 12 },
+  card: { padding: 17, borderRadius: 21, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, gap: 12 },
   status: { fontSize: 11 },
   score: { width: 76, minHeight: 58, alignItems: "center", justifyContent: "center", borderWidth: 2, borderRadius: 13, padding: 3 },
   scoreNumber: { fontSize: 19, fontWeight: "900" },

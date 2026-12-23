@@ -144,20 +144,20 @@ export default function SummaryForm({
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#070A12] px-6 py-10 text-white">
+    <main className="relative min-h-screen overflow-hidden bg-[#0B0811] px-6 py-10 text-white">
       <div className="pointer-events-none absolute left-1/2 top-0 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-violet-600/10 blur-[120px]" />
-      <div className="pointer-events-none absolute bottom-0 right-0 h-[420px] w-[420px] rounded-full bg-cyan-500/5 blur-[110px]" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-[420px] w-[420px] rounded-full bg-purple-500/5 blur-[110px]" />
 
       <div className="relative mx-auto max-w-6xl">
         <OnboardingHeader
           step={6}
           title="Ton profil est"
           highlightedTitle="presque prêt."
-          description="Vérifie une dernière fois tes informations avant d’entrer dans GameMate."
+          description="Vérifie une dernière fois tes informations avant d’entrer dans Hushback."
         />
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-3xl border border-white/10 bg-slate-900/70 p-6">
+          <section className="rounded-3xl border border-white/10 bg-[#14101F]/70 p-6">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
               Profil
             </p>
@@ -191,7 +191,7 @@ export default function SummaryForm({
             </div>
           </section>
 
-          <section className="rounded-3xl border border-white/10 bg-slate-900/70 p-6">
+          <section className="rounded-3xl border border-white/10 bg-[#14101F]/70 p-6">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
               Ce que tu recherches
             </p>
@@ -214,7 +214,7 @@ export default function SummaryForm({
             </div>
           </section>
 
-          <section className="rounded-3xl border border-white/10 bg-slate-900/70 p-6 lg:col-span-2">
+          <section className="rounded-3xl border border-white/10 bg-[#14101F]/70 p-6 lg:col-span-2">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
@@ -235,7 +235,7 @@ export default function SummaryForm({
               {games.map((item) => (
                 <div
                   key={`${item.game_id}-${item.platform_id}`}
-                  className="rounded-2xl border border-white/10 bg-slate-950 p-5"
+                  className="rounded-2xl border border-white/10 bg-[#08060F] p-5"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
@@ -274,11 +274,11 @@ export default function SummaryForm({
                       </span>
                     )}
 
-                    <span className="rounded-full bg-cyan-400/5 px-3 py-1 text-cyan-300">
+                    <span className="rounded-full bg-purple-400/5 px-3 py-1 text-purple-300">
                       {item.mic_enabled ? "Micro" : "Sans micro"}
                     </span>
 
-                    <span className="rounded-full bg-cyan-400/5 px-3 py-1 text-cyan-300">
+                    <span className="rounded-full bg-purple-400/5 px-3 py-1 text-purple-300">
                       {item.crossplay_enabled
                         ? "Crossplay"
                         : "Sans crossplay"}
@@ -289,7 +289,7 @@ export default function SummaryForm({
             </div>
           </section>
 
-          <section className="rounded-3xl border border-white/10 bg-slate-900/70 p-6">
+          <section className="rounded-3xl border border-white/10 bg-[#14101F]/70 p-6">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
               Gaming DNA
             </p>
@@ -306,7 +306,7 @@ export default function SummaryForm({
             </div>
           </section>
 
-          <section className="rounded-3xl border border-white/10 bg-slate-900/70 p-6">
+          <section className="rounded-3xl border border-white/10 bg-[#14101F]/70 p-6">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
               Disponibilités
             </p>
@@ -315,7 +315,7 @@ export default function SummaryForm({
               {availability.map((item) => (
                 <div
                   key={`${item.day_of_week}-${item.start_time}`}
-                  className="flex items-center justify-between rounded-2xl border border-white/10 bg-slate-950 px-4 py-3"
+                  className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#08060F] px-4 py-3"
                 >
                   <span className="text-sm font-medium">
                     {dayLabels[item.day_of_week]}
@@ -337,13 +337,13 @@ export default function SummaryForm({
           </div>
         )}
 
-        <div className="mt-10 rounded-3xl border border-violet-400/20 bg-gradient-to-br from-violet-500/10 via-slate-900/80 to-cyan-500/5 p-8 text-center">
+        <div className="mt-10 rounded-3xl border border-violet-400/20 bg-gradient-to-br from-violet-500/10 via-slate-900/80 to-purple-500/5 p-8 text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-violet-300">
             Tout est prêt
           </p>
 
           <h2 className="mt-3 text-3xl font-bold">
-            Bienvenue dans GameMate.
+            Bienvenue dans Hushback.
           </h2>
 
           <p className="mx-auto mt-3 max-w-xl text-slate-400">
@@ -355,11 +355,11 @@ export default function SummaryForm({
             type="button"
             onClick={finishOnboarding}
             disabled={loading}
-            className="mt-7 rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-cyan-500 px-9 py-4 font-semibold shadow-[0_0_40px_rgba(124,58,237,0.25)] transition hover:scale-[1.02] disabled:opacity-50"
+            className="mt-7 rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-purple-500 px-9 py-4 font-semibold shadow-[0_0_40px_rgba(124,58,237,0.25)] transition hover:scale-[1.02] disabled:opacity-50"
           >
             {loading
-              ? "Préparation de GameMate..."
-              : "Entrer dans GameMate →"}
+              ? "Préparation de Hushback..."
+              : "Entrer dans Hushback →"}
           </button>
         </div>
 

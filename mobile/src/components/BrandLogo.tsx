@@ -7,10 +7,10 @@ type Props = {
 
 export function BrandLogo({ variant = "full", style }: Props) {
   const source = variant === "mark"
-    ? require("../../assets/gamemate-mark-transparent.png")
-    : require("../../assets/gamemate-logo-transparent.png");
+    ? require("../../assets/hushback/ghost.png")
+    : require("../../assets/hushback/logo.png");
 
-  return <Image source={source} resizeMode="contain" style={[styles.logo, style]} accessibilityLabel="GameMate" />;
+  return <Image source={source} resizeMode="contain" style={[styles.logo, style]} accessibilityLabel="HUSHBACK" />;
 }
 
 const styles = StyleSheet.create({

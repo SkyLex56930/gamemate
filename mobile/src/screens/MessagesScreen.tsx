@@ -1,23 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { Session } from "@supabase/supabase-js";
 import { useFocusEffect } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Avatar } from "../components/Avatar";
+import { Filter, normalize, s, SearchBox, SocialAvatar, SocialHeading, stamp } from "../components/Social";
+import { FriendsScreen } from "./FriendsScreen";
 import { chatName, getConversations, messagePreview, type ConversationItem } from "../lib/messages";
 import { supabase } from "../lib/supabase";
 import type { MessagesStackParamList } from "../navigation/AppNavigator";
-import { theme } from "../theme/theme";
+
 import { useAccentPalette, useMobilePreferences } from "../lib/mobilePreferences";
 
 type Props = NativeStackScreenProps<MessagesStackParamList, "Conversations"> & {
   session: Session;
+  onMessage: (id: string) => void;
   onUnreadChange: (count: number) => void;
 };
 
-export function MessagesScreen({ session, navigation, onUnreadChange }: Props) {
+export function MessagesScreen({ session, navigation, onUnreadChange, onMessage }: Props) {
   const palette = useAccentPalette();
   const { preferences } = useMobilePreferences();
   const insets = useSafeAreaInsets();
@@ -52,69 +54,60 @@ export function MessagesScreen({ session, navigation, onUnreadChange }: Props) {
     return () => { void supabase.removeChannel(channel); };
   }, [session.user.id, load]);
 
-  return <View style={styles.container}>
-    <FlatList
-      data={items}
-      keyExtractor={(item) => item.conversation.id}
-      contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 110 }]}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => {
-        setRefreshing(true);
-        void load();
-      }} tintColor={palette.primary} />}
-      ListHeaderComponent={<View style={styles.heading}>
-        <Text style={[styles.kicker, { color: palette.secondary }]}>DISCUSSIONS</Text>
-        <Text style={styles.title}>Messages</Text>
+  const [unread, setUnread] = useState(false);
+  const [query, setQuery] = useState("");
+  const [compose, setCompose] = useState(false);
+  const term = normalize(query);
+  const count = items.filter(item => item.unread > 0).length;
+  const filtered = items.filter(({ profile, lastMessage, unread: newCount }) =>
+    (!unread || newCount > 0) && normalize([chatName(profile), profile.username && "@" + profile.username,
+      lastMessage ? messagePreview(lastMessage.body) : ""].join(" ")).includes(term));
+
+  if (compose) return <FriendsScreen session={session} onClose={() => setCompose(false)}
+    onMessage={id => { setCompose(false); onMessage(id); }} />;
+  return <View style={s.screen}>
+    <FlatList data={filtered} keyExtractor={item => item.conversation.id} keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[s.list, { paddingBottom: insets.bottom + 110 }]}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={palette.light} />}
+      ListHeaderComponent={<View style={s.head}>
+        <SocialHeading title="Messages" subtitle={loading ? "Chargement…" : count ? count + (count > 1 ? " discussions non lues" : " discussion non lue") : "Tu es à jour"}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Nouveau message" style={s.action} onPress={() => setCompose(true)}>
+            <Ionicons name="create-outline" color="white" size={23} /></Pressable>
+        </SocialHeading>
+        <SearchBox hint="Pseudo ou dernier message" value={query} onChange={setQuery} />
+        <View style={s.line}>
+          <Filter label="Toutes" selected={!unread} press={() => setUnread(false)} />
+          <Filter label={preferences.messageBadges ? "Non lues · " + count : "Non lues"} selected={unread} press={() => setUnread(true)} />
+        </View>
+        {!!error && <Pressable accessibilityRole="button" onPress={() => void load(true)}><Text style={s.error}>{error}</Text></Pressable>}
       </View>}
-      ListEmptyComponent={loading ? <ActivityIndicator color={palette.primary} /> :
-        <View style={styles.empty}>
-          <Ionicons name="chatbubbles-outline" size={32} color={theme.colors.textSoft} />
-          <Text style={styles.emptyText}>Aucune conversation pour le moment.</Text>
-          <Text style={styles.emptyHint}>Trouve un joueur dans Mates pour lui écrire.</Text>
+      ListEmptyComponent={loading ? <ActivityIndicator color={palette.light} /> : error ? null :
+        <View style={s.empty}>
+          <Ionicons name={unread ? "checkmark-done-circle-outline" : "chatbubbles-outline"} size={36} color={palette.light} />
+          <Text style={s.emptyTitle}>{term ? "Aucune discussion trouvée" : unread ? "Tout est lu" : "Commence une discussion"}</Text>
+          <Pressable accessibilityRole="button" onPress={() => {
+            if (term || unread) { setQuery(""); setUnread(false); } else setCompose(true);
+          }}><Text style={[s.hint, { color: palette.light, padding: 10 }]}>{term || unread ? "Voir toutes les discussions" : "Choisir un ami"}</Text></Pressable>
         </View>}
-      renderItem={({ item }) => <Pressable
+      renderItem={({item}) => <Pressable
         onPress={() => navigation.navigate("Chat", { conversationId: item.conversation.id, profile: item.profile })}
-        style={styles.row} accessibilityRole="button"
-        accessibilityLabel={`Conversation avec ${chatName(item.profile)}`}>
-        <Avatar name={chatName(item.profile)} size={48} />
-        <View style={styles.details}>
-          <View style={styles.line}>
-            <Text style={styles.name} numberOfLines={1}>{chatName(item.profile)}</Text>
-            <Text style={styles.date}>{item.lastMessage ? new Date(item.lastMessage.created_at).toLocaleDateString("fr-FR") : ""}</Text>
+        style={({ pressed }) => [s.row, preferences.density === "compact" && s.rowCompact, pressed && s.pressed]} accessibilityRole="button"
+        accessibilityLabel={"Conversation avec " + chatName(item.profile) + (item.unread ? ", non lue" : "")}>
+        <SocialAvatar name={chatName(item.profile)} url={item.profile.avatar_url} />
+        <View style={s.copy}>
+          <View style={s.line}>
+            <Text style={s.name} numberOfLines={1}>{chatName(item.profile)}</Text>
+            <Text style={[s.meta, !!item.unread && { color: palette.light }]}>{stamp(item.lastMessage?.created_at ?? item.conversation.updated_at)}</Text>
           </View>
-          <View style={styles.line}>
-            <Text style={[styles.preview, item.unread > 0 && styles.unreadText,
-              preferences.messageSize === "large" && styles.previewLarge]} numberOfLines={1}>
-              {item.lastMessage ? `${item.lastMessage.sender_id === session.user.id ? "Vous : " : ""}${messagePreview(item.lastMessage.body)}` : "Commencer la conversation"}
+          <View style={s.line}>
+            <Text style={[s.preview, !!item.unread && s.unread, preferences.messageSize === "large" && { fontSize: 16 }]} numberOfLines={1}>
+              {item.lastMessage ? (item.lastMessage.sender_id === session.user.id ? "Toi · " : "") + messagePreview(item.lastMessage.body) : "Commencer la conversation"}
             </Text>
-            {preferences.messageBadges && item.unread > 0 && <View style={[styles.badge, { backgroundColor: palette.primary }]}>
-              <Text style={styles.badgeText}>{item.unread}</Text></View>}
+            {preferences.messageBadges && item.unread > 0 && <View style={[s.badge, {backgroundColor: palette.primary}]}>
+              <Text style={s.badgeText}>{item.unread > 99 ? "99+" : item.unread}</Text></View>}
           </View>
         </View>
       </Pressable>}
     />
-    {!!error && <Pressable style={styles.error} onPress={() => void load(true)}><Text style={styles.errorText}>{error}</Text></Pressable>}
   </View>;
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.background },
-  list: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 22 },
-  heading: { marginBottom: 18, gap: 5 },
-  kicker: { color: theme.colors.cyan, fontSize: 10, fontWeight: "800", letterSpacing: 1.5 },
-  title: { color: theme.colors.text, fontSize: 29, fontWeight: "800" },
-  row: { flexDirection: "row", alignItems: "center", gap: 13, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
-  details: { flex: 1, gap: 5 },
-  line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  name: { color: theme.colors.text, fontSize: 15, fontWeight: "700", flex: 1 },
-  date: { color: theme.colors.textMuted, fontSize: 11 },
-  preview: { color: theme.colors.textSoft, fontSize: 13, flex: 1 },
-  previewLarge: { fontSize: 16 },
-  unreadText: { color: theme.colors.text, fontWeight: "700" },
-  badge: { backgroundColor: theme.colors.primary, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  badgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
-  empty: { alignItems: "center", paddingVertical: 55, gap: 10 },
-  emptyText: { color: theme.colors.text, fontSize: 15, fontWeight: "700" },
-  emptyHint: { color: theme.colors.textSoft, textAlign: "center" },
-  error: { padding: 12, backgroundColor: theme.colors.surface },
-  errorText: { color: theme.colors.danger, textAlign: "center" },
-});

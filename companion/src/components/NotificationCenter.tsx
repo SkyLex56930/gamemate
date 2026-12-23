@@ -187,6 +187,13 @@ export default function NotificationCenter({
   onOpenFindMates,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState("all");
+  useEffect(()=>{
+    if (!open) { setFilter("all"); return; }
+    const close = (e:KeyboardEvent)=>{if(e.key==="Escape")setOpen(false)};
+    document.addEventListener("keydown",close);
+    return ()=>document.removeEventListener("keydown",close);
+  },[open]);
   const [view, setView] = useState<"now" | "later">("now");
   const [friendRequests, setFriendRequests] = useState<FriendNotification[]>([]);
   const [messageNotifications, setMessageNotifications] = useState<MessageNotification[]>([]);
@@ -530,7 +537,7 @@ export default function NotificationCenter({
         id: invite.id,
         createdAt: invite.created_at,
         profile,
-        squadName: squad?.name || "Squad GameMate",
+        squadName: squad?.name || "Squad HUSHBACK",
       };
       const deferred = deferredBySource.get(`squad_invite:${invite.id}`);
       if (deferred) {
@@ -659,7 +666,7 @@ export default function NotificationCenter({
         if (payload.eventType !== "INSERT") return;
         const row = payload.new as Friendship;
         if (row.addressee_id === userId && row.status === "pending") {
-          void notifyFromPlayer(row.requester_id, () => "Demande d’ami GameMate", (name) => `${name} veut t’ajouter en ami.`);
+          void notifyFromPlayer(row.requester_id, () => "Demande d’ami HUSHBACK", (name) => `${name} veut t’ajouter en ami.`);
         }
       })
       .subscribe();
@@ -693,7 +700,7 @@ export default function NotificationCenter({
         if (payload.eventType !== "INSERT") return;
         const row = payload.new as SquadInvite;
         if (row.recipient_id === userId && row.status === "pending") {
-          void notifyFromPlayer(row.sender_id, () => "Invitation GameMate", (name) => `${name} t’invite dans un squad.`);
+          void notifyFromPlayer(row.sender_id, () => "Invitation HUSHBACK", (name) => `${name} t’invite dans un squad.`);
         }
       })
       .subscribe();
@@ -843,8 +850,8 @@ export default function NotificationCenter({
       .insert({ user_id: userId, kind, source_id: sourceId });
 
     if (deferError && deferError.code !== "23505") {
-      console.error("Après ma game:", deferError);
-      setError("Impossible d’ajouter cette invitation à Après ma game.");
+      console.error("Plus tard:", deferError);
+      setError("Impossible d’ajouter cette invitation aux notifications différées.");
     } else {
       window.dispatchEvent(new CustomEvent("gamemate:deferred-social-changed"));
       await Promise.all([loadNotifications(), loadSquadCount()]);
@@ -1024,6 +1031,7 @@ export default function NotificationCenter({
     setWorkingId(null);
   }
 
+  const visible = items.filter(item=>filter==="all" || (filter==="play" ? ["game_session","lfg","squad"].includes(item.kind) : item.kind===filter));
   if (!session) return null;
 
   return (
@@ -1050,7 +1058,7 @@ export default function NotificationCenter({
         <section className="notification-panel">
           <header className="notification-panel-head">
             <div>
-              <span>ACTIVITÉ GAMEMATE</span>
+              <span>ACTIVITÉ HUSHBACK</span>
               <h2>Notifications</h2>
             </div>
             <div className="notification-head-actions">
@@ -1060,10 +1068,10 @@ export default function NotificationCenter({
                   disabled={workingId === "lfg-all"}
                   onClick={() => void markAllLfgNotificationsRead()}
                 >
-                  Tout lire
+                  Lire les annonces
                 </button>
               )}
-              <strong>{effectiveTotal}</strong>
+              <button type="button" aria-label="Fermer les notifications" onClick={()=>setOpen(false)}><Icon name="close" size={18}/></button>
             </div>
           </header>
 
@@ -1099,6 +1107,12 @@ export default function NotificationCenter({
             </div>
           )}
 
+          {view==="now" && (items.length>0 || filter!=="all") && <div className="hub-tabs">
+            {["Tout","Amis","Messages","Parties"].map((label,i)=>{
+              const key=["all","friend","message","play"][i];
+              return <button type="button" key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}</button>;
+            })}
+          </div>}
           <div className="notification-list">
             {loading ? (
               <div className="notification-empty">
@@ -1106,13 +1120,13 @@ export default function NotificationCenter({
                 <p>Chargement...</p>
               </div>
             ) : view === "now" ? (
-              items.length === 0 ? (
+              visible.length === 0 ? (
                 <div className="notification-empty">
                   <div className="notification-empty-icon"><Icon name="check" /></div>
                   <strong>Tout est calme.</strong>
-                  <p>Tu n’as aucune notification immédiate.</p>
+                  <p>Aucune notification dans cette catégorie.</p>
                 </div>
-              ) : items.map((item) => {
+              ) : visible.map((item) => {
                 if (item.kind === "friend") {
                   return (
                     <FriendItem
@@ -1444,7 +1458,7 @@ function BellIcon() {
 }
 
 function profileName(profile: Profile) {
-  return profile.display_name || profile.username || "Joueur GameMate";
+  return profile.display_name || profile.username || "Joueur HUSHBACK";
 }
 
 function relativeTime(value: string) {

@@ -50,7 +50,7 @@ async function reconcile(userId: string | null, minutes: SessionReminderMinutes)
 
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("gamemate", {
-      name: "GameMate", importance: Notifications.AndroidImportance.HIGH,
+      name: "HUSHBACK", importance: Notifications.AndroidImportance.HIGH,
     });
   }
 

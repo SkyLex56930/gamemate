@@ -53,7 +53,7 @@ export default function VoiceOverlayManager({ squadSession, directSession }: Pro
         });
         if (disposed) await unregister(shortcuts).catch(() => undefined);
       } catch (error) {
-        if (!disposed) console.error("GameMate global voice shortcuts:", error);
+        if (!disposed) console.error("HUSHBACK global voice shortcuts:", error);
       }
     });
     return () => {
@@ -76,7 +76,7 @@ export default function VoiceOverlayManager({ squadSession, directSession }: Pro
     if (!isTauri) return;
     const visibleSnapshot = settings.enabled && !temporarilyHidden ? snapshot : null;
     void invoke("sync_voice_overlay", { snapshot: visibleSnapshot }).catch((error) => {
-      console.error("GameMate voice overlay:", error);
+      console.error("HUSHBACK voice overlay:", error);
     });
   }, [settings.enabled, snapshot, temporarilyHidden]);
 

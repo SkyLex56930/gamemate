@@ -39,7 +39,7 @@ export default async function AvailabilitySettingsPage() {
     .order("day_of_week");
 
   return (
-    <main className="min-h-screen bg-[#050812] text-white">
+    <main className="min-h-screen bg-[#08060F] text-white">
       <div className="mx-auto max-w-6xl px-5 py-8 md:px-8 md:py-12">
         <Link
           href="/dashboard"
@@ -50,7 +50,7 @@ export default async function AvailabilitySettingsPage() {
 
         <div className="mt-8">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
-            Profil GameMate
+            Profil Hushback
           </p>
 
           <h1 className="mt-2 text-3xl font-bold md:text-4xl">
@@ -59,7 +59,7 @@ export default async function AvailabilitySettingsPage() {
 
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-400">
             Indique les moments où tu joues généralement.
-            GameMate pourra utiliser ces créneaux pour te proposer
+            Hushback pourra utiliser ces créneaux pour te proposer
             des mates disponibles au même moment.
           </p>
         </div>

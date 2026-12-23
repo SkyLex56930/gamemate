@@ -145,7 +145,7 @@ export default function SettingsForm({
 
   async function logoutEverywhere() {
     const confirmed = window.confirm(
-      "Déconnecter GameMate de toutes tes sessions ?"
+      "Déconnecter Hushback de toutes tes sessions ?"
     );
 
     if (!confirmed) {
@@ -194,7 +194,7 @@ export default function SettingsForm({
 
       {/* NAVIGATION PARAMETRES */}
       <aside>
-        <div className="sticky top-6 rounded-3xl border border-white/10 bg-[#0A0F1D] p-3">
+        <div className="sticky top-6 rounded-3xl border border-white/10 bg-[#14101F] p-3">
           <a
             href="#account"
             className="flex items-center gap-3 rounded-xl bg-violet-500/10 px-4 py-3 text-sm font-semibold text-violet-300"
@@ -243,7 +243,7 @@ export default function SettingsForm({
         {/* ACCOUNT */}
         <section
           id="account"
-          className="rounded-3xl border border-white/10 bg-[#0A0F1D] p-6 md:p-8"
+          className="rounded-3xl border border-white/10 bg-[#14101F] p-6 md:p-8"
         >
           <div className="flex items-start gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-violet-400/20 bg-violet-500/10 text-xl">
@@ -257,18 +257,18 @@ export default function SettingsForm({
 
               <p className="mt-1 text-sm text-slate-500">
                 Informations utilisées pour accéder à
-                ton compte GameMate.
+                ton compte Hushback.
               </p>
             </div>
           </div>
 
-          <div className="mt-8 rounded-2xl border border-white/10 bg-[#070B16] p-5">
+          <div className="mt-8 rounded-2xl border border-white/10 bg-[#0E0A17] p-5">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-600">
               Profil associé
             </p>
 
             <div className="mt-4 flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-cyan-500 font-bold">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-purple-500 font-bold">
                 {displayName
                   .slice(0, 1)
                   .toUpperCase()}
@@ -298,7 +298,7 @@ export default function SettingsForm({
 
               <p className="mt-1 text-sm text-slate-500">
                 Cette adresse est utilisée pour te
-                connecter à GameMate.
+                connecter à Hushback.
               </p>
             </div>
 
@@ -316,7 +316,7 @@ export default function SettingsForm({
                   )
                 }
                 autoComplete="email"
-                className="mt-2 w-full rounded-xl border border-white/10 bg-[#070B16] px-4 py-3 text-sm text-white outline-none transition focus:border-violet-500/60"
+                className="mt-2 w-full rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-sm text-white outline-none transition focus:border-violet-500/60"
               />
             </div>
 
@@ -347,10 +347,10 @@ export default function SettingsForm({
         {/* SECURITY */}
         <section
           id="security"
-          className="rounded-3xl border border-white/10 bg-[#0A0F1D] p-6 md:p-8"
+          className="rounded-3xl border border-white/10 bg-[#14101F] p-6 md:p-8"
         >
           <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-cyan-400/20 bg-cyan-400/5 text-xl">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-purple-400/20 bg-purple-400/5 text-xl">
               ◇
             </div>
 
@@ -361,7 +361,7 @@ export default function SettingsForm({
 
               <p className="mt-1 text-sm text-slate-500">
                 Protège l&apos;accès à ton compte
-                GameMate.
+                Hushback.
               </p>
             </div>
           </div>
@@ -396,7 +396,7 @@ export default function SettingsForm({
                   }
                   autoComplete="new-password"
                   placeholder="8 caractères minimum"
-                  className="mt-2 w-full rounded-xl border border-white/10 bg-[#070B16] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-violet-500/60"
+                  className="mt-2 w-full rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-violet-500/60"
                 />
               </div>
 
@@ -415,7 +415,7 @@ export default function SettingsForm({
                   }
                   autoComplete="new-password"
                   placeholder="Répète le mot de passe"
-                  className="mt-2 w-full rounded-xl border border-white/10 bg-[#070B16] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-violet-500/60"
+                  className="mt-2 w-full rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-violet-500/60"
                 />
               </div>
             </div>
@@ -455,7 +455,7 @@ export default function SettingsForm({
             </p>
 
             <div className="mt-5 space-y-3">
-              <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#070B16] p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#0E0A17] p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="font-medium">
                     Cette session
@@ -478,7 +478,7 @@ export default function SettingsForm({
                 </button>
               </div>
 
-              <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#070B16] p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#0E0A17] p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="font-medium">
                     Tous les appareils
@@ -486,7 +486,7 @@ export default function SettingsForm({
 
                   <p className="mt-1 text-xs text-slate-500">
                     Révoque les autres sessions
-                    GameMate.
+                    Hushback.
                   </p>
                 </div>
 
@@ -542,7 +542,7 @@ export default function SettingsForm({
         {/* NOTIFICATIONS */}
         <section
           id="notifications"
-          className="rounded-3xl border border-white/10 bg-[#0A0F1D] p-6 md:p-8"
+          className="rounded-3xl border border-white/10 bg-[#14101F] p-6 md:p-8"
         >
           <div className="flex items-center justify-between gap-5">
             <div>
@@ -558,7 +558,7 @@ export default function SettingsForm({
 
               <p className="mt-2 text-sm text-slate-500">
                 Choisis les notifications que
-                GameMate pourra t&apos;envoyer.
+                Hushback pourra t&apos;envoyer.
               </p>
             </div>
           </div>
@@ -578,13 +578,13 @@ export default function SettingsForm({
                 "Informations importantes liées à ton compte.",
               ],
               [
-                "Nouveautés GameMate",
+                "Nouveautés Hushback",
                 "Versions, fonctionnalités et actualités.",
               ],
             ].map(([title, description]) => (
               <div
                 key={title}
-                className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#070B16] p-5"
+                className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0E0A17] p-5"
               >
                 <div>
                   <p className="text-sm font-medium">
@@ -607,7 +607,7 @@ export default function SettingsForm({
         {/* PRIVACY */}
         <section
           id="privacy"
-          className="rounded-3xl border border-white/10 bg-[#0A0F1D] p-6 md:p-8"
+          className="rounded-3xl border border-white/10 bg-[#14101F] p-6 md:p-8"
         >
           <div className="flex items-center gap-3">
             <h2 className="text-xl font-bold">
@@ -625,7 +625,7 @@ export default function SettingsForm({
           </p>
 
           <div className="mt-6 grid gap-3 md:grid-cols-2">
-            <div className="rounded-2xl border border-white/10 bg-[#070B16] p-5">
+            <div className="rounded-2xl border border-white/10 bg-[#0E0A17] p-5">
               <p className="font-medium">
                 Visibilité du profil
               </p>
@@ -635,7 +635,7 @@ export default function SettingsForm({
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-[#070B16] p-5">
+            <div className="rounded-2xl border border-white/10 bg-[#0E0A17] p-5">
               <p className="font-medium">
                 Statut en ligne
               </p>
@@ -645,7 +645,7 @@ export default function SettingsForm({
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-[#070B16] p-5">
+            <div className="rounded-2xl border border-white/10 bg-[#0E0A17] p-5">
               <p className="font-medium">
                 Gaming DNA
               </p>
@@ -656,7 +656,7 @@ export default function SettingsForm({
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-[#070B16] p-5">
+            <div className="rounded-2xl border border-white/10 bg-[#0E0A17] p-5">
               <p className="font-medium">
                 Disponibilités
               </p>
@@ -684,10 +684,10 @@ export default function SettingsForm({
 
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-500">
             Ces actions auront un impact important
-            sur ton compte GameMate.
+            sur ton compte Hushback.
           </p>
 
-          <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-red-500/10 bg-[#070B16] p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-red-500/10 bg-[#0E0A17] p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="font-semibold">
                 Supprimer mon compte

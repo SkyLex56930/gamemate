@@ -205,7 +205,7 @@ export default function SupportPage({
       setSubject("");
       setBody("");
       setShowCreateTicket(false);
-      setNotice(`Ticket #${id} envoyé au support GameMate.`);
+      setNotice(`Ticket #${id} envoyé au support HUSHBACK.`);
       await loadTickets();
       setSelectedTicketId(id);
     }
@@ -240,10 +240,10 @@ export default function SupportPage({
     return (
       <section className="support-page support-page-login">
         <div className="support-login-card">
-          <span className="support-kicker">SUPPORT GAMEMATE</span>
+          <span className="support-kicker">SUPPORT HUSHBACK</span>
           <h1>Connecte-toi pour contacter le support</h1>
           <p>
-            Tes tickets et tes signalements sont liés à ton compte GameMate.
+            Tes tickets et tes signalements sont liés à ton compte HUSHBACK.
           </p>
           <button type="button" onClick={onLogin}>
             Se connecter
@@ -265,7 +265,7 @@ export default function SupportPage({
       <header className="support-hero">
         <div>
           <span className="support-kicker">AIDE & SÉCURITÉ</span>
-          <h1>Support GameMate</h1>
+          <h1>Support HUSHBACK</h1>
           <p>
             Contacte l’équipe, suis tes demandes et retrouve tes signalements.
           </p>
@@ -380,7 +380,7 @@ export default function SupportPage({
                           <strong>
                             {message.sender_kind === "user"
                               ? "Toi"
-                              : "Support GameMate"}
+                              : "Support HUSHBACK"}
                           </strong>
                           <span>
                             {new Date(message.created_at).toLocaleString("fr-FR")}

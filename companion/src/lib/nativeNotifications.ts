@@ -41,7 +41,7 @@ export async function prepareNativeNotifications() {
     if (await isPermissionGranted()) return true;
     return (await requestPermission()) === "granted";
   } catch (error) {
-    console.error("GameMate notification permission:", error);
+    console.error("HUSHBACK notification permission:", error);
     return false;
   }
 }
@@ -57,7 +57,7 @@ export async function showDesktopNotification({ title, body }: DesktopNotificati
     sendNotification({ title, body });
     return true;
   } catch (error) {
-    console.error("GameMate desktop notification:", error);
+    console.error("HUSHBACK desktop notification:", error);
     return false;
   }
 }
@@ -74,12 +74,12 @@ export async function showIncomingCallNotification({ callerName, mode }: Incomin
     if (!granted) return false;
 
     sendNotification({
-      title: mode === "video" ? "Appel vidéo GameMate" : "Appel vocal GameMate",
+      title: mode === "video" ? "Appel vidéo HUSHBACK" : "Appel vocal HUSHBACK",
       body: `${callerName} essaie de te joindre.`,
     });
     return true;
   } catch (error) {
-    console.error("GameMate native notification:", error);
+    console.error("HUSHBACK native notification:", error);
     return false;
   }
 }

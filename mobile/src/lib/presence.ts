@@ -4,6 +4,7 @@ import { supabase } from "./supabase";
 
 const DEVICE_KEY = "gamemate-mobile-device-id";
 
+let generation = 0;
 let timer: ReturnType<typeof setInterval> | null = null;
 let appStateSubscription: { remove: () => void } | null = null;
 
@@ -34,7 +35,9 @@ async function publishPresence() {
 }
 
 export async function startMobilePresence() {
+  const current = ++generation;
   await publishPresence();
+  if (current !== generation) return;
 
   if (timer) clearInterval(timer);
 
@@ -54,6 +57,7 @@ export async function startMobilePresence() {
 }
 
 export function stopMobilePresence() {
+  generation += 1;
   if (timer) clearInterval(timer);
 
   timer = null;

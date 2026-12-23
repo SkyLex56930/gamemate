@@ -182,7 +182,7 @@ export default function SquadVoiceRoom({
       try {
         await peer.addIceCandidate(candidate);
       } catch (nextError) {
-        console.error("GameMate voice ICE:", nextError);
+        console.error("HUSHBACK voice ICE:", nextError);
       }
     }
   }, []);
@@ -199,7 +199,7 @@ export default function SquadVoiceRoom({
         description: { type: offer.type, sdp: offer.sdp },
       });
     } catch (nextError) {
-      console.error("GameMate voice offer:", nextError);
+      console.error("HUSHBACK voice offer:", nextError);
       setError("La connexion vocale n’a pas pu être négociée.");
     }
   }, [ensurePeer, sendSignal]);
@@ -241,7 +241,7 @@ export default function SquadVoiceRoom({
         }
       }
     } catch (nextError) {
-      console.error("GameMate voice signal:", nextError);
+      console.error("HUSHBACK voice signal:", nextError);
       setError("Une liaison vocale a rencontré une erreur.");
     }
   }, [currentUserId, ensurePeer, flushPendingIce, removePeer, sendSignal]);
@@ -433,7 +433,7 @@ export default function SquadVoiceRoom({
           }
 
           if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-            console.error("GameMate voice channel:", subscribeError);
+            console.error("HUSHBACK voice channel:", subscribeError);
             setError("Accès au salon refusé ou connexion Realtime indisponible.");
             leaveVoice();
           }
@@ -542,9 +542,9 @@ function toggleMute() {
       ) : !joined ? (
         <div className="voice-room-join">
           <div>
-            <span>VOCAL GAMEMATE · BÊTA</span>
+            <span>VOCAL HUSHBACK · BÊTA</span>
             <h3>Prêt à rejoindre la squad ?</h3>
-            <p>GameMate utilisera le microphone, la sortie et les traitements choisis dans tes paramètres audio.</p>
+            <p>HUSHBACK utilisera le microphone, la sortie et les traitements choisis dans tes paramètres audio.</p>
           </div>
           <ul>
             <li><span><Icon name="check" size={15} /></span>Microphone sélectionné</li>
@@ -592,7 +592,7 @@ function toggleMute() {
               <button type="button" className={muted ? "active danger" : ""} onClick={toggleMute}><span><Icon name={muted ? "mic-off" : "mic"} /></span><strong>{muted ? "Réactiver" : "Couper le micro"}</strong><small>{muted ? "Ton micro est coupé" : "Les autres t’entendent"}</small></button>
               <button type="button" className={deafened ? "active danger" : ""} onClick={toggleDeafen}><span><Icon name={deafened ? "volume-x" : "headphones"} /></span><strong>{deafened ? "Réactiver le son" : "Mode sourd"}</strong><small>{deafened ? "Tu n’entends personne" : "Audio des membres actif"}</small></button>
             </div>
-            <div className="voice-room-privacy"><span><Icon name="shield" /></span><div><strong>Confidentialité</strong><small>L’audio ne transite pas par la base de données GameMate et n’est pas enregistré.</small></div></div>
+            <div className="voice-room-privacy"><span><Icon name="shield" /></span><div><strong>Confidentialité</strong><small>L’audio ne transite pas par la base de données HUSHBACK et n’est pas enregistré.</small></div></div>
             <button type="button" className="voice-room-leave" onClick={leaveVoice}>Quitter le vocal</button>
           </aside>
         </div>

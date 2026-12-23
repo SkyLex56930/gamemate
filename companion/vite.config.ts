@@ -5,7 +5,15 @@ const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
-  plugins: [react()],
+  plugins: [react(), {
+    name: "check-companion-environment",
+    apply: "build",
+    configResolved({ env }) {
+      if (!env.VITE_SUPABASE_URL?.trim() || !env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()) {
+        throw new Error("Renseigne VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY pour compiler le Companion.");
+      }
+    },
+  }],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

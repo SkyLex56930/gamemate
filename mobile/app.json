@@ -1,26 +1,26 @@
 {
   "expo": {
-    "name": "GameMate",
+    "name": "HUSHBACK",
     "slug": "gamemate",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
-    "icon": "./assets/gamemate-mark-transparent.png",
+    "icon": "./assets/hushback/icon.png",
     "userInterfaceStyle": "dark",
     "plugins": [
       "expo-notifications",
       [
         "@config-plugins/react-native-webrtc",
         {
-          "microphonePermission": "GameMate utilise le microphone quand tu rejoins un salon vocal.",
-          "cameraPermission": "GameMate utilise la caméra pendant les appels vidéo."
+          "microphonePermission": "HUSHBACK utilise le microphone quand tu rejoins un salon vocal.",
+          "cameraPermission": "HUSHBACK utilise la caméra pendant les appels vidéo."
         }
       ],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#020615",
-          "image": "./assets/gamemate-logo-transparent.png",
-          "imageWidth": 260,
+          "backgroundColor": "#05020C",
+          "image": "./assets/hushback/splash-icon.png",
+          "imageWidth": 132,
           "resizeMode": "contain"
         }
       ],
@@ -28,7 +28,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "GameMate utilise le microphone pour les appels et les messages vocaux.",
+          "microphonePermission": "HUSHBACK utilise le microphone pour les appels et les messages vocaux.",
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }
@@ -36,21 +36,26 @@
       "expo-asset"
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "icon": "./assets/hushback/icon.png",
+      "bundleIdentifier": "com.skylex.gamemate",
+      "buildNumber": "1"
     },
     "android": {
       "package": "com.skylex.gamemate",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
-        "backgroundColor": "#020615",
-        "foregroundImage": "./assets/gamemate-mark-transparent.png"
+        "foregroundImage": "./assets/hushback/adaptive-foreground.png",
+        "backgroundImage": "./assets/hushback/adaptive-background.png",
+        "backgroundColor": "#100321",
+        "monochromeImage": "./assets/hushback/adaptive-monochrome.png"
       },
       "softwareKeyboardLayoutMode": "resize",
       "predictiveBackGestureEnabled": false,
       "googleServicesFile": "./google-services.json"
     },
     "web": {
-      "favicon": "./assets/gamemate-mark-transparent.png"
+      "favicon": "./assets/hushback/favicon.png"
     },
     "extra": {
       "eas": {

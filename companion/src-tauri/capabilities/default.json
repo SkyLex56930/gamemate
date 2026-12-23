@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions GameMate Companion",
+  "description": "Permissions HUSHBACK Companion",
   "windows": ["main", "voice-overlay"],
   "permissions": [
     "core:default",

@@ -1,0 +1,33 @@
+dialog.hb-access{width:min(850px,94vw);max-height:calc(100vh - 60px);padding:0;margin:auto;overflow:auto;scrollbar-width:thin;color:#fcf9ff;background:#110d1b;border:1px solid #55326d;border-radius:20px;box-shadow:0 40px 130px #000b;font-family:Manrope,"Segoe UI",sans-serif}
+.hb-access::backdrop{background:#05020cd1;backdrop-filter:blur(8px)}
+.hb-access-inner{display:grid;grid-template-columns:45% 55%;min-height:475px}
+.hb-access-inner aside{display:flex;flex-direction:column;justify-content:space-between;padding:27px;background:linear-gradient(180deg,#0b0516b0,transparent 30%,transparent 56%,#130628ed),url('/hushback/squad.webp') 70% center /cover}
+.hb-access-inner aside img{width:187px}
+.hb-access-inner aside strong,.hb-access h2{margin:0;font:400 52px/1.1 Anton,Impact,sans-serif;transform:skewX(-6deg);text-transform:uppercase}
+.hb-access-inner aside em{font-style:normal;color:#e292ff}
+.hb-access h2{font-size:35px;outline:none}
+.hb-access form{position:relative;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:38px 40px}
+.hb-access p{margin:0;font-size:13px;color:#c5b9d1;line-height:1.55;overflow-wrap:anywhere}
+.hb-access p b{color:#fff}
+.hb-access button{cursor:pointer;background:transparent;border:none;color:white;font-size:13px;font-weight:700}
+.hb-access button:disabled{opacity:.55;cursor:default}
+.hb-access button:focus-visible{outline:2px solid #edc0ff;outline-offset:1px}
+.hb-access .hb-access-close{display:grid;place-items:center;position:absolute;right:13px;top:13px;height:32px;width:32px;border-radius:10px;color:#cdbdda}
+.hb-access .hb-access-close:hover{background:#31213d}
+.hb-access-switch{display:flex;gap:4px;padding:4px;background:#1a1524;border:1px solid #3c2b50;border-radius:11px}
+.hb-access-switch button{flex:1;padding:9px;color:#bfb5d0;border-radius:8px}
+.hb-access-switch button[aria-pressed=true]{color:white;background:#49235f;box-shadow:inset 0 0 0 1px #8e48b6}
+.hb-access-field{display:grid;gap:6px;position:relative}
+.hb-access-field label{font-size:12px;font-weight:700}
+.hb-access-field input{width:100%;height:43px;background:#1b1524;border:1px solid #3a2f47;border-radius:10px;color:#fff;padding-inline:12px 40px;font-size:14px;outline:none}
+.hb-access-field input:focus{border-color:#c567ff}
+.hb-access-field input[aria-invalid=true]{border-color:#ff8dac}
+.hb-access .hb-access-eye{position:absolute;right:4px;bottom:0;height:43px;width:40px;display:grid;place-items:center;color:#c5b3d5}
+.hb-access p.hb-access-error{color:#ff97af;font-size:13px}
+.hb-access button.hb-access-submit{display:flex;gap:12px;justify-content:center;align-items:center;margin-top:3px;min-height:46px;background:linear-gradient(120deg,#8624dd,#ac21e8);border-radius:11px;font-size:14px}
+.hb-access button.hb-access-link{color:#dda1ff;min-height:30px}
+.hb-access button.hb-access-submit:hover{filter:brightness(1.13)}
+@media(max-height:730px){.hb-access form{padding:27px 35px;gap:9px}.hb-access h2{font-size:30px}}
+@media(max-width:670px){.hb-access-inner{display:block}.hb-access-inner aside{display:none}.hb-access form{padding:40px 22px}}
+.hb-logout-notice{display:flex;flex-wrap:wrap;align-items:center;gap:12px;position:fixed;bottom:25px;z-index:2147483647;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;color:#fff4fb;border:1px solid #bc779d;background:#2e152d;padding:15px 20px;font-size:14px;border-radius:16px;box-shadow:0 12px 40px #09020c99}
+.hb-logout-notice button{color:white;background:#72369f;border:none;border-radius:9px;padding:8px 13px;cursor:pointer}

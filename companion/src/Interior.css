@@ -1,0 +1,63 @@
+/* Interior pages share typography, surfaces and focus treatment with the social views. */
+.gm-shell .gm-content :is(.pnx-header,.team-head,.fmx-hero,.settings-command-head,.support-hero){
+  position:relative;isolation:isolate;overflow:hidden;gap:22px;align-items:center;
+  min-height:144px;padding:24px clamp(21px,2.4vw,36px);border:1px solid #ffffff1a;
+  border-radius:20px;box-shadow:none;
+  background:linear-gradient(90deg,#130e23 10%,#140d25e6 34%,#130c2133 73%,#120c20b0),url('/hushback/horizon.webp') center 43%/cover;
+}
+.gm-shell .gm-content :is(.pnx-header,.team-head,.fmx-hero,.settings-command-head,.support-hero)::before,
+.gm-shell .gm-content :is(.pnx-header,.team-head,.fmx-hero,.settings-command-head,.support-hero)::after{content:none}
+.gm-shell .gm-content :is(.pnx-header,.team-head,.fmx-hero,.settings-command-head,.support-hero) h1{
+  color:white;margin:4px 0 7px;font:400 clamp(29px,3vw,42px)/1.2 Anton,Impact,sans-serif;
+  letter-spacing:.005em;transform:skewX(-5deg);text-transform:uppercase;text-shadow:0 2px 12px #100a22;
+}
+.gm-shell .gm-content :is(.pnx-header,.team-head,.fmx-hero,.settings-command-head,.support-hero) p{
+  margin:0;max-width:480px;color:#ddd5ec;font-size:13px;line-height:1.55;text-shadow:0 1px 5px #0e0215;
+}
+.gm-shell .gm-content :is(.prc-eyebrow,.pnx-eyebrow,.team-kicker,.fmx-eyebrow,.settings-eyebrow,.support-kicker){
+  color:var(--hb-accent);font-size:10px;font-weight:800;letter-spacing:.13em;
+}
+.gm-shell .gm-content :is(.fmx-profile-health,.pnx-steps,.settings-head-status,.team-invite-count){
+  border-radius:14px;background:#120d20ef;border:1px solid #ffffff23;color:white;padding:13px 17px;box-shadow:none;
+}
+.gm-shell .gm-content :is(.fmx-profile-health,.settings-head-status) :is(small,em){color:#c3b9d1;font-size:11px}
+.gm-shell .gm-content :is(.prc-card,.prc-editor,.prc-setup-nav,.pnx-section,.pnx-launch-card,.team-hero,.team-card:not(.danger-card),.team-channels,.team-chat-shell,.settings-nav,.settings-panel,.settings-health,.support-ticket-list,.support-thread-panel,.support-reports,.fmx-game-strip,.fmx-filter-panel){
+  border-radius:17px;border-color:#ffffff16;background:#16131f;box-shadow:none;
+}
+.gm-shell .gm-content .prc-banner{border:1px solid #ffffff22;border-radius:20px;box-shadow:none}
+.gm-shell .gm-content .prc-name h1{font-size:clamp(25px,3vw,40px);font-weight:800;letter-spacing:-.03em;overflow-wrap:anywhere}
+.gm-shell .gm-content .team-emblem,.gm-shell .gm-content .team-chat-composer button,.gm-shell .gm-content .support-new-ticket{background:linear-gradient(115deg,#7028c4,#a22adf);color:#fff;border:1px solid #ffffff19;box-shadow:none;border-radius:13px}
+.gm-shell .gm-content .team-tabs{background:none;border:0;border-bottom:1px solid var(--hb-line);border-radius:0;padding:0;gap:8px;overflow-x:auto}
+.gm-shell .gm-content .team-tabs button{font-weight:700;font-size:13px;min-height:44px;background:transparent;color:var(--hb-sub);border:0;border-bottom:2px solid transparent;border-radius:0;white-space:nowrap;box-shadow:none;padding-inline:14px}
+.gm-shell .gm-content .team-tabs button.active{border-bottom-color:var(--hb-accent);color:white}
+.gm-shell .gm-content .team-chat-shell{overflow:hidden}
+.gm-shell .gm-content .team-chat{background:#100d17}
+.gm-shell .gm-content .team-chat-head{background:#181421;border-bottom:1px solid var(--hb-line)}
+.gm-shell .gm-content .team-chat-head strong{font-size:15px}
+.gm-shell .gm-content .team-chat-head small{color:#c8bfd7;font-size:12px}
+.gm-shell .gm-content .team-chat-log{padding:18px;background:transparent}
+.gm-shell .gm-content .team-chat-bubble{border:1px solid var(--hb-line);background:#262130;border-radius:17px 17px 17px 5px;padding:10px 15px}
+.gm-shell .gm-content .team-chat-row.mine .team-chat-bubble{background:linear-gradient(115deg,#762bc6,#9429d7);border-radius:17px 17px 5px}
+.gm-shell .gm-content .team-chat-bubble p{color:#fff;font-size:14px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap;user-select:text}
+.gm-shell .gm-content .team-chat-bubble strong{color:var(--hb-accent);font-size:12px}
+.gm-shell .gm-content .team-chat-bubble small{color:#e1d5ec;font-size:10px}
+.gm-shell .gm-content .team-chat-composer{background:#16131e;padding:12px;border-top:1px solid var(--hb-line)}
+.gm-shell .gm-content .team-chat-composer textarea{border:1px solid #393045;background:#201b2a;color:white;font-size:14px;border-radius:12px}
+.gm-shell .gm-content .team-chat-composer textarea:focus{border-color:var(--hb-accent)}
+.gm-shell .gm-content .team-channel-row.active{border-color:rgba(var(--accent-rgb),.45);background:rgba(var(--accent-rgb),.16)}
+.gm-shell .gm-content .team-channel-main strong{color:#f0e9fa;font-size:13px}
+.gm-shell .gm-content .roster-header{background-position:center 42%}
+.gm-shell .gm-content .roster-header h1{font-size:clamp(36px,4cqw,49px)}
+.gm-shell .gm-content .inbox-bubble p{font-size:15px}
+.gm-shell .gm-content .inbox-preview{font-size:13px}
+.gm-shell .gm-content .inbox-stack small{font-size:11px;color:#b1a7be}
+.gm-shell.density-compact .gm-content .inbox-conversation{min-height:60px;padding-block:6px}
+.gm-shell.density-compact .gm-content .inbox-row.last{margin-bottom:5px}
+.gm-shell.density-compact .gm-content .inbox-bubble{padding:8px 13px}
+.gm-shell:is(.ui-scale-large,.ui-scale-xlarge) .gm-content :is(.inbox-bubble p,.inbox-composer textarea,.roster-person-copy strong){font-size:17px}
+.gm-shell:is(.ui-scale-large,.ui-scale-xlarge) .gm-content :is(.inbox-preview,.roster-person-copy small,.roster-person-copy em){font-size:14px}
+.gm-shell.contrast-high :is(.inbox-clean,.roster-clean){--dim:#e3def2;--muted-text:#d4cbeb;--line:#ffffff42}
+@media(max-width:980px){
+  .gm-shell .gm-content :is(.pnx-header,.team-head,.fmx-hero,.settings-command-head,.support-hero){align-items:flex-start;flex-wrap:wrap;background-position:60% 48%;gap:15px}
+  .gm-shell .gm-content :is(.pnx-header,.team-head,.fmx-hero,.settings-command-head,.support-hero)>div:first-child{max-width:100%}
+}

@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import type { VoiceSessionSnapshot } from "./SquadVoiceRoom";
 import { Icon, type IconName } from "./Icon";
 import { presenceActivity, type PresenceSnapshot, type PresenceStatus } from "../lib/presence";
-import "./HomeDashboard.css";
+
 
 type DashboardGame = {
   game_id: string;
@@ -99,6 +99,8 @@ type LfgPost = {
   max_players: number;
   current_players: number;
   is_owner: boolean;
+  post_status?: string;
+  expires_at?: string;
 };
 
 type DashboardData = {
@@ -150,6 +152,7 @@ export default function HomeDashboard({
   onOpenMessage,
   onProfile,
 }: Props) {
+  const [activity, setActivity] = useState<"messages" | "friends">("messages");
   const [data, setData] = useState<DashboardData>(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -284,14 +287,16 @@ export default function HomeDashboard({
     const squadPayload = squadResult.data as { active_squad?: ActiveSquad | null } | null;
     const lfgPosts = (lfgResult.data ?? []) as LfgPost[];
     const scheduledSessions = (scheduleResult.data ?? []) as UpcomingSession[];
-    const externalPosts = lfgPosts.filter((post) => !post.is_owner);
+    const externalPosts = lfgPosts.filter((post) => !post.is_owner && post.current_players < post.max_players
+      && (!post.post_status || post.post_status === "open")
+      && (!post.expires_at || Date.parse(post.expires_at) > Date.now()));
 
     setData({
       onlineFriends,
       conversations: conversationPreviews,
       squad: squadPayload?.active_squad ?? null,
       upcomingSession: scheduledSessions[0] ?? null,
-      recommendations: (externalPosts.length > 0 ? externalPosts : lfgPosts).slice(0, 4),
+      recommendations: externalPosts.slice(0, 4),
     });
     setError(errors.length > 0 ? "Certaines informations n’ont pas pu être actualisées." : "");
     setLoading(false);
@@ -342,162 +347,88 @@ export default function HomeDashboard({
     onSquads();
   }
 
+  function openListings() {
+    sessionStorage.setItem("gamemate-find-mates-mode", "live");
+    onFindMates();
+  }
+
+  const squad = data.squad;
+  const next = data.upcomingSession;
   return (
-    <div className="home-dashboard-v11">
-      <section className="home-command-v11">
-        <div className="home-command-copy-v11">
-          <span className="home-kicker-v11">CENTRE DE JEU PERSONNALISÉ</span>
-          <h1>Salut {firstName}.</h1>
-          <p>
-            {primaryGame
-              ? `Ton espace pour lancer une session sur ${primaryGame.gameName}, retrouver tes mates et suivre ta squad.`
-              : "Configure ton premier jeu pour personnaliser tes sessions et tes recommandations."}
-          </p>
-          <div className="home-command-actions-v11">
-            <button type="button" className="primary" onClick={onPlay}><Icon name="play" size={16} /> Jouer maintenant</button>
-            <button type="button" onClick={onFindMates}><Icon name="search" size={16} /> Trouver des mates</button>
+    <div className="hub-home">
+      {error && <div role="alert" className="hub-warning">{error}<button onClick={() => void loadDashboard()}>Réessayer</button></div>}
+      <div className="hub-grid">
+        <section className="hb-hero">
+          <div className="hb-copy">
+            <span className="hb-overline">{primaryGame ? [primaryGame.gameName,primaryGame.platformName].filter(Boolean).join(" · ") : "Hushback"}</span>
+            <h1 title={firstName}>Salut, <em>{firstName} !</em></h1>
+            <p>{primaryGame ? "Avec qui tu joues aujourd’hui ?" : "Choisis tes jeux pour découvrir des joueurs."}</p>
+            <div className="hb-actions">
+              <button onClick={primaryGame ? onPlay : onProfile}><Icon name={primaryGame ? "play" : "plus"} size={17}/>{primaryGame ? "Jouer maintenant" : "Ajouter un jeu"}</button>
+              <button onClick={onFindMates}><Icon name="search" size={16}/>Trouver des mates</button>
+            </div>
           </div>
-          <div className="home-live-metrics-v11">
-            <button type="button" onClick={onFriends}><i className="online" /><strong>{data.onlineFriends.length}</strong><span>amis en ligne</span></button>
-            <button type="button" onClick={onMessages}><i className="message" /><strong>{unreadMessages}</strong><span>messages non lus</span></button>
-            <button type="button" onClick={onFriends}><i className="request" /><strong>{pendingFriendRequests}</strong><span>demandes reçues</span></button>
+        </section>
+
+        <section className="hub-box hub-squad">
+          <header><h2>Ma squad</h2><button onClick={onSquads}>Ouvrir <Icon name="arrow-right" size={15}/></button></header>
+          {loading ? <DashboardSkeleton rows={2}/> : squad ? <>
+            <button className="hub-row" onClick={onSquads}>
+              <b className="hub-symbol">{squad.name.slice(0,2).toUpperCase()}</b>
+              <span><strong>{squad.name}</strong><small>{squad.game_name || "Multi-jeux"}</small></span>
+            </button>
+            <div className="hub-stack">{squad.members.slice(0,6).map(m => <DashboardAvatar key={m.user_id} profile={{...m,id:m.user_id}}/>)}
+              <small>{squad.members.length}/{squad.max_members} membres</small>
+            </div>
+          </> : <DashboardEmpty icon="users" title="Pas encore de squad" text="Invite tes amis à jouer ensemble." action="Créer ou rejoindre" onAction={onSquads}/>}
+          {(voiceSession || next || squad) && <button className="hub-row hub-schedule" onClick={voiceSession ? onSquads : openPlanning}>
+            <Icon name={voiceSession ? "headphones" : "calendar"} size={20}/>
+            <span><strong>{voiceSession?.channelName || next?.title || "Planifier une partie"}</strong>
+              <small>{voiceSession ? (voiceSession.participantCount || 1) + " en vocal · " + (voiceSession.muted ? "Micro coupé" : "Micro actif") : next ? scheduleDateLabel(next.starts_at) : "Voir le calendrier"}</small></span>
+            <Icon name="chevron-right" size={15}/>
+          </button>}
+        </section>
+
+        <section className="hub-box hub-feed">
+          <header><h2>Parties à rejoindre</h2><button onClick={openListings}>Toutes les annonces <Icon name="arrow-right" size={15}/></button></header>
+          {loading ? <DashboardSkeleton rows={3}/> : data.recommendations.length ? data.recommendations.map(post =>
+            <button key={post.post_id} className="hub-row" onClick={openListings}>
+              <b className="hub-symbol">{post.game_name.slice(0,2).toUpperCase()}</b>
+              <span><strong>{post.title}</strong><small>{[post.game_name,post.platform_name,post.mode_text,post.rank_text].filter(Boolean).join(" · ")}</small></span>
+              <i><Icon name="users" size={15}/>{post.current_players}/{post.max_players}</i>
+              <time>{startLabel(post.starts_at)}</time><Icon name="chevron-right" size={16}/>
+            </button>) : <DashboardEmpty icon="gamepad" title="Aucune annonce pour le moment" text={primaryGame ? "Lance la première partie sur " + primaryGame.gameName + "." : "Renseigne ton jeu principal pour personnaliser cette sélection."} action={primaryGame ? "Ouvrir les annonces" : "Mon profil"} onAction={primaryGame ? openListings : onProfile}/>}
+        </section>
+
+        <section className="hub-box hub-social">
+          <div className="hub-tabs">
+            <button aria-pressed={activity==="messages"} onClick={()=>setActivity("messages")}>Messages {unreadMessages>0 && <b>{unreadMessages}</b>}</button>
+            <button aria-pressed={activity==="friends"} onClick={()=>setActivity("friends")}><i/>{data.onlineFriends.length} en ligne</button>
           </div>
-        </div>
-
-        <button type="button" className={`home-focus-v11 ${voiceSession ? "voice" : data.upcomingSession ? "scheduled" : ""}`} onClick={voiceSession ? onSquads : data.upcomingSession ? openPlanning : onPlay}>
-          <span className="home-focus-orbit-v11"><i /><b />{voiceSession ? <Icon name="headphones" /> : data.upcomingSession ? <Icon name="calendar-clock" /> : primaryGame?.gameName.slice(0, 2).toUpperCase() ?? "GM"}</span>
-          <span>
-            <small>{voiceSession ? "VOCAL ACTIF" : data.upcomingSession ? "PROCHAINE SESSION" : "PROCHAINE ACTION"}</small>
-            <strong>{voiceSession?.channelName ?? data.upcomingSession?.title ?? primaryGame?.gameName ?? "Compléter mon profil"}</strong>
-            <em>
-              {voiceSession
-                ? `${voiceSession.participantCount || 1} connecté${voiceSession.participantCount > 1 ? "s" : ""} · ${voiceSession.muted ? "micro coupé" : "micro actif"}`
-                : data.upcomingSession
-                ? `${scheduleDateLabel(data.upcomingSession.starts_at)} · ${data.upcomingSession.going_count}/${data.upcomingSession.max_players} confirmés`
-                : primaryGame?.platformName ?? "Ajoute ton jeu principal"}
-            </em>
-          </span>
-          <Icon name="arrow-right" size={18} />
-        </button>
-      </section>
-
-      {error && <div className="home-degraded-v11"><span><Icon name="alert-circle" /></span>{error}<button type="button" onClick={() => void loadDashboard()}>Réessayer</button></div>}
-
-      <section className="home-shortcuts-v11">
-        <button type="button" onClick={onPlay}><span><Icon name="play" /></span><strong>Play Now</strong><small>Lancer une recherche</small></button>
-        <button type="button" onClick={onFindMates}><span><Icon name="search" /></span><strong>Annonces live</strong><small>Rejoindre un groupe</small></button>
-        <button type="button" onClick={onSquads}><span><Icon name="users" /></span><strong>Ma squad</strong><small>{data.squad ? `${data.squad.members.length}/${data.squad.max_members} membres` : "Créer ou rejoindre"}</small></button>
-        <button type="button" onClick={onMessages}><span><Icon name="message-circle" /></span><strong>Messages</strong><small>{unreadMessages > 0 ? `${unreadMessages} à lire` : "Tout est à jour"}</small></button>
-      </section>
-
-      <section className={`home-grid-v11 ${loading ? "is-loading" : ""}`}>
-        <DashboardCard title="Amis connectés" kicker="EN LIGNE" action="Voir tous" onAction={onFriends} className="home-friends-v11">
-          {loading ? <DashboardSkeleton rows={4} /> : data.onlineFriends.length > 0 ? (
-            <div className="home-friend-list-v11">
-              {data.onlineFriends.slice(0, 5).map((friend) => (
-                <div key={friend.id} className="home-friend-v11">
-                  <DashboardAvatar profile={friend} status={friend.presence.status} />
-                  <span><strong>{profileName(friend)}</strong><small>{presenceActivity(friend.presence)}</small></span>
-                  <button type="button" onClick={() => onOpenMessage(friend.id)} aria-label={`Écrire à ${profileName(friend)}`}><Icon name="message-circle" size={16} /></button>
-                </div>
-              ))}
-            </div>
-          ) : <DashboardEmpty icon="users" title="Aucun ami connecté" text="Tes amis apparaîtront ici dès qu’ils ouvriront GameMate." action="Voir mes amis" onAction={onFriends} />}
-        </DashboardCard>
-
-        <DashboardCard title="Messages récents" kicker="CONVERSATIONS" action="Tout ouvrir" onAction={onMessages} className="home-messages-v11">
-          {loading ? <DashboardSkeleton rows={3} /> : data.conversations.length > 0 ? (
-            <div className="home-conversation-list-v11">
-              {data.conversations.slice(0, 4).map((conversation) => (
-                <button type="button" key={conversation.conversationId} onClick={() => onOpenMessage(conversation.profile.id)}>
-                  <DashboardAvatar profile={conversation.profile} />
-                  <span><strong>{profileName(conversation.profile)}</strong><small>{conversation.message ? messagePreview(conversation.message.body) : "Conversation prête"}</small></span>
-                  <em>{conversation.unread > 0 ? conversation.unread : relativeTime(conversation.updatedAt)}</em>
-                </button>
-              ))}
-            </div>
-          ) : <DashboardEmpty icon="message-circle" title="Aucune conversation" text="Trouve un mate et lance la discussion depuis son profil." action="Trouver des mates" onAction={onFindMates} />}
-        </DashboardCard>
-
-        <DashboardCard title="Squad active" kicker="TON GROUPE" action={data.squad ? "Ouvrir" : undefined} onAction={data.squad ? onSquads : undefined} className="home-squad-v11">
-          {loading ? <DashboardSkeleton rows={3} /> : data.squad ? (
-            <div className="home-squad-summary-v11">
-              <div className="home-squad-emblem-v11"><Icon name="users" /></div>
-              <div><h3>{data.squad.name}</h3><p>{data.squad.game_name ?? "Squad multigaming"}</p></div>
-              <div className="home-squad-stack-v11">
-                {data.squad.members.slice(0, 5).map((member) => (
-                  <DashboardAvatar key={member.user_id} profile={{ id: member.user_id, username: member.username, display_name: member.display_name, avatar_url: member.avatar_url }} />
-                ))}
-                <span>{data.squad.members.length}/{data.squad.max_members}</span>
-              </div>
-              {data.upcomingSession && (
-                <button type="button" className="home-next-session-v12" onClick={openPlanning}>
-                  <span><small>PROCHAINE SESSION</small><strong>{data.upcomingSession.title}</strong></span>
-                  <span><strong>{scheduleDateLabel(data.upcomingSession.starts_at)}</strong><small>{data.upcomingSession.going_count}/{data.upcomingSession.max_players} présents</small></span>
-                </button>
-              )}
-              <button type="button" onClick={data.upcomingSession ? openPlanning : onSquads}>{data.upcomingSession ? "Ouvrir le planning" : "Rejoindre l’espace squad"} <Icon name="arrow-right" size={15} /></button>
-            </div>
-          ) : <DashboardEmpty icon="users" title="Aucune squad active" text="Crée une squad ou accepte une invitation pour jouer ensemble." action="Ouvrir les squads" onAction={onSquads} />}
-        </DashboardCard>
-
-        <DashboardCard title="Annonces recommandées" kicker={primaryGame?.gameName.toUpperCase() ?? "LFG EN DIRECT"} action="Voir le flux" onAction={onFindMates} className="home-lfg-v11">
-          {loading ? <DashboardSkeleton rows={3} /> : data.recommendations.length > 0 ? (
-            <div className="home-lfg-list-v11">
-              {data.recommendations.slice(0, 3).map((post) => (
-                <button type="button" key={post.post_id} onClick={onFindMates}>
-                  <span className="home-lfg-game-v11">{post.game_name.slice(0, 2).toUpperCase()}</span>
-                  <span className="home-lfg-copy-v11"><strong>{post.title}</strong><small>{post.owner_display_name || post.owner_username || "Joueur"} · {post.platform_name ?? "Toutes plateformes"}</small></span>
-                  <span className="home-lfg-meta-v11"><strong>{post.current_players}/{post.max_players}</strong><small>{startLabel(post.starts_at)}</small></span>
-                </button>
-              ))}
-            </div>
-          ) : <DashboardEmpty icon="search" title="Aucune annonce maintenant" text={primaryGame ? `Il n’y a pas encore d’annonce ouverte pour ${primaryGame.gameName}.` : "Ajoute un jeu à ton profil pour recevoir des recommandations."} action={primaryGame ? "Créer une annonce" : "Configurer mon profil"} onAction={primaryGame ? onFindMates : onProfile} />}
-        </DashboardCard>
-
-        <DashboardCard title="Profil GameMate" kicker="PROGRESSION" action="Modifier" onAction={onProfile} className="home-profile-v11">
-          <button type="button" className="home-profile-progress-v11" onClick={onProfile}>
-            <span style={{ "--dashboard-progress": `${profileCompletion * 3.6}deg` } as React.CSSProperties}><strong>{profileCompletion}%</strong></span>
-            <div>
-              <strong>{profileCompletion === 100 ? "Profil complet" : profileAction(profileCompletion, userGames.length)}</strong>
-              <small>{profileCompletion === 100 ? "Ton matching utilise toutes tes préférences." : "Un profil précis améliore les recommandations et la compatibilité."}</small>
-            </div>
-            <Icon name="chevron-right" size={18} />
-          </button>
-        </DashboardCard>
-      </section>
-
-      {refreshing && <span className="home-refreshing-v11">Synchronisation…</span>}
+          {loading ? <DashboardSkeleton rows={3}/> : activity === "messages" ? data.conversations.length ? data.conversations.slice(0,4).map(c =>
+            <button className="hub-row" key={c.conversationId} onClick={()=>onOpenMessage(c.profile.id)}>
+              <DashboardAvatar profile={c.profile}/><span><strong>{profileName(c.profile)}</strong><small>{c.message ? messagePreview(c.message.body) : "Écrire un message"}</small></span>
+              {c.unread ? <b>{c.unread}</b> : <time>{relativeTime(c.updatedAt)}</time>}
+            </button>) : <DashboardEmpty icon="message-circle" title="Aucune discussion" text="Choisis un ami pour commencer." action="Voir mes amis" onAction={onFriends}/>
+           : data.onlineFriends.length ? data.onlineFriends.slice(0,4).map(f =>
+            <button className="hub-row" key={f.id} onClick={()=>onOpenMessage(f.id)}>
+              <DashboardAvatar profile={f} status={f.presence.status}/><span><strong>{profileName(f)}</strong><small>{presenceActivity(f.presence)}</small></span><Icon name="message-circle" size={16}/>
+            </button>) : <DashboardEmpty icon="users" title="Aucun ami en ligne" text="Trouve des joueurs disponibles." action="Découvrir" onAction={onFindMates}/>}
+          <button className="hub-more" onClick={activity==="friends" ? onFriends : onMessages}>{activity==="friends" ? "Tous mes amis" : "Toutes les discussions"} <Icon name="arrow-right" size={15}/></button>
+        </section>
+      </div>
+      <footer>
+        <button onClick={onProfile}><Icon name="user" size={18}/>{profileCompletion===100 ? "Profil complet" : profileAction(profileCompletion,userGames.length)}<progress value={profileCompletion} max="100"/>{profileCompletion}%</button>
+        <button onClick={onFriends}><Icon name="user-plus" size={17}/>{pendingFriendRequests} {pendingFriendRequests === 1 ? "demande reçue" : "demandes reçues"}</button>
+        <button disabled={refreshing} onClick={()=>void loadDashboard(true)}><Icon name="refresh" size={15}/>{refreshing ? "Actualisation…" : "Actualiser"}</button>
+      </footer>
     </div>
-  );
-}
-
-function DashboardCard({
-  title,
-  kicker,
-  action,
-  onAction,
-  className,
-  children,
-}: {
-  title: string;
-  kicker: string;
-  action?: string;
-  onAction?: () => void;
-  className: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <article className={`home-card-v11 ${className}`}>
-      <header><div><small>{kicker}</small><h2>{title}</h2></div>{action && onAction && <button type="button" onClick={onAction}>{action} <Icon name="chevron-right" size={14} /></button>}</header>
-      {children}
-    </article>
   );
 }
 
 function DashboardAvatar({ profile, status }: { profile: FriendProfile; status?: PresenceStatus }) {
   return (
-    <span className="home-avatar-v11">
+    <span className="hub-avatar">
       {profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : profileName(profile).slice(0, 1).toUpperCase()}
       {status && <i className={status} />}
     </span>
@@ -510,12 +441,12 @@ function presenceRank(status: PresenceStatus) {
 
 function DashboardEmpty({ icon, title, text, action, onAction }: { icon: IconName; title: string; text: string; action: string; onAction: () => void }) {
   return (
-    <div className="home-empty-v11"><span><Icon name={icon} /></span><strong>{title}</strong><p>{text}</p><button type="button" onClick={onAction}>{action}</button></div>
+    <div className="hub-empty"><span><Icon name={icon} /></span><strong>{title}</strong><p>{text}</p><button type="button" onClick={onAction}>{action}</button></div>
   );
 }
 
 function DashboardSkeleton({ rows }: { rows: number }) {
-  return <div className="home-skeleton-v11">{Array.from({ length: rows }, (_, index) => <i key={index} />)}</div>;
+  return <div className="hub-loading">{Array.from({ length: rows }, (_, index) => <i key={index} />)}</div>;
 }
 
 function profileName(profile: FriendProfile) {

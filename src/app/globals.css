@@ -1,41 +1,58 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@font-face {
+  font-family: Manrope;
+  src: url(/hushback/manrope.woff2) format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
 }
-
+@font-face {
+  font-family: Anton;
+  src: url(/hushback/anton.woff2) format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+:root {
+  --background: #08060f;
+  --foreground: #fdfbff;
+  --hb-font: Manrope, Arial, sans-serif;
+  --hb-display: Anton, Impact, sans-serif;
+  color-scheme: dark;
+}
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--hb-font);
+  --font-mono: ui-monospace, monospace;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--hb-font);
   margin: 0;
 }
-
 * {
   box-sizing: border-box;
 }
-
 button,
 a {
   -webkit-tap-highlight-color: transparent;
 }
-
+button:not([disabled]),
+summary {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid #e7a4ff;
+  outline-offset: 4px;
+}
 ::selection {
-  color: #ffffff;
-  background: rgba(120, 82, 255, 0.72);
+  color: white;
+  background: #8621ce;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.hb) {
+    scroll-behavior: smooth;
+  }
 }

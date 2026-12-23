@@ -72,7 +72,7 @@ export default function OnboardingForm({ initialProfile }: Props) {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-12 text-white">
+    <main className="min-h-screen bg-[#08060F] px-6 py-12 text-white">
       <div className="mx-auto max-w-2xl">
         <div className="mb-4 text-sm font-semibold text-violet-400">
           Étape 1 sur 6
@@ -80,7 +80,7 @@ export default function OnboardingForm({ initialProfile }: Props) {
 
         <div className="mb-10">
           <p className="text-sm font-semibold uppercase tracking-widest text-violet-400">
-            GameMate
+            Hushback
           </p>
 
           <h1 className="mt-2 text-4xl font-bold">
@@ -94,7 +94,7 @@ export default function OnboardingForm({ initialProfile }: Props) {
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-6 rounded-3xl border border-white/10 bg-slate-900 p-8"
+          className="space-y-6 rounded-3xl border border-white/10 bg-[#14101F] p-8"
         >
           <div>
             <label className="mb-2 block text-sm font-medium">
@@ -107,7 +107,7 @@ export default function OnboardingForm({ initialProfile }: Props) {
               required
               minLength={3}
               maxLength={30}
-              className="w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-3 outline-none focus:border-violet-500"
+              className="w-full rounded-xl border border-white/10 bg-[#08060F] px-4 py-3 outline-none focus:border-violet-500"
             />
           </div>
 
@@ -120,7 +120,7 @@ export default function OnboardingForm({ initialProfile }: Props) {
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={50}
-              className="w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-3 outline-none focus:border-violet-500"
+              className="w-full rounded-xl border border-white/10 bg-[#08060F] px-4 py-3 outline-none focus:border-violet-500"
             />
           </div>
 
@@ -133,7 +133,7 @@ export default function OnboardingForm({ initialProfile }: Props) {
               value={region}
               onChange={(e) => setRegion(e.target.value)}
               placeholder="France"
-              className="w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-3 outline-none focus:border-violet-500"
+              className="w-full rounded-xl border border-white/10 bg-[#08060F] px-4 py-3 outline-none focus:border-violet-500"
             />
           </div>
 
@@ -146,7 +146,7 @@ export default function OnboardingForm({ initialProfile }: Props) {
               type="date"
               value={dateOfBirth}
               onChange={(e) => setDateOfBirth(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-3 outline-none focus:border-violet-500"
+              className="w-full rounded-xl border border-white/10 bg-[#08060F] px-4 py-3 outline-none focus:border-violet-500"
             />
           </div>
 
@@ -161,7 +161,7 @@ export default function OnboardingForm({ initialProfile }: Props) {
               maxLength={300}
               rows={4}
               placeholder="Parle un peu de toi..."
-              className="w-full resize-none rounded-xl border border-white/10 bg-slate-950 px-4 py-3 outline-none focus:border-violet-500"
+              className="w-full resize-none rounded-xl border border-white/10 bg-[#08060F] px-4 py-3 outline-none focus:border-violet-500"
             />
           </div>
 

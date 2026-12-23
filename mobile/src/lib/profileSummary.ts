@@ -77,10 +77,10 @@ function calculateCompletion(
   return [
     profile.username?.trim() && profile.display_name?.trim() ? 10 : 0,
     profile.avatar_url ? 10 : 0,
-    profile.banner_url ? 5 : 0,
+    profile.banner_url || profile.equipped_banner_cosmetic_id ? 5 : 0,
     profile.bio && profile.bio.trim().length >= 20 ? 10 : 0,
     profile.region?.trim() && profile.language?.trim() ? 10 : 0,
-    games.length ? 15 : 0,
+    games.length ? 20 : 0,
     primary && (primary.rank_text || primary.role_text || primary.mode_text) ? 10 : 0,
     dnaCount >= 3 ? 10 : 0,
     lookingForCount ? 5 : 0,

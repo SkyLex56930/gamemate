@@ -5,8 +5,9 @@ import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAu
   useAudioRecorder, useAudioRecorderState } from "expo-audio";
 import type { Session } from "@supabase/supabase-js";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Avatar } from "../components/Avatar";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SocialAvatar, stamp } from "../components/Social";
+import { LinearGradient } from "expo-linear-gradient";
 import { chatName, formatVoiceDuration, getMessages, markRead, MAX_VOICE_DURATION_SECONDS,
   parseVoiceMessage, sendMessage, VOICE_MESSAGE_BUCKET, VOICE_MESSAGE_MARKER,
   type Message, type VoiceMessagePayload } from "../lib/messages";
@@ -29,8 +30,10 @@ export function ChatScreen({ session, navigation, route }: Props) {
   const [sending, setSending] = useState(false);
   const [sendingVoice, setSendingVoice] = useState(false);
   const [error, setError] = useState("");
+  const atBottom = useRef(true);
   const list = useRef<FlatList<Message>>(null);
   const request = useRef(0);
+  const { top } = useSafeAreaInsets();
   const { root, keyboardInset, measureKeyboardOverlap } = useAndroidKeyboardOverlap();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder, 250);
@@ -59,7 +62,7 @@ export function ChatScreen({ session, navigation, route }: Props) {
     queueMicrotask(() => { if (active) void load(); });
     const channel = supabase.channel(`mobile-chat-${conversationId}`)
       .on("postgres_changes", {
-        event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}`,
+        event: "*", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}`,
       }, () => void load())
       .subscribe();
     const activeRequest = request;
@@ -73,7 +76,8 @@ export function ChatScreen({ session, navigation, route }: Props) {
     setError("");
     try {
       await sendMessage(conversationId, body);
-      setDraft("");
+      atBottom.current = true;
+      setDraft(current => current === draft ? "" : current);
       await load();
     } catch (cause) {
       console.error("Messages / send:", cause);
@@ -91,7 +95,7 @@ export function ChatScreen({ session, navigation, route }: Props) {
     if (sendingVoice || recorderState.isRecording) return;
     const permission = await AudioModule.requestRecordingPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert("Microphone", "Autorise GameMate à utiliser le micro pour envoyer un message vocal.");
+      Alert.alert("Microphone", "Autorise HUSHBACK à utiliser le micro pour envoyer un message vocal.");
       return;
     }
     try {
@@ -137,15 +141,15 @@ export function ChatScreen({ session, navigation, route }: Props) {
 
   return <View ref={root} style={styles.root} onLayout={measureKeyboardOverlap}>
     <SafeAreaView style={[styles.root, Platform.OS === "android" && { paddingBottom: keyboardInset }]} edges={["bottom"]}>
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={styles.root} keyboardVerticalOffset={Platform.OS === "ios" ? top : 0} behavior={Platform.OS === "ios" ? "padding" : undefined}>
     <View style={styles.header}>
       <Pressable onPress={() => navigation.goBack()} accessibilityLabel="Retour aux conversations" style={styles.back}>
         <Ionicons name="arrow-back" size={23} color={theme.colors.text} />
       </Pressable>
-      <Avatar name={chatName(profile)} size={39} />
+      <SocialAvatar name={chatName(profile)} url={profile.avatar_url} size={43} />
       <View style={styles.identity}>
         <Text style={styles.name} numberOfLines={1}>{chatName(profile)}</Text>
-        {!!profile.username && <Text style={styles.handle}>@{profile.username}</Text>}
+        {!!profile.username && <Text style={styles.handle} numberOfLines={1}>@{profile.username}</Text>}
       </View>
       <Pressable disabled={callBusy} onPress={() => void startCall(profile.id)} accessibilityLabel={`Appeler ${chatName(profile)}`}
         style={[styles.headerAction, callBusy && styles.disabled]}>
@@ -155,14 +159,39 @@ export function ChatScreen({ session, navigation, route }: Props) {
     {loading ? <ActivityIndicator style={styles.loading} color={accent} /> :
       <FlatList ref={list} data={messages} keyExtractor={(item) => item.id}
         contentContainerStyle={[styles.thread, preferences.density === "compact" && styles.threadCompact]}
-        onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
-        onLayout={() => list.current?.scrollToEnd({ animated: false })}
-        ListEmptyComponent={<Text style={styles.empty}>Dis bonjour à {chatName(profile)} !</Text>}
-        renderItem={({ item }) => <View style={[styles.bubble, item.sender_id === session.user.id ? [styles.mine, { backgroundColor: accent }] : styles.theirs]}>
-          {parseVoiceMessage(item.body) ? <VoiceMessagePlayer payload={parseVoiceMessage(item.body)!} mine={item.sender_id === session.user.id} />
-            : <Text style={[styles.body, preferences.messageSize === "large" && styles.bodyLarge]}>{item.body}</Text>}
-          <Text style={styles.time}>{new Date(item.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</Text>
+        keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+        onScroll={({nativeEvent: {contentOffset, layoutMeasurement, contentSize}}) => {
+          atBottom.current = contentOffset.y + layoutMeasurement.height > contentSize.height - 100;
+        }} scrollEventThrottle={48}
+        onContentSizeChange={() => { if (atBottom.current) list.current?.scrollToEnd({ animated: false }); }}
+        onLayout={() => { if (atBottom.current) list.current?.scrollToEnd({ animated: false }); }}
+        ListEmptyComponent={<View style={styles.intro}>
+          <SocialAvatar name={chatName(profile)} url={profile.avatar_url} size={72} />
+          <Text style={styles.empty}>Dis bonjour à {chatName(profile)} !</Text>
         </View>}
+        renderItem={({ item, index }) => {
+          const mine = item.sender_id === session.user.id;
+          const previous = messages[index - 1];
+          const next = messages[index + 1];
+          const day = stamp(item.created_at, true);
+          const first = !previous || stamp(previous.created_at, true) !== day;
+          const last = !next || next.sender_id !== item.sender_id || Date.parse(next.created_at) - Date.parse(item.created_at) > 180000 || stamp(next.created_at, true) !== day;
+          const vocal = parseVoiceMessage(item.body);
+          return <View>
+            {first && <View style={styles.divider}><View style={styles.line} /><Text style={styles.day}>{day}</Text><View style={styles.line} /></View>}
+            <View style={[styles.group, mine && { justifyContent: "flex-end" }]}>
+              {!mine && <View style={styles.thumb}>{last && <SocialAvatar name={chatName(profile)} url={profile.avatar_url} size={30} />}</View>}
+              <View style={{ maxWidth: "82%", alignItems: mine ? "flex-end" : "flex-start" }}>
+                <LinearGradient colors={mine ? [accent, "#59228F"] : ["#262032","#201B2A"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.7 }}
+                  style={[styles.bubble, last && (mine ? styles.mine : styles.theirs)]}>
+                  {vocal ? <VoiceMessagePlayer payload={vocal} mine={mine} />
+                    : <Text selectable style={[styles.body, preferences.messageSize === "large" && styles.bodyLarge]}>{item.body}</Text>}
+                </LinearGradient>
+                {last && <Text style={styles.time}>{new Date(item.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}{mine && item.read_at ? "  ·  Lu" : ""}</Text>}
+              </View>
+            </View>
+          </View>;
+        }}
       />}
     {!!error && <Pressable onPress={() => void load()} style={styles.errorBox}><Text style={styles.error}>{error}</Text></Pressable>}
     {recorderState.isRecording ? <View style={styles.recordingBar}>
@@ -176,7 +205,7 @@ export function ChatScreen({ session, navigation, route }: Props) {
       <Pressable onPress={() => void startRecording()} disabled={sendingVoice || sending} style={styles.mic} accessibilityLabel="Enregistrer un message vocal">
         {sendingVoice ? <ActivityIndicator size="small" color={theme.colors.cyan} /> : <Ionicons name="mic-outline" size={21} color={theme.colors.cyan} />}
       </Pressable>
-      <TextInput style={styles.input} placeholder={sendingVoice ? "Envoi du vocal…" : "Écris un message..."} placeholderTextColor={theme.colors.textMuted}
+      <TextInput style={styles.input} accessibilityLabel="Message" placeholder={sendingVoice ? "Envoi du vocal…" : "Ton message…"} placeholderTextColor={theme.colors.textMuted}
         value={draft} onChangeText={setDraft} onFocus={() => requestAnimationFrame(measureKeyboardOverlap)}
         multiline maxLength={4000} editable={!sendingVoice} />
       <Pressable onPress={() => void send()} disabled={!draft.trim() || sending || sendingVoice}
@@ -216,9 +245,9 @@ function VoiceMessagePlayer({ payload, mine }: { payload: VoiceMessagePayload; m
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.background },
-  header: { height: 64, flexDirection: "row", alignItems: "center", gap: 11, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: theme.colors.border, backgroundColor: theme.colors.surface },
+  header: { height: 72, flexDirection: "row", alignItems: "center", gap: 11, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: theme.colors.border, backgroundColor: theme.colors.surface },
   back: { padding: 8 },
-  headerAction: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(32,220,255,0.10)" },
+  headerAction: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(214,131,255,0.10)" },
   identity: { flex: 1 },
   name: { fontWeight: "700", fontSize: 16, color: theme.colors.text },
   handle: { fontSize: 11, color: theme.colors.textSoft },
@@ -226,20 +255,26 @@ const styles = StyleSheet.create({
   thread: { flexGrow: 1, justifyContent: "flex-end", padding: 14, gap: 8 },
   threadCompact: { gap: 4, paddingVertical: 8 },
   empty: { textAlign: "center", color: theme.colors.textSoft, marginBottom: 18 },
-  bubble: { maxWidth: "83%", borderRadius: 16, paddingHorizontal: 13, paddingVertical: 9 },
-  mine: { alignSelf: "flex-end", backgroundColor: theme.colors.primary, borderBottomRightRadius: 5 },
-  theirs: { alignSelf: "flex-start", backgroundColor: theme.colors.surfaceSoft, borderBottomLeftRadius: 5 },
-  body: { color: theme.colors.text, fontSize: 14, lineHeight: 20 },
+  group: { flexDirection: "row", alignItems: "flex-end", gap: 7 },
+  thumb: { width: 30, paddingBottom: 21 },
+  divider: { flexDirection: "row", alignItems: "center", gap: 13, marginVertical: 17 },
+  day: { color: "#B7ADC6", fontSize: 11, fontWeight: "700" },
+  line: { height: 1, flex: 1, backgroundColor: "#2B2535" },
+  intro: { alignItems: "center", gap: 12, marginBottom: 35 },
+  bubble: { borderRadius: 19, paddingHorizontal: 15, paddingVertical: 11 },
+  mine: { borderBottomRightRadius: 5 },
+  theirs: { borderBottomLeftRadius: 5 },
+  body: { color: theme.colors.text, fontSize: 15, lineHeight: 21 },
   bodyLarge: { fontSize: 17, lineHeight: 25 },
-  time: { color: "#D3D6F7", fontSize: 10, alignSelf: "flex-end", marginTop: 3 },
+  time: { color: "#B8AFC7", fontSize: 10, marginHorizontal: 4, marginTop: 4, marginBottom: 5 },
   errorBox: { padding: 8 },
   error: { color: theme.colors.danger, textAlign: "center" },
-  composer: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 18, backgroundColor: theme.colors.surface, borderTopWidth: 1, borderTopColor: theme.colors.border },
-  mic: { width: 42, height: 42, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(32,220,255,0.09)" },
-  input: { flex: 1, minHeight: 42, maxHeight: 125, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: theme.colors.surfaceHover, color: theme.colors.text, fontSize: 14 },
+  composer: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 11, backgroundColor: theme.colors.surface, borderTopWidth: 1, borderTopColor: theme.colors.border },
+  mic: { width: 42, height: 42, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(214,131,255,0.09)" },
+  input: { flex: 1, minHeight: 42, maxHeight: 125, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: "#231E2E", color: theme.colors.text, fontSize: 15 },
   send: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.primary },
   disabled: { opacity: 0.5 },
-  recordingBar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 18,
+  recordingBar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 11,
     borderTopWidth: 1, borderTopColor: "rgba(227,59,255,0.34)", backgroundColor: theme.colors.surface },
   recordAction: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.surfaceHover },
   stopAction: { backgroundColor: theme.colors.magenta },

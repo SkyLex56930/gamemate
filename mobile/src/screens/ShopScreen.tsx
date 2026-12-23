@@ -84,7 +84,7 @@ export function ShopScreen({ session, onBack }: { session: Session; onBack: () =
       </Pressable>
       <View style={styles.headingText}>
         <Text style={[styles.kicker, { color: palette.secondary }]}>PERSONNALISATION</Text>
-        <Text style={styles.title}>Boutique GameMate</Text>
+        <Text style={styles.title}>Boutique HUSHBACK</Text>
       </View>
     </View>
     <Text style={styles.subtitle}>Découvre des cadres et des bannières pour ton profil.</Text>
@@ -112,7 +112,7 @@ export function ShopScreen({ session, onBack }: { session: Session; onBack: () =
           return <View key={item.id} style={styles.card}>
             {item.cosmetic_type === "banner" ?
               <LinearGradient colors={cosmeticColors(item)} style={styles.bannerPreview}>
-                <Text style={styles.previewBrand}>GAMEMATE</Text>
+                <Text style={styles.previewBrand}>HUSHBACK</Text>
                 <Text style={styles.previewName}>{item.name}</Text>
               </LinearGradient> :
               <View style={styles.framePreview}>
@@ -127,7 +127,7 @@ export function ShopScreen({ session, onBack }: { session: Session; onBack: () =
                 {owned && <Text style={styles.owned}>POSSÉDÉ</Text>}
               </View>
               <Text style={styles.itemName}>{item.name}</Text>
-              <Text style={styles.description}>{item.unlock_label || "Cosmétique GameMate"}</Text>
+              <Text style={styles.description}>{item.unlock_label || "Cosmétique HUSHBACK"}</Text>
               {owned ? <Pressable disabled={!!working} style={[styles.action, { backgroundColor: palette.primary }, equipped && styles.actionSecondary]}
                 onPress={() => void runAction(key, () => equipCosmetic(equipped ? null : item, item.cosmetic_type),
                   equipped ? "Objet retiré de ton profil." : `${item.name} équipé.`)} accessibilityRole="button">
@@ -146,7 +146,7 @@ export function ShopScreen({ session, onBack }: { session: Session; onBack: () =
 
     {!!data?.objectives.length && <View style={styles.objectives}>
       <Text style={styles.sectionTitle}>Récompenses à obtenir</Text>
-      <Text style={styles.sectionHint}>Remplis les objectifs sur GameMate pour débloquer des cosmétiques.</Text>
+      <Text style={styles.sectionHint}>Remplis les objectifs sur HUSHBACK pour débloquer des cosmétiques.</Text>
       {data.objectives.map((objective) => {
         const reward = data.cosmetics.find((item) => item.id === objective.reward_cosmetic_id);
         return <View style={styles.objective} key={objective.id}>
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   back: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.surface },
   headingText: { flex: 1 },
   kicker: { color: theme.colors.cyan, fontWeight: "800", fontSize: 10, letterSpacing: 1.1 },
-  title: { color: theme.colors.text, fontWeight: "800", fontSize: 22 },
+  title: { color: theme.colors.text, fontSize: 24, textTransform: "uppercase", fontFamily: "Anton", transform: [{ skewX: "-5deg" }] },
   subtitle: { color: theme.colors.textSoft, fontSize: 13, lineHeight: 19 },
   filters: { flexGrow: 0, marginHorizontal: -18 },
   filterContent: { paddingHorizontal: 18, gap: 8 },

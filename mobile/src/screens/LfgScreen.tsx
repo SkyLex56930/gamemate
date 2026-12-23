@@ -1,3 +1,5 @@
+import { Meter } from "../components/HubControls";
+import { SocialHeading, SearchBox, normalize } from "../components/Social";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { Session } from "@supabase/supabase-js";
@@ -31,6 +33,7 @@ export function LfgScreen({ session, onOpenSquads }: { session: Session; onOpenS
   const palette = useAccentPalette();
   const insets = useSafeAreaInsets();
   const { root, keyboardInset, measureKeyboardOverlap } = useAndroidKeyboardOverlap();
+  const [query,setQuery]=useState("");
   const [scope, setScope] = useState<Scope>("all");
   const [gameFilter, setGameFilter] = useState<number | null>(null);
   const [games, setGames] = useState<UserGame[]>([]);
@@ -117,7 +120,7 @@ export function LfgScreen({ session, onOpenSquads }: { session: Session; onOpenS
       p_duration_minutes: duration, p_max_players: players,
     });
     if (createError) setError(`Publication impossible : ${createError.message}`);
-    else { setNotice("Ton annonce est publiée."); setFormOpen(false); setScope("mine"); await load(); }
+    else { setNotice("Ton annonce est publiée."); setFormOpen(false); setQuery(""); setScope("mine"); await load(); }
     setBusy(null);
   }
 
@@ -136,16 +139,16 @@ export function LfgScreen({ session, onOpenSquads }: { session: Session; onOpenS
     ]);
   }
 
+  const visible = posts.filter(post=>normalize([post.title, post.game_name, post.description, post.owner_display_name,post.owner_username,post.rank_text,post.mode_text].join(" ")).includes(normalize(query)));
   return <View ref={root} style={styles.root} onLayout={measureKeyboardOverlap}>
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + 110 + keyboardInset }]}>
-        <Text style={[styles.kicker, { color: palette.secondary }]}>PARTIES EN DIRECT</Text>
-        <Text style={styles.title}>Annonces</Text>
-        <Text style={styles.muted}>Trouve des mates pour ta prochaine partie.</Text>
-        <Pressable disabled={!games.length} onPress={openForm} style={[styles.primary, { backgroundColor: palette.primary }, !games.length && styles.disabled]}>
+        <SocialHeading title="Annonces" subtitle="Parties en direct" />
+        {!formOpen && <SearchBox value={query} onChange={setQuery} hint="Jeu, annonce, joueur…"/>}
+        <Pressable disabled={!games.length} onPress={()=>formOpen ? setFormOpen(false) : openForm()} style={[styles.primary, { backgroundColor: palette.primary }, !games.length && styles.disabled]}>
           <Ionicons name={formOpen ? "close-outline" : "add-circle-outline"} size={19} color="#FFF" />
-          <Text style={styles.primaryText}>{formOpen ? "Nouvelle annonce" : "Publier une annonce"}</Text>
+          <Text style={styles.primaryText}>{formOpen ? "Fermer le formulaire" : "Publier une annonce"}</Text>
         </Pressable>
         {!games.length && <Text style={styles.muted}>Ajoute un jeu à ton profil pour publier une annonce.</Text>}
         {!!notice && <Text style={styles.notice}>{notice}</Text>}
@@ -182,14 +185,15 @@ export function LfgScreen({ session, onOpenSquads }: { session: Session; onOpenS
         </ScrollView>
 
         {loading && <ActivityIndicator color={palette.primary} />}
-        {!loading && !posts.length && <Text style={styles.empty}>Aucune annonce pour le moment.</Text>}
-        {posts.map((post) => <View key={post.post_id} style={styles.card}>
+        {!loading && !visible.length && <Text style={styles.empty}>{query ? "Aucun résultat pour cette recherche." : "Aucune annonce pour le moment."}</Text>}
+        {visible.map((post) => <View key={post.post_id} style={styles.card}>
           <Text style={[styles.label, { color: palette.secondary }]}>{post.game_name} {post.platform_name ? `· ${post.platform_name}` : ""}</Text>
           <Text style={styles.cardTitle}>{post.title}</Text>
           <Text style={styles.muted}>Par {post.owner_display_name || post.owner_username || "Joueur"} · {dateLabel(post.starts_at)}</Text>
           {!!post.description && <Text style={styles.body}>{post.description}</Text>}
           <Text style={styles.muted}>{[post.mode_text, post.rank_text, post.region, post.mic_required ? "Micro" : null, post.crossplay_enabled ? "Crossplay" : null].filter(Boolean).join(" · ")}</Text>
           <Text style={styles.bold}>{post.current_players}/{post.max_players} joueurs · {post.post_status === "open" ? "Ouverte" : "Fermée"}</Text>
+          <Meter percent={100*post.current_players/Math.max(1,post.max_players)}/>
           {post.is_owner ? <>
             {post.applications?.filter((application) => application.status === "pending").map((application) => <View key={application.application_id} style={styles.application}>
               <Text style={styles.bold}>{application.display_name || application.username || "Joueur"}</Text>
@@ -226,8 +230,6 @@ function Step({ label, onPress }: { label: string; onPress: () => void }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.background },
   page: { padding: 18, gap: 12 },
-  kicker: { fontSize: 10, fontWeight: "900", letterSpacing: 1 },
-  title: { color: theme.colors.text, fontSize: 30, fontWeight: "900" },
   card: { padding: 16, borderRadius: 17, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, gap: 10 },
   cardTitle: { color: theme.colors.text, fontSize: 18, fontWeight: "800" },
   muted: { color: theme.colors.textSoft, fontSize: 12, lineHeight: 18 },

@@ -221,7 +221,7 @@ export function DirectCallsProvider({ session, children }: { session: Session; c
   }
 
   const incoming = call?.callee_id === userId && call.status === "ringing";
-  const displayName = call?.other_display_name || call?.other_username || "Joueur GameMate";
+  const displayName = call?.other_display_name || call?.other_username || "Joueur HUSHBACK";
   const value = useMemo(() => ({ startCall, busy: Boolean(call) || loading }), [call, loading, startCall]);
 
   return <DirectCallsContext.Provider value={value}>
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "center", padding: 22, backgroundColor: "rgba(0,3,13,0.82)" },
   sheet: { overflow: "hidden", alignItems: "center", padding: 28, borderRadius: 30, borderWidth: 1,
     borderColor: "rgba(91,225,255,0.34)", backgroundColor: "#071329" },
-  glow: { position: "absolute", top: -100, width: 260, height: 200, borderRadius: 130, backgroundColor: "rgba(124,92,255,0.28)" },
+  glow: { position: "absolute", top: -100, width: 260, height: 200, borderRadius: 130, backgroundColor: "rgba(177,74,247,0.28)" },
   eyebrow: { color: theme.colors.cyan, fontSize: 11, fontWeight: "900", letterSpacing: 2, marginBottom: 22 },
   name: { color: theme.colors.text, fontSize: 25, fontWeight: "900", marginTop: 18 },
   status: { color: theme.colors.textSoft, fontSize: 14, marginTop: 6 },

@@ -179,18 +179,6 @@ export default function GamesSettingsForm({
       return;
     }
 
-    const { error: deleteError } =
-      await supabase
-        .from("user_games")
-        .delete()
-        .eq("user_id", user.id);
-
-    if (deleteError) {
-      setError(deleteError.message);
-      setSaving(false);
-      return;
-    }
-
     const hasPrimary = selections.some(
       (item) => item.is_primary
     );
@@ -219,9 +207,7 @@ export default function GamesSettingsForm({
     );
 
     const { error: insertError } =
-      await supabase
-        .from("user_games")
-        .insert(rows);
+      await supabase.rpc("save_my_games_v22", { p_games: rows });
 
     if (insertError) {
       setError(insertError.message);
@@ -242,7 +228,7 @@ export default function GamesSettingsForm({
     <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
 
       {/* CONTENU */}
-      <section className="rounded-3xl border border-white/10 bg-[#0A0F1D] p-6 md:p-8">
+      <section className="rounded-3xl border border-white/10 bg-[#14101F] p-6 md:p-8">
 
         <div>
           <h2 className="text-xl font-bold">
@@ -269,11 +255,11 @@ export default function GamesSettingsForm({
                 className={`rounded-2xl border p-4 text-left transition ${
                   selected
                     ? "border-violet-500/50 bg-violet-500/10"
-                    : "border-white/10 bg-[#070B16] hover:border-white/20"
+                    : "border-white/10 bg-[#0E0A17] hover:border-white/20"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600/30 to-cyan-500/20 font-bold text-violet-200">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600/30 to-purple-500/20 font-bold text-violet-200">
                     {game.name
                       .slice(0, 2)
                       .toUpperCase()}
@@ -323,7 +309,7 @@ export default function GamesSettingsForm({
               return (
                 <div
                   key={selection.game_id}
-                  className="rounded-2xl border border-white/10 bg-[#070B16] p-5"
+                  className="rounded-2xl border border-white/10 bg-[#0E0A17] p-5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
@@ -380,7 +366,7 @@ export default function GamesSettingsForm({
                             }
                           )
                         }
-                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#0A0F1D] px-4 py-3 text-sm text-white outline-none focus:border-violet-500/50"
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#14101F] px-4 py-3 text-sm text-white outline-none focus:border-violet-500/50"
                       >
                         {platforms.map(
                           (platform) => (
@@ -416,7 +402,7 @@ export default function GamesSettingsForm({
                           )
                         }
                         placeholder="Ex : Gold II"
-                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#0A0F1D] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-violet-500/50"
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#14101F] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-violet-500/50"
                       />
                     </div>
 
@@ -441,7 +427,7 @@ export default function GamesSettingsForm({
                           )
                         }
                         placeholder="Ex : Support"
-                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#0A0F1D] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-violet-500/50"
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#14101F] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-violet-500/50"
                       />
                     </div>
 
@@ -466,7 +452,7 @@ export default function GamesSettingsForm({
                           )
                         }
                         placeholder="Ex : Ranked"
-                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#0A0F1D] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-violet-500/50"
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#14101F] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-violet-500/50"
                       />
                     </div>
                   </div>
@@ -485,7 +471,7 @@ export default function GamesSettingsForm({
                       }
                       className={`rounded-xl border px-4 py-2 text-xs font-medium transition ${
                         selection.mic_enabled
-                          ? "border-cyan-400/30 bg-cyan-400/10 text-cyan-300"
+                          ? "border-purple-400/30 bg-purple-400/10 text-purple-300"
                           : "border-white/10 bg-white/[0.03] text-slate-500"
                       }`}
                     >
@@ -562,7 +548,7 @@ export default function GamesSettingsForm({
 
       {/* RESUME */}
       <aside className="space-y-5">
-        <div className="sticky top-6 rounded-3xl border border-white/10 bg-[#0A0F1D] p-6">
+        <div className="sticky top-6 rounded-3xl border border-white/10 bg-[#14101F] p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
             Résumé
           </p>
@@ -600,7 +586,7 @@ export default function GamesSettingsForm({
               return (
                 <div
                   key={selection.game_id}
-                  className="rounded-xl border border-white/10 bg-[#070B16] p-4"
+                  className="rounded-xl border border-white/10 bg-[#0E0A17] p-4"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-semibold">
@@ -627,7 +613,7 @@ export default function GamesSettingsForm({
             <p className="text-xs leading-relaxed text-slate-500">
               Ces paramètres seront utilisés pour
               le matching dans l&apos;application
-              GameMate.
+              Hushback.
             </p>
           </div>
         </div>

@@ -19,10 +19,10 @@ export function Avatar({
       .split(/\s+/)
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("") || "GM";
+      .join("") || "HB";
 
   return (
-    <LinearGradient colors={["#245483", "#765EFF", "#EC4DFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+    <LinearGradient colors={["#245483", "#9D35EC", "#BF5BFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
       style={[
         styles.avatar,
         {

@@ -122,17 +122,6 @@ export default function GamesForm({
       return;
     }
 
-    const { error: deleteError } = await supabase
-      .from("user_games")
-      .delete()
-      .eq("user_id", user.id);
-
-    if (deleteError) {
-      setMessage(`Erreur : ${deleteError.message}`);
-      setLoading(false);
-      return;
-    }
-
     const rows = selections.map((selection, index) => ({
       user_id: user.id,
       game_id: selection.gameId,
@@ -147,9 +136,7 @@ export default function GamesForm({
         (primaryGameId === null && index === 0),
     }));
 
-    const { error: insertError } = await supabase
-      .from("user_games")
-      .insert(rows);
+    const { error: insertError } = await supabase.rpc("save_my_games_v22", { p_games: rows });
 
     if (insertError) {
       setMessage(`Erreur : ${insertError.message}`);
@@ -176,9 +163,9 @@ export default function GamesForm({
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#070A12] px-6 py-10 text-white">
+    <main className="relative min-h-screen overflow-hidden bg-[#0B0811] px-6 py-10 text-white">
       <div className="pointer-events-none absolute left-1/2 top-0 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-violet-600/10 blur-[120px]" />
-      <div className="pointer-events-none absolute bottom-0 right-0 h-[400px] w-[400px] rounded-full bg-cyan-500/5 blur-[100px]" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-[400px] w-[400px] rounded-full bg-purple-500/5 blur-[100px]" />
 
       <div className="relative mx-auto max-w-6xl">
         <OnboardingHeader
@@ -219,7 +206,7 @@ export default function GamesForm({
                 className={`group overflow-hidden rounded-3xl border transition-all duration-300 ${
                   selected
                     ? "border-violet-500/60 bg-gradient-to-br from-violet-500/10 via-slate-900 to-slate-950 shadow-[0_0_40px_rgba(124,58,237,0.12)]"
-                    : "border-white/10 bg-slate-900/70 hover:-translate-y-1 hover:border-white/20"
+                    : "border-white/10 bg-[#14101F]/70 hover:-translate-y-1 hover:border-white/20"
                 }`}
               >
                 <button
@@ -277,7 +264,7 @@ export default function GamesForm({
                               platformId: Number(e.target.value),
                             })
                           }
-                          className="w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-3 text-sm outline-none focus:border-violet-500"
+                          className="w-full rounded-xl border border-white/10 bg-[#08060F] px-4 py-3 text-sm outline-none focus:border-violet-500"
                         >
                           <option value="">
                             Choisir une plateforme
@@ -302,7 +289,7 @@ export default function GamesForm({
                             rank: e.target.value,
                           })
                         }
-                        className="rounded-xl border border-white/10 bg-slate-950 px-4 py-3 text-sm outline-none focus:border-violet-500"
+                        className="rounded-xl border border-white/10 bg-[#08060F] px-4 py-3 text-sm outline-none focus:border-violet-500"
                       />
 
                       <input
@@ -313,7 +300,7 @@ export default function GamesForm({
                             role: e.target.value,
                           })
                         }
-                        className="rounded-xl border border-white/10 bg-slate-950 px-4 py-3 text-sm outline-none focus:border-violet-500"
+                        className="rounded-xl border border-white/10 bg-[#08060F] px-4 py-3 text-sm outline-none focus:border-violet-500"
                       />
 
                       <input
@@ -324,7 +311,7 @@ export default function GamesForm({
                             mode: e.target.value,
                           })
                         }
-                        className="rounded-xl border border-white/10 bg-slate-950 px-4 py-3 text-sm outline-none focus:border-violet-500 sm:col-span-2"
+                        className="rounded-xl border border-white/10 bg-[#08060F] px-4 py-3 text-sm outline-none focus:border-violet-500 sm:col-span-2"
                       />
                     </div>
 
@@ -338,7 +325,7 @@ export default function GamesForm({
                         }
                         className={`rounded-full border px-4 py-2 text-xs font-medium transition ${
                           selected.mic
-                            ? "border-cyan-400/30 bg-cyan-400/10 text-cyan-300"
+                            ? "border-purple-400/30 bg-purple-400/10 text-purple-300"
                             : "border-white/10 bg-white/5 text-slate-400"
                         }`}
                       >
@@ -354,7 +341,7 @@ export default function GamesForm({
                         }
                         className={`rounded-full border px-4 py-2 text-xs font-medium transition ${
                           selected.crossplay
-                            ? "border-cyan-400/30 bg-cyan-400/10 text-cyan-300"
+                            ? "border-purple-400/30 bg-purple-400/10 text-purple-300"
                             : "border-white/10 bg-white/5 text-slate-400"
                         }`}
                       >

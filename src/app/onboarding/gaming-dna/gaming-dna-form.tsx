@@ -145,16 +145,16 @@ export default function GamingDnaForm({
   );
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#070A12] px-6 py-10 text-white">
+    <main className="relative min-h-screen overflow-hidden bg-[#0B0811] px-6 py-10 text-white">
       <div className="pointer-events-none absolute left-1/2 top-0 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-violet-600/10 blur-[120px]" />
-      <div className="pointer-events-none absolute bottom-0 right-0 h-[420px] w-[420px] rounded-full bg-cyan-500/5 blur-[110px]" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-[420px] w-[420px] rounded-full bg-purple-500/5 blur-[110px]" />
 
       <div className="relative mx-auto max-w-6xl">
         <OnboardingHeader
           step={3}
           title="Ton Gaming DNA."
           highlightedTitle="Ta façon de jouer."
-          description="Choisis les traits qui te représentent le mieux. GameMate s’en servira pour te proposer des mates réellement compatibles."
+          description="Choisis les traits qui te représentent le mieux. Hushback s’en servira pour te proposer des mates réellement compatibles."
         />
 
         <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
@@ -167,7 +167,7 @@ export default function GamingDnaForm({
               return (
                 <section
                   key={category.key}
-                  className="rounded-3xl border border-white/10 bg-slate-900/70 p-6 shadow-[0_0_40px_rgba(124,58,237,0.05)] backdrop-blur"
+                  className="rounded-3xl border border-white/10 bg-[#14101F]/70 p-6 shadow-[0_0_40px_rgba(124,58,237,0.05)] backdrop-blur"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
@@ -203,7 +203,7 @@ export default function GamingDnaForm({
                           className={`group rounded-2xl border px-4 py-3 text-sm font-medium transition-all duration-200 ${
                             selected
                               ? "border-violet-400/50 bg-gradient-to-r from-violet-500/20 to-fuchsia-500/10 text-violet-200 shadow-[0_0_24px_rgba(124,58,237,0.12)]"
-                              : "border-white/10 bg-slate-950 text-slate-300 hover:-translate-y-0.5 hover:border-violet-500/40 hover:bg-white/[0.03]"
+                              : "border-white/10 bg-[#08060F] text-slate-300 hover:-translate-y-0.5 hover:border-violet-500/40 hover:bg-white/[0.03]"
                           }`}
                         >
                           <span className="flex items-center gap-2">
@@ -228,7 +228,7 @@ export default function GamingDnaForm({
             })}
           </div>
 
-          <aside className="h-fit rounded-3xl border border-white/10 bg-slate-900/80 p-6 backdrop-blur lg:sticky lg:top-8">
+          <aside className="h-fit rounded-3xl border border-white/10 bg-[#14101F]/80 p-6 backdrop-blur lg:sticky lg:top-8">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
               Ton profil
             </p>
@@ -257,7 +257,7 @@ export default function GamingDnaForm({
 
             <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/5">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-400 transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-purple-400 transition-all duration-300"
                 style={{
                   width: `${
                     (selectedIds.length / MAX_TAGS) * 100
@@ -293,13 +293,13 @@ export default function GamingDnaForm({
               )}
             </div>
 
-            <div className="mt-6 rounded-2xl border border-cyan-400/10 bg-cyan-400/5 p-4">
-              <p className="text-sm font-medium text-cyan-200">
+            <div className="mt-6 rounded-2xl border border-purple-400/10 bg-purple-400/5 p-4">
+              <p className="text-sm font-medium text-purple-200">
                 Pourquoi ces choix ?
               </p>
 
               <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                GameMate utilisera ton Gaming DNA pour améliorer la
+                Hushback utilisera ton Gaming DNA pour améliorer la
                 compatibilité avec les joueurs proposés dans Jouer
                 maintenant, les recherches et les squads.
               </p>

@@ -134,20 +134,20 @@ export default function AvailabilityForm({
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#070A12] px-6 py-10 text-white">
+    <main className="relative min-h-screen overflow-hidden bg-[#0B0811] px-6 py-10 text-white">
       <div className="pointer-events-none absolute left-1/2 top-0 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-violet-600/10 blur-[120px]" />
-      <div className="pointer-events-none absolute bottom-0 left-0 h-[400px] w-[400px] rounded-full bg-cyan-500/5 blur-[100px]" />
+      <div className="pointer-events-none absolute bottom-0 left-0 h-[400px] w-[400px] rounded-full bg-purple-500/5 blur-[100px]" />
 
       <div className="relative mx-auto max-w-6xl">
         <OnboardingHeader
           step={4}
           title="Quand est-ce que"
           highlightedTitle="tu joues ?"
-          description="Indique tes créneaux habituels. GameMate pourra te proposer des mates disponibles au bon moment."
+          description="Indique tes créneaux habituels. Hushback pourra te proposer des mates disponibles au bon moment."
         />
 
         <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
-          <section className="rounded-3xl border border-white/10 bg-slate-900/70 p-7 backdrop-blur">
+          <section className="rounded-3xl border border-white/10 bg-[#14101F]/70 p-7 backdrop-blur">
             <div>
               <h2 className="text-xl font-semibold">
                 Tes jours habituels
@@ -170,7 +170,7 @@ export default function AvailabilityForm({
                     className={`rounded-2xl border px-3 py-5 text-center transition-all ${
                       selected
                         ? "border-violet-400/50 bg-violet-500/15 text-violet-200 shadow-[0_0_25px_rgba(124,58,237,0.12)]"
-                        : "border-white/10 bg-slate-950 text-slate-400 hover:border-violet-500/30"
+                        : "border-white/10 bg-[#08060F] text-slate-400 hover:border-violet-500/30"
                     }`}
                   >
                     <span className="block text-sm font-semibold">
@@ -206,7 +206,7 @@ export default function AvailabilityForm({
                     onChange={(e) =>
                       setStartTime(e.target.value)
                     }
-                    className="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 text-lg outline-none focus:border-violet-500"
+                    className="w-full rounded-2xl border border-white/10 bg-[#08060F] px-4 py-4 text-lg outline-none focus:border-violet-500"
                   />
                 </div>
 
@@ -221,14 +221,14 @@ export default function AvailabilityForm({
                     onChange={(e) =>
                       setEndTime(e.target.value)
                     }
-                    className="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-4 text-lg outline-none focus:border-violet-500"
+                    className="w-full rounded-2xl border border-white/10 bg-[#08060F] px-4 py-4 text-lg outline-none focus:border-violet-500"
                   />
                 </div>
               </div>
             </div>
           </section>
 
-          <aside className="h-fit rounded-3xl border border-white/10 bg-slate-900/80 p-6 backdrop-blur lg:sticky lg:top-8">
+          <aside className="h-fit rounded-3xl border border-white/10 bg-[#14101F]/80 p-6 backdrop-blur lg:sticky lg:top-8">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
               Résumé
             </p>
@@ -257,7 +257,7 @@ export default function AvailabilityForm({
                 ))}
             </div>
 
-            <div className="mt-7 rounded-2xl border border-white/10 bg-slate-950 p-5">
+            <div className="mt-7 rounded-2xl border border-white/10 bg-[#08060F] p-5">
               <p className="text-xs uppercase tracking-wider text-slate-500">
                 Créneau
               </p>
@@ -271,13 +271,13 @@ export default function AvailabilityForm({
               </p>
             </div>
 
-            <div className="mt-5 rounded-2xl border border-cyan-400/10 bg-cyan-400/5 p-4">
-              <p className="text-sm font-medium text-cyan-200">
+            <div className="mt-5 rounded-2xl border border-purple-400/10 bg-purple-400/5 p-4">
+              <p className="text-sm font-medium text-purple-200">
                 Matching plus précis
               </p>
 
               <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                {"Ces informations permettront à GameMate d'éviter de te proposer des joueurs qui ne sont jamais disponibles aux mêmes heures que toi."}
+                {"Ces informations permettront à Hushback d'éviter de te proposer des joueurs qui ne sont jamais disponibles aux mêmes heures que toi."}
               </p>
             </div>
           </aside>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import LfgBoard from "../components/LfgBoard";
@@ -117,6 +117,8 @@ export default function FindMatesPage({
   const [sameRegion, setSameRegion] = useState(false);
   const [commonAvailability, setCommonAvailability] = useState(false);
   const [query, setQuery] = useState("");
+  const request = useRef(0);
+  const [onlineOnly,setOnlineOnly] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("compatibility");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [results, setResults] = useState<MateProfile[]>([]);
@@ -135,10 +137,10 @@ export default function FindMatesPage({
     userGames.find((game) => userGameKey(game) === selectedGameKey) ?? primaryGame ?? null;
 
   useEffect(() => {
-    if (selectedGameKey || !primaryGameKey) return;
+    if (!primaryGameKey || userGames.some(g=>userGameKey(g)===selectedGameKey)) return;
     setSelectedGameKey(primaryGameKey);
     setCrossplay(primaryGameCrossplay);
-  }, [primaryGameCrossplay, primaryGameKey, selectedGameKey]);
+  }, [primaryGameCrossplay, primaryGameKey, selectedGameKey, userGames]);
 
   useEffect(() => {
     const requestedMode = sessionStorage.getItem("gamemate-find-mates-mode");
@@ -153,6 +155,7 @@ export default function FindMatesPage({
   }, []);
 
   const activeFilterCount = [
+    onlineOnly,
     micOnly,
     !crossplay,
     sameRank,
@@ -165,7 +168,7 @@ export default function FindMatesPage({
   ].filter(Boolean).length;
 
   const sortedResults = useMemo(() => {
-    const next = [...results];
+    const next = onlineOnly ? results.filter(p => p.presence_status === "online") : [...results];
     if (sortMode === "online") {
       const presenceWeight = { online: 0, away: 1, busy: 2, dnd: 2, offline: 3 };
       return next.sort((a, b) =>
@@ -179,9 +182,20 @@ export default function FindMatesPage({
       );
     }
     return next.sort((a, b) => b.compatibility_score - a.compatibility_score);
-  }, [results, sortMode]);
+  }, [results, sortMode, onlineOnly]);
+
+  useEffect(() => {
+    if (!session || discoveryMode !== "matching" || !selectedGame || selectedGameKey !== userGameKey(selectedGame)) return;
+    const id = ++request.current;
+    const timer = window.setTimeout(() => {
+      if (request.current === id) void searchMates();
+    }, 350);
+    return () => { window.clearTimeout(timer); request.current++; };
+  }, [session?.user.id, discoveryMode, selectedGameKey, selectedGame?.game_id, selectedGame?.platform_id,
+      micOnly, crossplay, sameRank, sameRole, sameMode, sameLanguage, sameRegion, commonAvailability, query]);
 
   function selectGame(game: UserGame) {
+    if (selectedGame && userGameKey(selectedGame) === userGameKey(game)) return;
     setSelectedGameKey(userGameKey(game));
     setCrossplay(game.crossplay_enabled);
     setSameRank(false);
@@ -210,6 +224,7 @@ export default function FindMatesPage({
       return;
     }
 
+    const id = ++request.current;
     if (!silent) setLoading(true);
     setError("");
     setNotice("");
@@ -230,6 +245,7 @@ export default function FindMatesPage({
       p_limit: 60,
     });
 
+    if (id !== request.current) return;
     if (rpcError) {
       console.error("Find Mates / find_mates_smart_v7:", rpcError);
       setResults([]);
@@ -296,6 +312,7 @@ export default function FindMatesPage({
   }
 
   function resetFilters() {
+    setOnlineOnly(false);
     setMicOnly(false);
     setCrossplay(selectedGame?.crossplay_enabled ?? true);
     setSameRank(false);
@@ -305,8 +322,6 @@ export default function FindMatesPage({
     setSameRegion(false);
     setCommonAvailability(false);
     setQuery("");
-    setResults([]);
-    setSearched(false);
     setError("");
     setNotice("");
   }
@@ -322,7 +337,7 @@ export default function FindMatesPage({
       <section className="fmx-locked">
         <div className="fmx-lock-visual"><span><Icon name="lock" size={30} /></span></div>
         <div>
-          <span className="fmx-eyebrow">DÉCOUVERTE GAMEMATE</span>
+          <span className="fmx-eyebrow">DÉCOUVERTE HUSHBACK</span>
           <h1>Tes prochains mates sont peut-être déjà là.</h1>
           <p>Connecte-toi pour explorer de vrais profils selon tes jeux et ta façon de jouer.</p>
           <button type="button" onClick={onLogin}>Se connecter</button>
@@ -333,9 +348,29 @@ export default function FindMatesPage({
 
   return (
     <div className="fmx fmx-v7 fmx-v8">
+      <header className="fmx-hero">
+        <div className="fmx-hero-copy">
+          <span className="fmx-eyebrow">RÉSEAU</span>
+          <h1>Trouver des joueurs</h1>
+          <p>Compare vos jeux, vos horaires et vos styles de jeu.</p>
+        </div>
+
+        <button className="fmx-profile-health" type="button" onClick={onOpenSettings}>
+          <span className="fmx-health-ring" style={{ "--progress": `${profileCompletion * 3.6}deg` } as CSSProperties}>
+            <strong>{profileCompletion}%</strong>
+          </span>
+          <span>
+            <small>MON PROFIL</small>
+            <strong>{profileCompletion >= 80 ? "Profil prêt" : "Profil à compléter"}</strong>
+            <em>Modifier mes préférences</em>
+          </span>
+          <Icon name="chevron-right" size={18} />
+        </button>
+      </header>
+
       <nav className="fmx-mode-switch" aria-label="Mode de recherche">
         <button type="button" className={discoveryMode === "matching" ? "active" : ""} onClick={() => setDiscoveryMode("matching")}>
-          <span><Icon name="sparkles" /></span><span><strong>Matching intelligent</strong><small>Profils compatibles</small></span>
+          <span><Icon name="sparkles" /></span><span><strong>Joueurs</strong><small>Profils compatibles</small></span>
         </button>
         <button type="button" className={discoveryMode === "live" ? "active" : ""} onClick={() => setDiscoveryMode("live")}>
           <span className="live-dot"><Icon name="activity" size={17} /></span><span><strong>Annonces en direct</strong><small>Jouer maintenant</small></span>
@@ -352,29 +387,10 @@ export default function FindMatesPage({
         />
       ) : (
         <>
-      <header className="fmx-hero">
-        <div className="fmx-hero-copy">
-          <span className="fmx-eyebrow">SMART MATCHING · V7</span>
-          <h1>Trouve les joueurs qui <em>te correspondent vraiment.</em></h1>
-          <p>Chaque score est calculé avec vos jeux, styles, intentions et créneaux réellement renseignés.</p>
-        </div>
-
-        <button className="fmx-profile-health" type="button" onClick={onOpenSettings}>
-          <span className="fmx-health-ring" style={{ "--progress": `${profileCompletion * 3.6}deg` } as CSSProperties}>
-            <strong>{profileCompletion}%</strong>
-          </span>
-          <span>
-            <small>QUALITÉ DU MATCHING</small>
-            <strong>{profileCompletion >= 80 ? "Profil prêt" : "Profil à compléter"}</strong>
-            <em>Plus ton profil est précis, plus le score est utile.</em>
-          </span>
-          <Icon name="chevron-right" size={18} />
-        </button>
-      </header>
-
+      {userGames.length === 0 && <button className="hub-more" onClick={onOpenSettings}><Icon name="plus" size={16}/> Ajouter un jeu à mon profil</button>}
       <section className="fmx-game-strip">
         <div className="fmx-strip-label">
-          <span className="fmx-eyebrow">01 · CHOISIS TON JEU</span>
+          <span className="fmx-eyebrow">BIBLIOTHÈQUE</span>
           <strong>{selectedGame?.gameName ?? "Aucun jeu configuré"}</strong>
         </div>
         <div className="fmx-games">
@@ -396,7 +412,7 @@ export default function FindMatesPage({
       <div className="fmx-workspace">
         <aside className="fmx-filter-panel">
           <div className="fmx-panel-head">
-            <div><span className="fmx-eyebrow">02 · TES CRITÈRES</span><h2>Filtres intelligents</h2></div>
+            <div><span className="fmx-eyebrow">RECHERCHE</span><h2>Filtres</h2></div>
             {activeFilterCount > 0 ? <b>{activeFilterCount}</b> : null}
           </div>
 
@@ -411,6 +427,7 @@ export default function FindMatesPage({
           </label>
 
           <div className="fmx-quick-filters">
+            <FilterToggle icon="wifi" title="En ligne" description="Masquer les joueurs absents ou occupés." checked={onlineOnly} onChange={setOnlineOnly}/>
             <FilterToggle
               icon="mic"
               title="Micro obligatoire"
@@ -471,13 +488,13 @@ export default function FindMatesPage({
           ) : null}
 
           <div className="fmx-profile-signals">
-            <span><b>{gamingDna.length}</b> traits DNA</span>
+            <span><b>{gamingDna.length}</b> traits</span>
             <span><b>{lookingFor.length}</b> intentions</span>
             <span><b>{availability.length}</b> créneaux</span>
           </div>
 
           <button className="fmx-search-button" type="button" disabled={!selectedGame || loading} onClick={() => void searchMates()}>
-            <span>{loading ? "Calcul des compatibilités…" : "Trouver mes meilleurs mates"}</span><Icon name="arrow-right" size={18} />
+            <span>{loading ? "Calcul des compatibilités…" : "Actualiser les résultats"}</span><Icon name="arrow-right" size={18} />
           </button>
           {activeFilterCount > 0 ? (
             <button className="fmx-reset" type="button" onClick={resetFilters}>Réinitialiser les filtres</button>
@@ -487,11 +504,11 @@ export default function FindMatesPage({
         <main className="fmx-results">
           <div className="fmx-results-head">
             <div>
-              <span className="fmx-eyebrow">03 · RÉSULTATS EXPLIQUÉS</span>
+              <span className="fmx-eyebrow">JOUEURS</span>
               <h2>
                 {searched
-                  ? `${results.length} profil${results.length > 1 ? "s" : ""} compatible${results.length > 1 ? "s" : ""}`
-                  : "Prêt à calculer les compatibilités"}
+                  ? `${sortedResults.length} profil${sortedResults.length > 1 ? "s" : ""} compatible${sortedResults.length > 1 ? "s" : ""}`
+                  : "Suggestions"}
               </h2>
             </div>
             {searched && results.length > 1 ? (
@@ -514,13 +531,13 @@ export default function FindMatesPage({
           {notice ? <div className="fmx-notice">{notice}</div> : null}
           {error ? <div className="fmx-error"><span>{error}</span><button type="button" onClick={() => void searchMates()}>Réessayer</button></div> : null}
 
-          {!searched ? (
+          {error ? null : !searched ? (
             <DiscoveryState game={selectedGame} onSearch={() => void searchMates()} />
           ) : loading ? (
             <div className="fmx-state">
               <span className="fmx-loader" />
               <h3>Calcul des compatibilités…</h3>
-              <p>GameMate compare uniquement les informations réellement renseignées et visibles.</p>
+              <p>HUSHBACK compare uniquement les informations réellement renseignées et visibles.</p>
             </div>
           ) : sortedResults.length === 0 ? (
             <div className="fmx-state">
@@ -581,8 +598,8 @@ function FilterToggle({ icon, title, description, checked, onChange, disabled = 
 function DiscoveryState({ game, onSearch }: { game: UserGame | null; onSearch: () => void }) {
   return (
     <div className="fmx-discovery-state">
-      <div className="fmx-radar"><span /><i /><b /><img src="/gamemate-mark-transparent.png" alt="" /></div>
-      <span className="fmx-eyebrow">MOTEUR DE MATCHING PRÊT</span>
+      <div className="fmx-radar"><span /><i /><b /><img src="/hushback/ghost.svg" alt="" /></div>
+      <span className="fmx-eyebrow">DÉCOUVERTE</span>
       <h3>{game ? `Qui te correspond sur ${game.gameName} ?` : "Configure ton premier jeu"}</h3>
       <p>Le score repose uniquement sur de vrais comptes et des informations configurées dans les profils.</p>
       {game ? <button type="button" onClick={onSearch}>Calculer mes compatibilités</button> : null}
@@ -631,7 +648,7 @@ function MateCard({
         </div>
         <div className="fmx-identity">
           <strong>{name}</strong>
-          <span>{mate.username ? `@${mate.username}` : "Profil GameMate"}</span>
+          <span>{mate.username ? `@${mate.username}` : "Profil HUSHBACK"}</span>
           <small>{presenceLabel(mate.presence_status)}</small>
         </div>
         <div className="fmx-score" style={scoreStyle}>
@@ -656,7 +673,7 @@ function MateCard({
       {availabilityLabel ? <div className="fmx-common-slot"><span><Icon name="clock" /></span><strong>Créneau commun</strong><small>{availabilityLabel}</small></div> : null}
 
       <div className="fmx-reasons">
-        {mate.match_reasons.slice(0, 4).map((reason) => (
+        {(mate.match_reasons ?? []).slice(0, 4).map((reason) => (
           <span key={reason.label}><Icon name="check" size={12} /> {reason.label}</span>
         ))}
       </div>
@@ -664,7 +681,7 @@ function MateCard({
       <details className="fmx-score-details">
         <summary>Pourquoi {mate.compatibility_score}% ?</summary>
         <div>
-          {mate.match_reasons.map((reason) => (
+          {(mate.match_reasons ?? []).map((reason) => (
             <span key={reason.label}>
               <span><strong>{reason.label}</strong><small>{reason.detail || "Critère compatible"}</small></span>
               <b>+{reason.points}</b>
@@ -737,7 +754,7 @@ function Meta({ label, value }: { label: string; value: string }) {
 }
 
 function mateName(mate: Pick<MateProfile, "display_name" | "username">) {
-  return mate.display_name || mate.username || "Joueur GameMate";
+  return mate.display_name || mate.username || "Joueur HUSHBACK";
 }
 
 function userGameKey(game: Pick<UserGame, "game_id" | "platform_id">) {

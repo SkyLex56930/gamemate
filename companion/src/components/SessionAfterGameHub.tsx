@@ -162,7 +162,7 @@ export default function SessionAfterGameHub({
           <h3>Bien joué, la squad.</h3>
           <p>
             Ton historique et tes favoris restent privés. Les actions ci-dessous sont reliées à
-            tes vrais amis, messages et profils GameMate.
+            tes vrais amis, messages et profils HUSHBACK.
           </p>
         </div>
         <div className="session-hub-stats">
@@ -285,7 +285,7 @@ export default function SessionAfterGameHub({
 }
 
 function playerName(player: HubPlayer) {
-  return player.display_name || player.username || "Joueur GameMate";
+  return player.display_name || player.username || "Joueur HUSHBACK";
 }
 
 function formatDuration(seconds: number | null | undefined) {

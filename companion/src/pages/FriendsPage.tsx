@@ -10,6 +10,7 @@ type Props = {
   onLogin: () => void;
   onOpenProfile: (userId: string) => void;
   onOpenMessages: (userId: string) => void;
+  onFind: () => void;
 };
 
 type FriendProfile = {
@@ -17,6 +18,7 @@ type FriendProfile = {
   username: string | null;
   display_name: string | null;
   avatar_url: string | null;
+  banner_url: string | null;
   bio: string | null;
   region: string | null;
   language: string | null;
@@ -48,6 +50,7 @@ export default function FriendsPage({
   onLogin,
   onOpenProfile,
   onOpenMessages,
+  onFind,
 }: Props) {
   const [friends, setFriends] = useState<RequestWithProfile[]>([]);
   const [received, setReceived] = useState<RequestWithProfile[]>([]);
@@ -58,10 +61,26 @@ export default function FriendsPage({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
+  const [onlineOnly, setOnlineOnly] = useState(false);
+  const [compact, setCompact] = useState(false);
+  function openTab(value: Tab) {
+    setTab(value);
+    setOnlineOnly(false);
+    setSelectedFriendId(null);
+    setQuery("");
+    setNotice("");
+  }
   const [tab, setTab] = useState<Tab>("friends");
   const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
   const [confirmBlock, setConfirmBlock] = useState<RequestWithProfile | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<RequestWithProfile | null>(null);
+
+  useEffect(() => {
+    if (!selectedFriendId || confirmBlock || confirmRemove) return;
+    function close(e: KeyboardEvent) { if (e.key === "Escape") setSelectedFriendId(null); }
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [selectedFriendId, confirmBlock, confirmRemove]);
 
   const loadAll = useCallback(async (background = false) => {
     if (!session?.user?.id) {
@@ -130,7 +149,7 @@ export default function FriendsPage({
     const [profilesResult, presenceResult] = await Promise.all([
       supabase
         .from("profiles")
-        .select("id, username, display_name, avatar_url, bio, region, language")
+        .select("id, username, display_name, avatar_url, banner_url, bio, region, language")
         .in("id", profileIds),
       supabase.rpc("get_presence_v15", { p_user_ids: profileIds }),
     ]);
@@ -154,6 +173,7 @@ export default function FriendsPage({
           username: profile.username,
           display_name: profile.display_name,
           avatar_url: profile.avatar_url,
+          banner_url: profile.banner_url,
           bio: profile.bio,
           region: profile.region,
           language: profile.language,
@@ -325,6 +345,8 @@ export default function FriendsPage({
       setConfirmBlock(null);
       setConfirmRemove(null);
       setSelectedFriendId(null);
+      setOnlineOnly(false);
+      setQuery("");
       setTab("blocked");
       await loadAll();
     }
@@ -387,96 +409,97 @@ export default function FriendsPage({
     tab === "sent" ? sent :
     blocked;
 
+  const available = friends.filter(isConnected).length;
   const filteredRows = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) return source;
-    return source.filter((row) =>
-      [
-        row.profile.display_name,
-        row.profile.username,
-        row.profile.region,
-        row.profile.language,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(normalized)
-    );
-  }, [source, query]);
+    const term = fold(query);
+    const rows = source.filter(row => (!onlineOnly || isConnected(row)) &&
+      fold([row.profile.display_name, row.profile.username && "@" + row.profile.username,
+        row.profile.region, row.profile.language, friendPresenceText(row.profile)].join(" ")).includes(term));
+    if (tab === "friends") rows.sort((a,b) => Number(isConnected(b)) - Number(isConnected(a)) ||
+      friendName(a.profile).localeCompare(friendName(b.profile), "fr", { sensitivity: "base" }));
+    return rows;
+  }, [source, query, onlineOnly, tab]);
 
-  const selectedFriend =
-    friends.find((row) => row.profile.user_id === selectedFriendId) ?? null;
+  const selectedFriend = friends.find(row => row.profile.user_id === selectedFriendId && filteredRows.some(item => item.id === row.id)) ?? null;
 
   if (!session) {
     return (
-      <section className="friends-clean locked">
+      <section className="roster-clean locked">
         <div>
-          <span className="friends-kicker">AMIS</span>
+          <span className="roster-kicker">AMIS</span>
           <h1>Retrouve tes mates.</h1>
           <p>Connecte-toi pour accéder à tes amis et à tes demandes.</p>
-          <button type="button" className="friends-primary" onClick={onLogin}>Se connecter</button>
+          <button type="button" className="roster-primary" onClick={onLogin}>Se connecter</button>
         </div>
       </section>
     );
   }
 
   return (
-    <div className="friends-clean">
-      <header className="friends-header">
+    <div className="roster-clean">
+      <header className="roster-header">
         <div>
-          <span className="friends-kicker">SOCIAL</span>
-          <h1>Amis</h1>
-          <p>Gère simplement ton cercle GameMate.</p>
+          <h1>Mes amis</h1>
+          <div className="roster-stats">
+            <i className="roster-bulb" /> {available} en ligne <span>·</span> {friends.length} ami{friends.length > 1 ? "s" : ""}
+          </div>
         </div>
-
-        {received.length > 0 && (
-          <button type="button" className="friends-request-shortcut" onClick={() => setTab("received")}>
-            {received.length} demande{received.length > 1 ? "s" : ""} en attente
-          </button>
-        )}
+        <button type="button" className="roster-primary" onClick={onFind}>
+          <Icon name="user-plus" size={17} />Trouver des joueurs
+        </button>
       </header>
-
-      <nav className="friends-tabs">
-        <TabButton active={tab === "friends"} label="Amis" count={friends.length} onClick={() => setTab("friends")} />
-        <TabButton active={tab === "received"} label="Reçues" count={received.length} attention={received.length > 0} onClick={() => setTab("received")} />
-        <TabButton active={tab === "sent"} label="Envoyées" count={sent.length} onClick={() => setTab("sent")} />
-        <TabButton active={tab === "blocked"} label="Bloqués" count={blocked.length} onClick={() => setTab("blocked")} />
+      <nav className="roster-tabs" aria-label="Relations">
+        <TabButton active={tab === "friends"} label="Amis" count={friends.length} onClick={() => openTab("friends")} />
+        <TabButton active={tab === "received"} label="Demandes reçues" count={received.length} attention={received.length > 0} onClick={() => openTab("received")} />
+        <TabButton active={tab === "sent"} label="Envoyées" count={sent.length} onClick={() => openTab("sent")} />
+        <TabButton active={tab === "blocked"} label="Bloqués" count={blocked.length} onClick={() => openTab("blocked")} />
       </nav>
 
       {(error || notice) && (
-        <div className={`friends-notice ${error ? "error" : ""}`}>
-          {error || notice}
+        <div className={`roster-notice ${error ? "error" : ""}`}>
+          <span role={error ? "alert" : "status"}>{error || notice}</span>
+          {notice && !error && <button aria-label="Fermer" onClick={() => setNotice("")}><Icon name="close" size={17}/></button>}
           {error && <button type="button" onClick={() => void loadAll()}>Réessayer</button>}
         </div>
       )}
 
-      <div className={`friends-layout ${selectedFriend && tab === "friends" ? "with-detail" : ""}`}>
-        <main className="friends-main">
-          <div className="friends-toolbar">
-            <label className="friends-search">
+      <div className={`roster-layout ${selectedFriend && tab === "friends" ? "with-detail" : ""}`}>
+        <main className="roster-main">
+          <div className="roster-toolbar">
+            <div className="roster-search">
               <Icon name="search" size={17} />
-              <input
-                type="text"
-                value={query}
-                placeholder="Rechercher..."
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
-            <small>{filteredRows.length} résultat{filteredRows.length > 1 ? "s" : ""}</small>
+              <input type="text" value={query} aria-label="Rechercher un joueur"
+                placeholder={tab === "friends" ? "Chercher un ami ou un jeu" : "Chercher un joueur"}
+                onChange={event => { setQuery(event.target.value); setSelectedFriendId(null); }} />
+              {query && <button type="button" onClick={() => setQuery("")} aria-label="Effacer"><Icon name="close" size={16} /></button>}
+            </div>
+            {tab === "friends" && <>
+              <div className="roster-filter">
+                <button aria-pressed={!onlineOnly} onClick={() => setOnlineOnly(false)}>Tous</button>
+                <button aria-pressed={onlineOnly} onClick={() => setOnlineOnly(true)}>En ligne</button>
+              </div>
+              <div className="roster-views">
+                <button onClick={() => setCompact(false)} title="Cartes" aria-label="Cartes" aria-pressed={!compact}><Icon name="layout-grid" size={17}/></button>
+                <button onClick={() => setCompact(true)} title="Liste" aria-label="Liste" aria-pressed={compact}><Icon name="menu" size={18}/></button>
+              </div>
+            </>}
           </div>
 
           {loading ? (
-            <div className="friends-empty">Chargement...</div>
+            <div className="roster-empty">Chargement...</div>
           ) : filteredRows.length === 0 ? (
-            <EmptyState tab={tab} />
+            query || onlineOnly ? <div className="roster-empty">
+              <strong>{query ? "Aucun joueur trouvé" : "Aucun ami en ligne"}</strong>
+              <button onClick={() => {setQuery(""); setOnlineOnly(false);}}>Réinitialiser les filtres</button>
+            </div> : <EmptyState tab={tab} />
           ) : (
-            <div className="friends-list">
+            <div className={tab === "friends" && !compact ? "roster-list cards" : "roster-list"}>
               {tab === "friends" && (filteredRows as RequestWithProfile[]).map((row) => (
                 <FriendRow
                   key={row.id}
                   row={row}
                   selected={row.profile.user_id === selectedFriendId}
-                  onSelect={() => setSelectedFriendId(row.profile.user_id)}
+                  onSelect={() => setSelectedFriendId(selectedFriendId === row.profile.user_id ? null : row.profile.user_id)}
                   onMessage={() => onOpenMessages(row.profile.user_id)}
                   onProfile={() => onOpenProfile(row.profile.user_id)}
                   working={workingId === row.id}
@@ -519,15 +542,16 @@ export default function FriendsPage({
         </main>
 
         {selectedFriend && tab === "friends" && (
-          <aside className="friends-detail">
-            <button className="friends-detail-close" type="button" onClick={() => setSelectedFriendId(null)} aria-label="Fermer"><Icon name="close" size={17} /></button>
+          <aside className="roster-detail" aria-label="Fiche de l’ami">
+            <button autoFocus className="roster-detail-close" type="button" onClick={() => setSelectedFriendId(null)} aria-label="Fermer"><Icon name="close" size={17} /></button>
+            <FriendCover profile={selectedFriend.profile} />
             <Avatar profile={selectedFriend.profile} large />
             <h2>{friendName(selectedFriend.profile)}</h2>
-            <span className="friends-handle">
-              {selectedFriend.profile.username ? `@${selectedFriend.profile.username}` : "Profil GameMate"}
+            <span className="roster-handle">
+              {selectedFriend.profile.username ? `@${selectedFriend.profile.username}` : "Profil HUSHBACK"}
             </span>
 
-            <div className={`friends-presence-card ${selectedFriend.profile.presence.status}`}>
+            <div className={`roster-presence-card ${selectedFriend.profile.presence.status}`}>
               <i />
               <span>
                 <strong>{presenceLabel(selectedFriend.profile.presence.status)}</strong>
@@ -537,12 +561,12 @@ export default function FriendsPage({
 
             {selectedFriend.profile.bio && <p>{selectedFriend.profile.bio}</p>}
 
-            <div className="friends-meta">
+            <div className="roster-meta">
               {selectedFriend.profile.region && <span>{selectedFriend.profile.region}</span>}
               {selectedFriend.profile.language && <span>{selectedFriend.profile.language}</span>}
             </div>
 
-            <div className="friends-detail-actions">
+            <div className="roster-detail-actions">
               <button type="button" className="primary" onClick={() => onOpenMessages(selectedFriend.profile.user_id)}>
                 Message
               </button>
@@ -550,11 +574,11 @@ export default function FriendsPage({
                 Voir le profil
               </button>
               <button type="button" disabled={workingId === selectedFriend.id} onClick={() => void inviteFriendToSquad(selectedFriend)}>
-                Inviter dans ma team
+                Inviter dans ma squad
               </button>
             </div>
 
-            <div className="friends-danger">
+            <div className="roster-danger">
               <button type="button" disabled={workingId === selectedFriend.id} onClick={() => setConfirmRemove(selectedFriend)}>
                 Retirer de mes amis
               </button>
@@ -592,8 +616,25 @@ export default function FriendsPage({
   );
 }
 
+function fold(text: string) {
+  return text.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+}
+
+function isConnected(row: RequestWithProfile | BlockWithProfile) {
+  return ["online", "away", "dnd"].includes(row.profile.presence.status);
+}
+
+function FriendCover({ profile }: { profile: FriendProfile }) {
+  const [failed, setFailed] = useState("");
+  const hue = [...profile.user_id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 6;
+  return <div className={"roster-cover tint" + hue} aria-hidden="true">
+    {profile.banner_url && profile.banner_url !== failed &&
+      <img src={profile.banner_url} alt="" loading="lazy" onError={() => setFailed(profile.banner_url ?? "")} />}
+  </div>;
+}
+
 function friendName(profile: FriendProfile) {
-  return profile.display_name || profile.username || "Joueur GameMate";
+  return profile.display_name || profile.username || "Joueur HUSHBACK";
 }
 
 function offlinePresence(userId: string): PresenceSnapshot {
@@ -615,10 +656,11 @@ function friendPresenceText(profile: FriendProfile) {
 
 function Avatar({ profile, large = false }: { profile: FriendProfile; large?: boolean }) {
   const name = friendName(profile);
+  const [failed, setFailed] = useState("");
   return (
-    <span className={`friends-avatar ${large ? "large" : ""} presence-${profile.presence.status}`}>
-      {profile.avatar_url ? <img src={profile.avatar_url} alt={name} /> : name.slice(0, 1).toUpperCase()}
-      <i className="friends-presence-dot" aria-hidden="true" />
+    <span className={`roster-avatar ${large ? "large" : ""} presence-${profile.presence.status}`}>
+      {profile.avatar_url && failed !== profile.avatar_url ? <img src={profile.avatar_url} loading="lazy" onError={() => setFailed(profile.avatar_url ?? "")} alt="" /> : name.slice(0, 1).toUpperCase()}
+      <i className="roster-presence-dot" aria-hidden="true" />
     </span>
   );
 }
@@ -637,7 +679,7 @@ function TabButton({
   onClick: () => void;
 }) {
   return (
-    <button type="button" className={`${active ? "active" : ""} ${attention ? "attention" : ""}`} onClick={onClick}>
+    <button type="button" aria-pressed={active} className={`${active ? "active" : ""} ${attention ? "attention" : ""}`} onClick={onClick}>
       {label}
       <span>{count}</span>
     </button>
@@ -663,24 +705,25 @@ function FriendRow({
 }) {
   const profile = row.profile;
   return (
-    <article className={`friends-row ${selected ? "selected" : ""}`}>
-      <button type="button" className="friends-person" onClick={onSelect}>
+    <article className={`roster-row ${selected ? "selected" : ""}`}>
+      <FriendCover profile={profile} />
+      <button type="button" className="roster-person" aria-expanded={selected} onClick={onSelect}>
         <Avatar profile={profile} />
-        <span className="friends-person-copy">
+        <span className="roster-person-copy">
           <strong>{friendName(profile)}</strong>
           <small>
-            {profile.username ? `@${profile.username}` : "GameMate"}
+            {profile.username ? `@${profile.username}` : "HUSHBACK"}
             {profile.region ? ` · ${profile.region}` : ""}
           </small>
-          <em>{friendPresenceText(profile)}</em>
+          <em>{profile.presence.activity_game_name && <Icon name="gamepad" size={15} />} {friendPresenceText(profile)}</em>
         </span>
       </button>
 
-      <div className="friends-row-actions">
-        <button type="button" className="primary" onClick={onMessage}>Message</button>
+      <div className="roster-row-actions">
+        <button type="button" className="primary" onClick={onMessage}><Icon name="message-circle" size={15} />Message</button>
         <button type="button" disabled={working} onClick={onInvite} title="Inviter dans ma squad"><Icon name="user-plus" size={15} /></button>
-        <button type="button" onClick={onProfile}>Profil</button>
-        <button type="button" className="more" onClick={onSelect} aria-label="Plus d’actions"><Icon name="more-horizontal" size={17} /></button>
+        <button type="button" onClick={onProfile} title="Voir le profil" aria-label="Voir le profil"><Icon name="user" size={16}/></button>
+        <button type="button" className="more" onClick={onSelect} title="Plus d’actions" aria-expanded={selected} aria-label={"Plus d’actions pour " + friendName(profile)}><Icon name="more-horizontal" size={17} /></button>
       </div>
     </article>
   );
@@ -702,16 +745,16 @@ function ReceivedRow({
   onBlock: () => void;
 }) {
   return (
-    <article className="friends-row">
-      <div className="friends-person static">
+    <article className="roster-row">
+      <div className="roster-person static">
         <Avatar profile={row.profile} />
-        <span className="friends-person-copy">
+        <span className="roster-person-copy">
           <strong>{friendName(row.profile)}</strong>
           <small>{row.profile.username ? `@${row.profile.username}` : "Souhaite t’ajouter"}</small>
         </span>
       </div>
 
-      <div className="friends-row-actions">
+      <div className="roster-row-actions">
         <button type="button" className="primary" disabled={working} onClick={onAccept}>Accepter</button>
         <button type="button" disabled={working} onClick={onReject}>Refuser</button>
         <button type="button" onClick={onProfile}>Profil</button>
@@ -733,18 +776,18 @@ function SentRow({
   onProfile: () => void;
 }) {
   return (
-    <article className="friends-row">
-      <div className="friends-person static">
+    <article className="roster-row">
+      <div className="roster-person static">
         <Avatar profile={row.profile} />
-        <span className="friends-person-copy">
+        <span className="roster-person-copy">
           <strong>{friendName(row.profile)}</strong>
           <small>Demande en attente</small>
         </span>
       </div>
 
-      <div className="friends-row-actions">
+      <div className="roster-row-actions">
         <button type="button" onClick={onProfile}>Profil</button>
-        <button type="button" disabled={working} onClick={onCancel}>Annuler</button>
+        <button type="button" autoFocus disabled={working} onClick={onCancel}>Annuler</button>
       </div>
     </article>
   );
@@ -760,16 +803,16 @@ function BlockedRow({
   onUnblock: () => void;
 }) {
   return (
-    <article className="friends-row">
-      <div className="friends-person static">
+    <article className="roster-row">
+      <div className="roster-person static">
         <Avatar profile={row.profile} />
-        <span className="friends-person-copy">
+        <span className="roster-person-copy">
           <strong>{friendName(row.profile)}</strong>
           <small>Utilisateur bloqué</small>
         </span>
       </div>
 
-      <div className="friends-row-actions">
+      <div className="roster-row-actions">
         <button type="button" disabled={working} onClick={onUnblock}>
           {working ? "Déblocage..." : "Débloquer"}
         </button>
@@ -787,7 +830,7 @@ function EmptyState({ tab }: { tab: Tab }) {
   }[tab];
 
   return (
-    <div className="friends-empty">
+    <div className="roster-empty">
       <span><Icon name={tab === "blocked" ? "ban" : "users"} size={28} /></span>
       <strong>{copy[0]}</strong>
       <p>{copy[1]}</p>
@@ -813,12 +856,12 @@ function ConfirmModal({
   onConfirm: () => void;
 }) {
   return (
-    <div className="friends-modal-backdrop" onMouseDown={onCancel}>
-      <section className="friends-modal" onMouseDown={(event) => event.stopPropagation()}>
+    <div className="roster-modal-backdrop" onMouseDown={working ? undefined : onCancel} onKeyDown={e => { if (!working && e.key === "Escape") onCancel(); }}>
+      <section className="roster-modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(event) => event.stopPropagation()}>
         <h2>{title}</h2>
         <p>{text}</p>
         <div>
-          <button type="button" disabled={working} onClick={onCancel}>Annuler</button>
+          <button type="button" autoFocus disabled={working} onClick={onCancel}>Annuler</button>
           <button type="button" className={danger ? "danger" : "primary"} disabled={working} onClick={onConfirm}>
             {confirmLabel}
           </button>

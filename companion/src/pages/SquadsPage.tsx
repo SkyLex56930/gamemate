@@ -157,7 +157,7 @@ export default function SquadsPage({
   const [editMax, setEditMax] = useState(6);
 
   const [friendQuery, setFriendQuery] = useState("");
-  const [chatDraft, setChatDraft] = useState("");
+  const [drafts,setDrafts] = useState<Record<string,string>>({});
   const [selectedChannelId, setSelectedChannelId] = useState("");
   const [newChannelName, setNewChannelName] = useState("");
   const [newChannelType, setNewChannelType] = useState<"text" | "voice">("text");
@@ -174,6 +174,10 @@ export default function SquadsPage({
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
 
   const userId = session?.user?.id ?? null;
+  const draftKey = [userId,selectedChannelId].join("/");
+  const chatDraft = drafts[draftKey] || "";
+  const setChatDraft = (value:string) => setDrafts(old=>({...old,[draftKey]:value}));
+  useEffect(()=>setDrafts({}), [userId]);
   const squad = state.active_squad;
   const isOwner = Boolean(squad && squad.owner_id === userId);
 
@@ -310,7 +314,7 @@ export default function SquadsPage({
       .on("postgres_changes", { event: "*", schema: "public", table: "squad_members" }, () => void loadState())
       .on("postgres_changes", { event: "*", schema: "public", table: "squad_invites" }, () => void loadState())
       .on("postgres_changes", { event: "*", schema: "public", table: "user_presence" }, () => void loadState(true))
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "squad_messages" }, () => void loadState())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "squad_messages" }, () => void loadState(true))
       .subscribe();
 
     return () => {
@@ -622,7 +626,7 @@ export default function SquadsPage({
   }
 
   async function sendChatMessage() {
-    if (!squad || !selectedChannelId || !chatDraft.trim()) return;
+    if (!squad || !selectedChannelId || !chatDraft.trim() || working || !squad.channels?.some(room => room.id === selectedChannelId && room.channel_type === "text")) return;
 
     setWorking("chat");
     setError("");
@@ -642,9 +646,9 @@ export default function SquadsPage({
             : "Impossible d’envoyer le message."
       );
     } else {
-      setChatDraft("");
+      setDrafts(old => old[draftKey] === chatDraft ? {...old,[draftKey]:""} : old);
       playMessageSendSound();
-      await loadState();
+      await loadState(true);
     }
 
     setWorking(null);
@@ -656,7 +660,7 @@ export default function SquadsPage({
         <div>
           <span className="team-kicker">TEAM</span>
           <h1>Crée ton équipe.</h1>
-          <p>Connecte-toi pour créer ou rejoindre une team GameMate.</p>
+          <p>Connecte-toi pour créer ou rejoindre une team HUSHBACK.</p>
           <button type="button" className="team-primary" onClick={onLogin}>
             Se connecter
           </button>
@@ -671,11 +675,11 @@ export default function SquadsPage({
 
   return (
     <div className="team-page">
-      <header className="team-head">
+      {!squad && <header className="team-head">
         <div>
-          <span className="team-kicker">GAMEMATE</span>
-          <h1>Team</h1>
-          <p>Ton groupe, tes membres et ton chat au même endroit.</p>
+          <span className="team-kicker">HUSHBACK</span>
+          <h1>Mes squads</h1>
+          <p>Retrouve tes coéquipiers, tes salons et ton planning.</p>
         </div>
 
         {state.incoming_invites.length > 0 && (
@@ -683,7 +687,7 @@ export default function SquadsPage({
             {state.incoming_invites.length} invitation{state.incoming_invites.length > 1 ? "s" : ""}
           </span>
         )}
-      </header>
+      </header>}
 
       {error && <div className="team-notice error"><span>{error}</span><button type="button" onClick={() => void loadState()}>Réessayer</button></div>}
       {notice && <div className="team-notice">{notice}</div>}
@@ -752,13 +756,13 @@ export default function SquadsPage({
             <div className="team-emblem">{squad.name.slice(0, 2).toUpperCase()}</div>
 
             <div className="team-hero-copy">
-              <span className="team-kicker">{isOwner ? "TA TEAM · CHEF" : "TEAM ACTIVE"}</span>
+              <span className="team-kicker">{isOwner ? "MA SQUAD · CHEF" : "SQUAD ACTIVE"}</span>
               <h2>{squad.name}</h2>
               <p>
                 {squad.description ||
                   (squad.game_name
                     ? `Équipe active sur ${squad.game_name}.`
-                    : "Équipe GameMate active.")}
+                    : "Équipe HUSHBACK active.")}
               </p>
             </div>
 
@@ -772,9 +776,9 @@ export default function SquadsPage({
           <nav className="team-tabs">
             <Tab active={tab === "overview"} label="Aperçu" onClick={() => setTab("overview")} />
             <Tab active={tab === "planning"} label="Planning" onClick={() => setTab("planning")} />
-            <Tab active={tab === "session"} label="Session de jeu" onClick={() => setTab("session")} />
+            <Tab active={tab === "session"} label="Partie" onClick={() => setTab("session")} />
             <Tab active={tab === "members"} label="Membres" count={squad.members.length} onClick={() => setTab("members")} />
-            <Tab active={tab === "chat"} label="Chat" onClick={() => setTab("chat")} />
+            <Tab active={tab === "chat"} label="Salons" onClick={() => setTab("chat")} />
             {isOwner && (
               <Tab
                 active={tab === "invite"}
@@ -789,6 +793,9 @@ export default function SquadsPage({
           <section className="team-body">
             {tab === "overview" && (
               <Overview
+                onChannel={(id) => { setSelectedChannelId(id); setTab("chat"); }}
+                onSchedule={()=>setTab("planning")}
+                onPerson={onOpenProfile}
                 squad={squad}
                 isOwner={isOwner}
                 onMembers={() => setTab("members")}
@@ -994,6 +1001,7 @@ function CreateTeam({
 }
 
 function Overview({
+  onChannel, onSchedule, onPerson,
   squad,
   isOwner,
   onMembers,
@@ -1001,6 +1009,9 @@ function Overview({
   onInvite,
   onSettings,
 }: {
+  onChannel: (id:string)=>void;
+  onSchedule: ()=>void;
+  onPerson: (id:string)=>void;
   squad: ActiveSquad;
   isOwner: boolean;
   onMembers: () => void;
@@ -1008,42 +1019,33 @@ function Overview({
   onInvite: () => void;
   onSettings: () => void;
 }) {
-  const owner = squad.members.find((member) => member.role === "owner");
-
+  const members = [...squad.members].sort((a,b)=>presenceRank(a.presence.status)-presenceRank(b.presence.status));
+  const channels = squad.channels ?? [];
+  const online = members.filter(m=>m.presence.status !== "offline").length;
   return (
-    <div className="team-overview">
-      <section className="team-card main-card">
-        <span className="team-kicker">ÉQUIPE</span>
-        <h3>{squad.name}</h3>
-        <p>{squad.description || "Aucune description pour le moment."}</p>
-
-        <div className="team-actions">
-          <button type="button" onClick={onMembers}>Voir les membres</button>
-          <button type="button" onClick={onChat}>Ouvrir le chat</button>
-          {isOwner && <button type="button" onClick={onInvite}>Inviter un ami</button>}
-          {isOwner && <button type="button" onClick={onSettings}>Modifier la team</button>}
-        </div>
+    <div className="hub-team">
+      <section className="hub-box">
+        <header><h2>Salons</h2><button onClick={onChat}>{isOwner ? "Gérer" : "Ouvrir"} <Icon name="arrow-right" size={16}/></button></header>
+        {channels.map(channel=>{
+          const voice = channel.channel_type === "voice";
+          const message = !voice && (squad.messages ?? []).filter(m=>m.channel_id===channel.id).sort((a,b)=>b.created_at.localeCompare(a.created_at))[0];
+          return <button className="hub-row" key={channel.id} onClick={()=>onChannel(channel.id)}>
+            <b className={voice ? "hub-symbol voice" : "hub-symbol"}>{voice ? <Icon name="headphones"/> : "#"}</b>
+            <span><strong>{channel.name}</strong><small>{voice ? "Salon vocal" : message ? (message.sender_display_name || message.sender_username || "Joueur") + " · " + message.body : "Commencer la discussion"}</small></span>
+            <Icon name="chevron-right" size={17}/>
+          </button>
+        })}
+        {!channels.length && <button className="hub-more" onClick={onChat}>{isOwner ? "Créer un salon" : "Voir les salons"}</button>}
+        <button className="hub-row hub-schedule" onClick={onSchedule}><Icon name="calendar-clock"/><span><strong>Planning</strong><small>{isOwner ? "Préparer la prochaine partie" : "Voir les prochaines parties"}</small></span><Icon name="arrow-right" size={17}/></button>
       </section>
-
-      <section className="team-card compact-card">
-        <span className="team-kicker">CHEF</span>
-        {owner ? (
-          <div className="team-owner">
-            <Avatar url={owner.avatar_url} name={memberName(owner)} large />
-            <div>
-              <strong>{memberName(owner)}</strong>
-              <small>{owner.username ? `@${owner.username}` : "GameMate"}</small>
-            </div>
-          </div>
-        ) : (
-          <p>Chef indisponible.</p>
-        )}
-      </section>
-
-      <section className="team-card compact-card">
-        <span className="team-kicker">CAPACITÉ</span>
-        <strong className="team-capacity">{squad.members.length}<small> / {squad.max_members}</small></strong>
-        <p>{Math.max(0, squad.max_members - squad.members.length)} place(s) disponible(s).</p>
+      <section className="hub-box">
+        <header><h2>Membres <small>{online} en ligne</small></h2><button onClick={onMembers}>Voir tout</button></header>
+        {members.slice(0,5).map(member=><button key={member.user_id} className="hub-row" onClick={()=>onPerson(member.user_id)}>
+          <div className="hub-avatar">{member.avatar_url ? <img src={member.avatar_url} alt=""/> : memberName(member).slice(0,1)}<i className={member.presence.status}/></div>
+          <span><strong>{memberName(member)}</strong><small>{presenceActivity(member.presence)}</small></span>
+          {member.role === "owner" && <small>Chef</small>}
+        </button>)}
+        {isOwner && <div className="hub-manage"><button className="hub-primary" onClick={onInvite}><Icon name="user-plus" size={16}/> Inviter un ami</button><button className="hub-more" onClick={onSettings}>Modifier</button></div>}
       </section>
     </div>
   );
@@ -1075,7 +1077,7 @@ function Members({
               {memberName(member)}
               {member.user_id === currentUserId && <em>Toi</em>}
             </strong>
-            <small>{member.username ? `@${member.username}` : "GameMate"} · {presenceActivity(member.presence)}</small>
+            <small>{member.username ? `@${member.username}` : "HUSHBACK"} · {presenceActivity(member.presence)}</small>
           </div>
 
           <span className={`team-presence ${member.presence.status}`}><i />{presenceLabel(member.presence.status)}</span>
@@ -1132,7 +1134,7 @@ function InviteFriends({
         <div className="team-section-head">
           <div>
             <span className="team-kicker">AMIS</span>
-            <h3>Inviter dans la team</h3>
+            <h3>Inviter dans la squad</h3>
           </div>
         </div>
 
@@ -1289,7 +1291,7 @@ function TeamChat({
       <aside className="team-channels">
         <div className="team-channels-head">
           <div>
-            <span className="team-kicker">SALONS DE TEAM</span>
+            <span className="team-kicker">MES SALONS</span>
             <strong>{channels.length}/5</strong>
           </div>
         </div>
@@ -1356,7 +1358,7 @@ function TeamChat({
 
         {isOwner && channels.length >= 5 && (
           <small className="team-channel-limit">
-            Limite atteinte : 5 salons pour une team.
+            Ta squad a atteint la limite de 5 salons.
           </small>
         )}
       </aside>
@@ -1585,7 +1587,7 @@ function TeamSettings({
         <div className="team-section-head">
           <div>
             <span className="team-kicker">{isOwner ? "CHEF DE TEAM" : "TEAM"}</span>
-            <h3>{isOwner ? "Modifier la team" : squad.name}</h3>
+            <h3>{isOwner ? "Modifier la squad" : squad.name}</h3>
           </div>
         </div>
 
@@ -1761,7 +1763,7 @@ function ConfirmModal({
 }
 
 function memberName(member: Member) {
-  return member.display_name || member.username || "Joueur GameMate";
+  return member.display_name || member.username || "Joueur HUSHBACK";
 }
 
 function offlinePresence(userId: string): PresenceSnapshot {
@@ -1781,7 +1783,7 @@ function presenceRank(status: PresenceStatus) {
 }
 
 function profileName(profile: FriendProfile) {
-  return profile.display_name || profile.username || "Joueur GameMate";
+  return profile.display_name || profile.username || "Joueur HUSHBACK";
 }
 
 function formatTime(value: string) {

@@ -439,7 +439,7 @@ export default function TestModePage({
 
       {!mainReady && (
         <div className="tm2-warning">
-          Connecte d’abord ton compte principal dans GameMate pour profiter de
+          Connecte d’abord ton compte principal dans HUSHBACK pour profiter de
           tous les tests croisés.
         </div>
       )}
@@ -610,7 +610,7 @@ export default function TestModePage({
                         <small>
                           {request.profile.username
                             ? `@${request.profile.username}`
-                            : "GameMate"}
+                            : "HUSHBACK"}
                         </small>
                       </div>
 
@@ -718,7 +718,7 @@ export default function TestModePage({
                         <small>
                           {friendship.profile.region ||
                             friendship.profile.language ||
-                            "GameMate"}
+                            "HUSHBACK"}
                         </small>
                       </div>
                     </div>
@@ -789,7 +789,7 @@ function Avatar({ profile }: { profile: Profile }) {
 }
 
 function profileName(profile: Profile) {
-  return profile.display_name || profile.username || "Joueur GameMate";
+  return profile.display_name || profile.username || "Joueur HUSHBACK";
 }
 
 function formatTime(value: string) {

@@ -69,7 +69,7 @@ export default function PreferencesSettingsForm({
 
     if (selectedOptionIds.length === 0) {
       setError(
-        "Sélectionne au moins une chose que tu recherches sur GameMate."
+        "Sélectionne au moins une chose que tu recherches sur Hushback."
       );
       setSaving(false);
       return;
@@ -121,7 +121,7 @@ export default function PreferencesSettingsForm({
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
-      <section className="rounded-3xl border border-white/10 bg-[#0A0F1D] p-6 md:p-8">
+      <section className="rounded-3xl border border-white/10 bg-[#14101F] p-6 md:p-8">
         <div>
           <h2 className="text-xl font-bold">
             Je recherche...
@@ -150,8 +150,8 @@ export default function PreferencesSettingsForm({
                 }
                 className={`relative rounded-2xl border p-5 text-left transition ${
                   selected
-                    ? "border-violet-400/40 bg-gradient-to-br from-violet-500/20 to-cyan-500/10 shadow-[0_0_24px_rgba(124,58,237,0.08)]"
-                    : "border-white/10 bg-[#070B16] hover:border-white/20"
+                    ? "border-violet-400/40 bg-gradient-to-br from-violet-500/20 to-purple-500/10 shadow-[0_0_24px_rgba(124,58,237,0.08)]"
+                    : "border-white/10 bg-[#0E0A17] hover:border-white/20"
                 }`}
               >
                 <div className="flex items-start gap-4">
@@ -237,7 +237,7 @@ export default function PreferencesSettingsForm({
       </section>
 
       <aside>
-        <div className="sticky top-6 rounded-3xl border border-white/10 bg-[#0A0F1D] p-6">
+        <div className="sticky top-6 rounded-3xl border border-white/10 bg-[#14101F] p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
             Tes préférences
           </p>
@@ -264,7 +264,7 @@ export default function PreferencesSettingsForm({
                   onClick={() =>
                     toggleOption(option.id)
                   }
-                  className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-[#070B16] p-4 text-left transition hover:border-violet-500/20"
+                  className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-[#0E0A17] p-4 text-left transition hover:border-violet-500/20"
                 >
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-300">
                     {optionIcons[option.slug] ?? "◇"}

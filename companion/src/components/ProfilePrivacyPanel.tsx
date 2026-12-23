@@ -44,7 +44,7 @@ const visibilityRows: Array<{
   { key: "show_gaming_dna", title: "Gaming DNA", description: "Affiche les tags qui décrivent ton style de jeu.", icon: "sparkles" },
   { key: "show_looking_for", title: "Ce que je recherche", description: "Affiche tes intentions : détente, classement, groupe régulier…", icon: "search" },
   { key: "show_availability", title: "Disponibilités", description: "Autorise le matching à comparer tes créneaux avec ceux des autres joueurs.", icon: "clock" },
-  { key: "show_last_seen", title: "Dernière activité", description: "Autorise tes amis à voir quand tu as utilisé GameMate pour la dernière fois.", icon: "activity" },
+  { key: "show_last_seen", title: "Dernière activité", description: "Autorise tes amis à voir quand tu as utilisé HUSHBACK pour la dernière fois.", icon: "activity" },
 ];
 
 const interactionRows: Array<{

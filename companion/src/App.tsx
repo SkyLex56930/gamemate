@@ -1,5 +1,5 @@
 import FindMatesScreen from "./pages/FindMatesPage";
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
@@ -16,6 +16,7 @@ import SupportPage from "./pages/SupportPage";
 import NotificationCenter from "./components/NotificationCenter";
 import type { VoiceSessionSnapshot } from "./components/SquadVoiceRoom";
 import DirectCallManager, { type DirectVoiceOverlaySnapshot } from "./components/DirectCallManager";
+import AccountDialog from "./components/AccountDialog";
 import HomeDashboard from "./components/HomeDashboard";
 import UpdateCenter from "./components/UpdateCenter";
 import VoiceOverlayManager from "./components/VoiceOverlayManager";
@@ -26,6 +27,10 @@ import { playNavigationSound } from "./lib/audio";
 import "./App.css";
 import "./CompanionV8.css";
 import "./Companion2026.css";
+import Startup from "./components/Startup";
+import "./Hushback.css";
+import "./Interior.css";
+import "./Hub.css";
 
 type Section = "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "support" | "settings";
 type UiScale = "compact" | "normal" | "large" | "xlarge";
@@ -175,6 +180,9 @@ function readPerformanceSettings(): PerformanceSettings {
 function App() {
   const [section, setSection] = useState<Section>(readStartupSection);
   const [session, setSession] = useState<Session | null>(null);
+  const currentUserId = useRef<string | null>(null);
+  const leaving = useRef(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [userGames, setUserGames] = useState<UserGame[]>([]);
   const [gamingDna, setGamingDna] = useState<GamingDnaTag[]>([]);
@@ -182,17 +190,14 @@ function App() {
   const [lookingFor, setLookingFor] = useState<LookingForOption[]>([]);
   const [authLoading, setAuthLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
-  const [showLogin, setShowLogin] = useState(false);
+  const [showLogin, setShowLogin] = useState<false | "login" | "signup">(false);
   const [publicProfileUserId, setPublicProfileUserId] = useState<string | null>(null);
   const [pendingFriendRequests, setPendingFriendRequests] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [notificationCounts, setNotificationCounts] = useState({ squads: 0, mates: 0 });
   const [openSupportTickets, setOpenSupportTickets] = useState(0);
   const [messageTargetUserId, setMessageTargetUserId] = useState<string | null>(null);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loginLoading, setLoginLoading] = useState(false);
-  const [loginError, setLoginError] = useState("");
+  const clearMessageTarget = useCallback(() => setMessageTargetUserId(null), []);
   const [uiScale, setUiScale] = useState<UiScale>(readUiScale);
   const [navOpen, setNavOpen] = useState(false);
   const [navigationMode, setNavigationMode] = useState<NavigationMode>(readNavigationMode);
@@ -204,6 +209,7 @@ function App() {
   const [voiceSession, setVoiceSession] = useState<VoiceSessionSnapshot | null>(null);
   const [directVoiceSession, setDirectVoiceSession] = useState<DirectVoiceOverlaySnapshot | null>(null);
   const [showQuickAccess, setShowQuickAccess] = useState(false);
+  const [presenceDevice] = useState(() => "pc:" + crypto.randomUUID());
   const [myPresenceStatus, setMyPresenceStatus] = useState<OwnPresenceStatus>(readPresenceStatus);
   const [myPresenceText, setMyPresenceText] = useState(readPresenceCustomStatus);
 
@@ -213,6 +219,7 @@ function App() {
 
   useEffect(() => {
     const handleQuickAccessShortcut = (event: globalThis.KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setShowQuickAccess((current) => !current);
@@ -225,21 +232,30 @@ function App() {
 
   useEffect(() => {
     let mounted = true;
+    let observed = false;
 
-    async function initializeAuth() {
-      const { data: { session: currentSession } } = await supabase.auth.getSession();
+    function applySession(next: Session | null) {
       if (!mounted) return;
-      setSession(currentSession);
-      if (currentSession?.user) await loadAllUserData(currentSession.user.id);
-      if (mounted) setAuthLoading(false);
+      const userId = next?.user.id ?? null;
+      if (currentUserId.current !== userId) {
+        currentUserId.current = userId;
+        clearUserData();
+        setLogoutFailed(false);
+      }
+      setSession(next);
+      setAuthLoading(false);
+      if (userId) setShowLogin(false);
     }
 
-    void initializeAuth();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, currentSession) => {
-      setSession(currentSession);
-      if (currentSession?.user) void loadAllUserData(currentSession.user.id);
-      else clearUserData();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
+      observed = true;
+      applySession(next);
+    });
+    // An older storage read must never supersede a newer auth event.
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!observed) applySession(error ? null : data.session);
+    }).catch(() => {
+      if (!observed) applySession(null);
     });
 
     return () => {
@@ -276,6 +292,7 @@ function App() {
       const status = readPresenceStatus();
       const { error } = await supabase.rpc("set_my_presence", { p_status: status });
       if (error) console.error("Presence:", error);
+      if (!stopped) await supabase.rpc("set_my_device_presence", { p_device_id: presenceDevice, p_platform: "pc" });
     };
 
     const hydrateAndPublishPresence = async () => {
@@ -310,7 +327,7 @@ function App() {
     };
 
     const onBeforeUnload = () => {
-      void supabase.rpc("set_my_presence", { p_status: "offline" });
+      void supabase.rpc("clear_my_device_presence_v22", { p_device_id: presenceDevice }).then(() => undefined);
     };
 
     window.addEventListener("gamemate-presence-status-changed", onPresenceStatusChanged);
@@ -321,9 +338,9 @@ function App() {
       window.clearInterval(heartbeat);
       window.removeEventListener("gamemate-presence-status-changed", onPresenceStatusChanged);
       window.removeEventListener("beforeunload", onBeforeUnload);
-      void supabase.rpc("set_my_presence", { p_status: "offline" });
+      void supabase.rpc("clear_my_device_presence_v22", { p_device_id: presenceDevice }).then(() => undefined);
     };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, presenceDevice]);
 
 
   useEffect(() => {
@@ -352,6 +369,7 @@ function App() {
   useEffect(() => {
     if (!session?.user?.id) return;
     const userId = session.user.id;
+    void loadAllUserData(userId);
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
     const refreshData = () => {
@@ -385,6 +403,14 @@ function App() {
   }, [session?.user?.id]);
 
   function clearUserData() {
+    setProfileLoading(false);
+    setPendingFriendRequests(0);
+    setUnreadMessages(0);
+    setNotificationCounts({ squads: 0, mates: 0 });
+    setOpenSupportTickets(0);
+    setMessageTargetUserId(null);
+    setPublicProfileUserId(null);
+    setModerationState(EMPTY_MODERATION_STATE);
     setProfile(null);
     setUserGames([]);
     setGamingDna([]);
@@ -393,6 +419,7 @@ function App() {
   }
 
   async function loadAllUserData(userId: string) {
+    if (currentUserId.current !== userId) return;
     setProfileLoading(true);
     try {
       await Promise.all([
@@ -403,7 +430,7 @@ function App() {
         loadLookingFor(userId),
       ]);
     } finally {
-      setProfileLoading(false);
+      if (currentUserId.current === userId) setProfileLoading(false);
     }
   }
 
@@ -418,7 +445,7 @@ function App() {
       console.error("Erreur profil :", error);
       return;
     }
-    setProfile(data);
+    if (currentUserId.current === userId) setProfile(data);
   }
 
   async function loadGames(userId: string) {
@@ -461,7 +488,7 @@ function App() {
     });
 
     mapped.sort((a, b) => a.is_primary !== b.is_primary ? (a.is_primary ? -1 : 1) : a.gameName.localeCompare(b.gameName));
-    setUserGames(mapped);
+    if (currentUserId.current === userId) setUserGames(mapped);
   }
 
   async function loadGamingDna(userId: string) {
@@ -477,7 +504,7 @@ function App() {
 
     const ids = (relations ?? []).map((row) => row.tag_id);
     if (ids.length === 0) {
-      setGamingDna([]);
+      if (currentUserId.current === userId) setGamingDna([]);
       return;
     }
 
@@ -490,7 +517,7 @@ function App() {
       console.error("Erreur gaming_dna_tags :", error);
       return;
     }
-    setGamingDna(data ?? []);
+    if (currentUserId.current === userId) setGamingDna(data ?? []);
   }
 
   async function loadAvailability(userId: string) {
@@ -504,7 +531,7 @@ function App() {
       console.error("Erreur availability :", error);
       return;
     }
-    setAvailability(data ?? []);
+    if (currentUserId.current === userId) setAvailability(data ?? []);
   }
 
   async function loadLookingFor(userId: string) {
@@ -520,7 +547,7 @@ function App() {
 
     const ids = (relations ?? []).map((row) => row.option_id);
     if (ids.length === 0) {
-      setLookingFor([]);
+      if (currentUserId.current === userId) setLookingFor([]);
       return;
     }
 
@@ -533,42 +560,25 @@ function App() {
       console.error("Erreur looking_for_options :", error);
       return;
     }
-    setLookingFor(data ?? []);
-  }
-
-  async function handleLogin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setLoginError("");
-    setLoginLoading(true);
-
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-
-    if (error) {
-      console.error("Erreur connexion :", error);
-      setLoginError(error.message);
-      setLoginLoading(false);
-      return;
-    }
-
-    setSession(data.session);
-    if (data.user) await loadAllUserData(data.user.id);
-    setPassword("");
-    setShowLogin(false);
-    setLoginLoading(false);
+    if (currentUserId.current === userId) setLookingFor(data ?? []);
   }
 
   async function handleLogout() {
-    window.dispatchEvent(new CustomEvent("gamemate:voice-command", { detail: { action: "leave" } }));
-    await supabase.auth.signOut();
-    setPublicProfileUserId(null);
-    setSession(null);
-    clearUserData();
-    setEmail("");
-    setPassword("");
-    navigateTo("home");
+    if (leaving.current) return;
+    leaving.current = true;
+    setLogoutFailed(false);
+    try {
+      window.dispatchEvent(new CustomEvent("gamemate:voice-command", { detail: { action: "leave" } }));
+      await supabase.rpc("clear_my_device_presence_v22", { p_device_id: presenceDevice });
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) throw error;
+      setShowLogin(false);
+      navigateTo("home");
+    } catch {
+      setLogoutFailed(true);
+    } finally {
+      leaving.current = false;
+    }
   }
 
   async function minimizeWindow() { if (appWindow) await appWindow.minimize(); }
@@ -823,7 +833,7 @@ function App() {
     }
   }
 
-  const displayName = profile?.display_name || profile?.username || session?.user.email || "Compte GameMate";
+  const displayName = profile?.display_name || profile?.username || session?.user.email || "Invité";
   const avatarLetter = displayName.slice(0, 1).toUpperCase();
   const profileCompletion = getProfileCompletion({ profile, userGames, gamingDna, availability, lookingFor });
 
@@ -868,8 +878,8 @@ function App() {
         onDoubleClick={() => void toggleMaximizeWindow()}
       >
         <div className="gm-windowbar-brand">
-          <img src="/gamemate-mark-transparent.png" alt="" />
-          <strong>GameMate</strong>
+          <img src="/hushback/ghost.svg" alt="" />
+          <strong>HUSHBACK</strong>
           <span>Companion</span>
         </div>
         <div className="gm-windowbar-spacer" />
@@ -884,29 +894,29 @@ function App() {
         </div>
       </header>
 
+      <Startup disabled={appearance.reduceMotion || performance.motion === 0} />
       <div className="gm-app">
         <aside className={`gm-sidebar ${navOpen ? "open" : ""}`}>
-          <button className="gm-brand" type="button" onClick={() => navigateTo("home")}>
-            <img src="/gamemate-mark-transparent.png" alt="" />
-            <span>
-              <strong>GameMate</strong>
-              <small>Play. Connect. Improve.</small>
-            </span>
+          <button className="gm-brand" type="button" aria-label="Accueil HUSHBACK" onClick={() => navigateTo("home")}>
+            <img className="hb-wide" src="/hushback/logo.svg" alt="" />
+            <img className="hb-small" src="/hushback/ghost.svg" alt="" />
           </button>
-
-          <div className="gm-companion-status"><i /><span>COMPANION CONNECTÉ</span><b>LIVE</b></div>
 
           <nav className="gm-nav">
             <div className="gm-nav-group">
               <span className="gm-nav-label">PRINCIPAL</span>
               <NavItem active={section === "home"} icon="home" label="Accueil" onClick={() => navigateTo("home")} />
-              <NavItem active={section === "play"} icon="play" label="Play Now" onClick={() => navigateTo("play")} />
-              <NavItem active={section === "mates"} icon="search" label="Trouver des mates" badge={notificationBadges ? notificationCounts.mates : 0} onClick={() => openSectionNotifications("mates")} />
+              <NavItem active={section === "play"} icon="play" label="Jouer maintenant" onClick={() => navigateTo("play")} />
+              <NavItem active={section === "mates"} icon="search" label="Trouver des joueurs" badge={notificationBadges ? notificationCounts.mates : 0} onClick={() => openSectionNotifications("mates")} />
             </div>
 
             <div className="gm-nav-group">
               <span className="gm-nav-label">SOCIAL</span>
               <NavItem active={section === "squads"} icon="users" label="Squads" badge={notificationBadges ? notificationCounts.squads : 0} onClick={() => openSectionNotifications("squads")} />
+              {session && <NavItem active={false} icon="activity" label="Notifications" onClick={()=>{
+                setNavOpen(false);
+                window.dispatchEvent(new Event("gamemate:open-notifications"));
+              }} />}
               <NavItem active={section === "friends"} icon="user-check" label="Amis" badge={notificationBadges ? pendingFriendRequests : 0} onClick={() => navigateTo("friends")} />
               <NavItem
                 active={section === "messages"}
@@ -929,16 +939,10 @@ function App() {
           </nav>
 
           <div className="gm-sidebar-bottom">
-            <div className="gm-slogan-card">
-              <span>GOOD PLAYERS</span>
-              <strong>BETTER MATES</strong>
-              <p>Joue, progresse et rencontre les bons joueurs.</p>
-            </div>
-
             <button
               type="button"
               className="gm-account-card"
-              onClick={() => session ? navigateTo("profile") : setShowLogin(true)}
+              onClick={() => session ? navigateTo("profile") : setShowLogin("login")}
             >
               <span className="gm-account-avatar">
                 {authLoading ? "…" : profile?.avatar_url ? (
@@ -959,6 +963,11 @@ function App() {
 
         <section className="gm-main">
           <header className="gm-topbar">
+            <strong className="hb-section">{publicProfileUserId ? "Profil" : ({
+              home: "Accueil", play: "Jouer maintenant", mates: "Trouver des mates",
+              squads: "Squads", friends: "Amis", messages: "Messages",
+              profile: "Mon profil", support: "Support", settings: "Paramètres",
+            })[section]}</strong>
             <button
               type="button"
               className="gm-mobile-menu"
@@ -970,7 +979,7 @@ function App() {
 
             <button type="button" className="gm-search" onClick={() => setShowQuickAccess(true)} aria-label="Ouvrir l’accès rapide">
               <Icon name="search" size={17} />
-              <span>Rechercher dans GameMate...</span>
+              <span>Rechercher dans HUSHBACK…</span>
               <kbd>Ctrl K</kbd>
             </button>
 
@@ -994,7 +1003,7 @@ function App() {
               <button
                 type="button"
                 className={`gm-top-profile presence-${session ? myPresenceStatus : "offline"}`}
-                onClick={() => session ? navigateTo("profile") : setShowLogin(true)}
+                onClick={() => session ? navigateTo("profile") : setShowLogin("login")}
               >
                 <span className="gm-top-avatar">
                   {authLoading ? "…" : profile?.avatar_url ? (
@@ -1044,8 +1053,9 @@ function App() {
               aria-hidden={section !== "squads" || Boolean(publicProfileUserId)}
             >
               <SquadsPage
+                key={session?.user.id ?? "guest"}
                 session={session}
-                onLogin={() => setShowLogin(true)}
+                onLogin={() => setShowLogin("login")}
                 onOpenFriends={() => navigateTo("friends")}
                 onOpenMessages={(userId) => {
                   setMessageTargetUserId(userId);
@@ -1084,15 +1094,13 @@ function App() {
                   <CleanHome
                     session={session}
                     displayName={displayName}
-                    profile={profile}
                     userGames={userGames}
-                    gamingDna={gamingDna}
-                    lookingFor={lookingFor}
                     profileCompletion={profileCompletion.percent}
                     pendingFriendRequests={pendingFriendRequests}
                     unreadMessages={unreadMessages}
                     voiceSession={voiceSession}
-                    onLogin={() => setShowLogin(true)}
+                    onLogin={() => setShowLogin("login")}
+                    onSignup={() => setShowLogin("signup")}
                     onPlay={() => navigateTo("play")}
                     onFindMates={() => navigateTo("mates")}
                     onSquads={() => navigateTo("squads")}
@@ -1112,7 +1120,7 @@ function App() {
                     userGames={userGames}
                     lookingFor={lookingFor}
                     profileCompletion={profileCompletion.percent}
-                    onLogin={() => setShowLogin(true)}
+                    onLogin={() => setShowLogin("login")}
                     onOpenProfile={(userId) => setPublicProfileUserId(userId)}
                     onOpenSettings={() => navigateTo("profile")}
                   />
@@ -1126,7 +1134,7 @@ function App() {
                     lookingFor={lookingFor}
                     availability={availability}
                     profileCompletion={profileCompletion.percent}
-                    onLogin={() => setShowLogin(true)}
+                    onLogin={() => setShowLogin("login")}
                     onOpenProfile={(userId) => setPublicProfileUserId(userId)}
                     onOpenMessages={(userId) => {
                       setMessageTargetUserId(userId);
@@ -1140,8 +1148,9 @@ function App() {
 
                 {section === "friends" && (
                   <FriendsPage
+                    onFind={() => navigateTo("mates")}
                     session={session}
-                    onLogin={() => setShowLogin(true)}
+                    onLogin={() => setShowLogin("login")}
                     onOpenProfile={(userId) => setPublicProfileUserId(userId)}
                     onOpenMessages={(userId) => {
                       setMessageTargetUserId(userId);
@@ -1154,8 +1163,8 @@ function App() {
                   <MessagesPage
                     session={session}
                     initialUserId={messageTargetUserId}
-                    onInitialUserHandled={() => setMessageTargetUserId(null)}
-                    onLogin={() => setShowLogin(true)}
+                    onInitialUserHandled={clearMessageTarget}
+                    onLogin={() => setShowLogin("login")}
                     onOpenProfile={(userId) => setPublicProfileUserId(userId)}
                     onUnreadCountChange={setUnreadMessages}
                   />
@@ -1172,14 +1181,14 @@ function App() {
                     availability={availability}
                     lookingFor={lookingFor}
                     loading={profileLoading}
-                    onLogin={() => setShowLogin(true)}
+                    onLogin={() => setShowLogin("login")}
                   />
                 )}
 
                 {section === "support" && (
                   <SupportPage
                     session={session}
-                    onLogin={() => setShowLogin(true)}
+                    onLogin={() => setShowLogin("login")}
                   />
                 )}
 
@@ -1197,7 +1206,7 @@ function App() {
                     onAppearanceChange={setAppearance}
                     onNavigationModeChange={setNavigationMode}
                     onNotificationBadgesChange={setNotificationBadges}
-                    onLogin={() => setShowLogin(true)}
+                    onLogin={() => setShowLogin("login")}
                     onLogout={() => void handleLogout()}
                   />
                 )}
@@ -1243,7 +1252,7 @@ function App() {
               <Icon name={blockingSanction.type === "ban" ? "ban" : "alert-circle"} size={28} />
             </div>
 
-            <span className="gm-sanction-lock-kicker">MODÉRATION GAMEMATE</span>
+            <span className="gm-sanction-lock-kicker">MODÉRATION HUSHBACK</span>
 
             <h1>
               {blockingSanction.type === "ban"
@@ -1301,17 +1310,16 @@ function App() {
         </div>
       )}
 
+      {logoutFailed && session && (
+        <div className="hb-logout-notice" role="alert">
+          Déconnexion impossible. Vérifie ta connexion Internet.
+          <button type="button" onClick={() => void handleLogout()}>Réessayer</button>
+          <button type="button" onClick={() => setLogoutFailed(false)}>Fermer</button>
+        </div>
+      )}
+
       {showLogin && !session && (
-        <CleanLoginModal
-          email={email}
-          password={password}
-          loading={loginLoading}
-          error={loginError}
-          onEmailChange={setEmail}
-          onPasswordChange={setPassword}
-          onClose={() => setShowLogin(false)}
-          onSubmit={handleLogin}
-        />
+        <AccountDialog initialMode={showLogin} onClose={() => setShowLogin(false)} />
       )}
 
       {showQuickAccess && (
@@ -1327,7 +1335,7 @@ function App() {
           onClose={() => setShowQuickAccess(false)}
           onLogin={() => {
             setShowQuickAccess(false);
-            setShowLogin(true);
+            setShowLogin("login");
           }}
           onOpenVoice={() => {
             setShowQuickAccess(false);
@@ -1424,7 +1432,7 @@ function QuickAccessModal({
         id: "login",
         icon: "log-in",
         label: "Se connecter",
-        description: "Ouvrir la connexion GameMate",
+        description: "Ouvrir la connexion HUSHBACK",
         keywords: "connexion compte login",
         accent: "violet",
         onSelect: onLogin,
@@ -1486,7 +1494,7 @@ function QuickAccessModal({
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Page, action ou réglage..."
-            aria-label="Rechercher dans GameMate"
+            aria-label="Rechercher dans HUSHBACK"
             aria-controls="gm-quick-results"
             aria-activedescendant={filteredActions[selectedIndex] ? `gm-quick-${filteredActions[selectedIndex].id}` : undefined}
           />
@@ -1549,7 +1557,7 @@ function NavItem({
   onClick: () => void;
 }) {
   return (
-    <button type="button" className={`gm-nav-item ${active ? "active" : ""}`} onClick={onClick}>
+    <button type="button" title={label} aria-label={label} aria-current={active ? "page" : undefined} className={`gm-nav-item ${active ? "active" : ""}`} onClick={onClick}>
       <span className="gm-nav-icon"><Icon name={icon} size={18} /></span>
       <span className="gm-nav-text">{label}</span>
       {badge > 0 && <b className="gm-nav-badge">{badge > 99 ? "99+" : badge}</b>}
@@ -1560,15 +1568,13 @@ function NavItem({
 function CleanHome({
   session,
   displayName,
-  profile,
   userGames,
-  gamingDna,
-  lookingFor,
   profileCompletion,
   pendingFriendRequests,
   unreadMessages,
   voiceSession,
   onLogin,
+  onSignup,
   onPlay,
   onFindMates,
   onSquads,
@@ -1579,15 +1585,13 @@ function CleanHome({
 }: {
   session: Session | null;
   displayName: string;
-  profile: Profile | null;
   userGames: UserGame[];
-  gamingDna: GamingDnaTag[];
-  lookingFor: LookingForOption[];
   profileCompletion: number;
   pendingFriendRequests: number;
   unreadMessages: number;
   voiceSession: VoiceSessionSnapshot | null;
   onLogin: () => void;
+  onSignup: () => void;
   onPlay: () => void;
   onFindMates: () => void;
   onSquads: () => void;
@@ -1596,9 +1600,6 @@ function CleanHome({
   onOpenMessage: (userId: string) => void;
   onProfile: () => void;
 }) {
-  const firstName = displayName.split(" ")[0] || displayName;
-  const primaryGame = userGames.find((game) => game.is_primary) ?? userGames[0] ?? null;
-
   if (session) {
     return (
       <HomeDashboard
@@ -1621,208 +1622,25 @@ function CleanHome({
   }
 
   return (
-    <div className="gm-home gm-home-minimal">
-      <section className="gm-hero gm-hero-minimal">
-        <div className="gm-hero-copy">
-          <span className="gm-eyebrow">GAMEMATE</span>
-          <h1>{session ? `Salut ${firstName}.` : "Trouve les bons mates."}</h1>
-          <p>
-            {session
-              ? primaryGame
-                ? `Prêt pour ${prettyValue(primaryGame.gameName)} ?`
-                : "Choisis ce que tu veux faire."
-              : "Connecte-toi pour accéder à ton Companion."}
-          </p>
-          <div className="gm-hero-actions">
-            {session ? (
-              <>
-                <button className="gm-btn primary" type="button" onClick={onPlay}><Icon name="play" size={16} /> Jouer maintenant</button>
-                <button className="gm-btn" type="button" onClick={onFindMates}>Trouver des mates</button>
-              </>
-            ) : (
-              <button className="gm-btn primary" type="button" onClick={onLogin}>Se connecter</button>
-            )}
+    <div className="hb-guest">
+      <section className="hb-hero">
+        <div className="hb-copy">
+          <span className="hb-overline">HUSHBACK COMPANION</span>
+          <h1>Trouve ta <em>squad.</em></h1>
+          <p>Choisis ton jeu, trouve des mates et rejoins le vocal.</p>
+          <div className="hb-actions">
+            <button type="button" onClick={onLogin}>Se connecter <Icon name="arrow-right" size={18} /></button>
+            <button type="button" onClick={onSignup}>Créer mon compte</button>
           </div>
         </div>
-
-        {session && (
-          <div className="gm-hero-command">
-            <div className="gm-hero-orbit">
-              <span>{primaryGame?.gameName.slice(0, 2).toUpperCase() ?? "GM"}</span>
-              <i /><b />
-            </div>
-            <div className="gm-hero-game-copy">
-              <small>SESSION CONSEILLÉE</small>
-              <strong>{primaryGame?.gameName ?? "Configure ton jeu principal"}</strong>
-              <span>{primaryGame?.platformName ?? "Ton Companion est prêt"}</span>
-            </div>
-            <button type="button" onClick={onPlay}>Lancer Play Now <Icon name="arrow-right" size={15} /></button>
-          </div>
-        )}
       </section>
-
-      <section className="gm-minimal-actions">
-        <button type="button" onClick={onPlay}>
-          <span><Icon name="play" /></span>
-          <div><strong>Jouer</strong><small>Play Now</small></div>
-        </button>
-        <button type="button" onClick={onFindMates}>
-          <span><Icon name="search" /></span>
-          <div><strong>Recherche</strong><small>Trouver des mates</small></div>
-        </button>
-        <button type="button" onClick={onSquads}>
-          <span><Icon name="users" /></span>
-          <div><strong>Squads</strong><small>Groupe et invitations</small></div>
-        </button>
-      </section>
-
-      <section className="gm-minimal-content">
-        <article className="gm-card gm-minimal-games">
-          <div className="gm-card-head">
-            <div>
-              <span className="gm-eyebrow">MES JEUX</span>
-              <h2>Bibliothèque</h2>
-            </div>
-            <button type="button" onClick={onProfile}>Gérer</button>
-          </div>
-
-          {userGames.length > 0 ? (
-            <div className="gm-minimal-game-list">
-              {userGames.slice(0, 4).map((game, index) => (
-                <button type="button" key={`${game.game_id}-${game.platform_id}`} onClick={onFindMates}>
-                  <span className={`gm-mini-game-art tone-${index % 4}`}>{game.gameName.slice(0, 2).toUpperCase()}</span>
-                  <div>
-                    <strong>{prettyValue(game.gameName)}</strong>
-                    <small>{game.platformName ? prettyValue(game.platformName) : "Plateforme non renseignée"}</small>
-                  </div>
-                  {game.is_primary && <i>Principal</i>}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <EmptyState text="Aucun jeu configuré." action={session ? "Ajouter mes jeux" : undefined} onAction={session ? onProfile : undefined} />
-          )}
-        </article>
-
-        <article className="gm-card gm-minimal-profile">
-          <div className="gm-card-head">
-            <div>
-              <span className="gm-eyebrow">PROFIL</span>
-              <h2>{displayName}</h2>
-            </div>
-            <button type="button" onClick={onProfile}>Ouvrir</button>
-          </div>
-
-          <p>
-            {profile?.bio ||
-              (session
-                ? "Complète ton profil pour améliorer tes recherches."
-                : "Connecte-toi pour afficher ton profil.")}
-          </p>
-
-          {session && (
-            <button type="button" className="gm-home-completion" onClick={onProfile}>
-              <span className="gm-home-completion-ring" style={{ "--home-progress": `${profileCompletion * 3.6}deg` } as CSSProperties}>
-                <strong>{profileCompletion}%</strong>
-              </span>
-              <span>
-                <small>PROFIL GAMEMATE</small>
-                <strong>{profileCompletion >= 80 ? "Prêt pour le matching" : "Continue la configuration"}</strong>
-                <em>{profileCompletion === 100 ? "Toutes les informations sont renseignées." : "Plus ton profil est précis, plus les résultats sont utiles."}</em>
-              </span>
-              <Icon name="chevron-right" size={18} />
-            </button>
-          )}
-
-          {gamingDna.length > 0 && (
-            <div className="gm-tags">
-              {gamingDna.slice(0, 4).map((tag) => <span key={tag.id}>{prettyValue(tag.name)}</span>)}
-            </div>
-          )}
-
-          {lookingFor.length > 0 && (
-            <div className="gm-minimal-looking">
-              <small>Tu recherches</small>
-              <strong>{prettyValue(lookingFor[0].label)}</strong>
-            </div>
-          )}
-
-          <button className="gm-btn full" type="button" onClick={onMessages}>Ouvrir les messages</button>
-        </article>
+      <section className="hb-discover">
+        <button type="button" onClick={onPlay}><Icon name="gamepad" /><strong>Jouer maintenant</strong><small>Choisis ton jeu et tes préférences.</small></button>
+        <button type="button" onClick={onFindMates}><Icon name="search" /><strong>Trouver des mates</strong><small>Repère les joueurs qui te correspondent.</small></button>
+        <button type="button" onClick={onSquads}><Icon name="headphones" /><strong>Mes squads</strong><small>Retrouve tes invitations et tes salons vocaux.</small></button>
       </section>
     </div>
   );
-}
-
-function EmptyState({
-  text,
-  action,
-  onAction,
-}: {
-  text: string;
-  action?: string;
-  onAction?: () => void;
-}) {
-  return (
-    <div className="gm-empty">
-      <p>{text}</p>
-      {action && onAction && <button type="button" onClick={onAction}>{action}</button>}
-    </div>
-  );
-}
-
-function CleanLoginModal({
-  email,
-  password,
-  loading,
-  error,
-  onEmailChange,
-  onPasswordChange,
-  onClose,
-  onSubmit,
-}: {
-  email: string;
-  password: string;
-  loading: boolean;
-  error: string;
-  onEmailChange: (value: string) => void;
-  onPasswordChange: (value: string) => void;
-  onClose: () => void;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-}) {
-  return (
-    <div className="gm-modal-backdrop" onMouseDown={onClose}>
-      <form className="gm-login-modal" onMouseDown={(event) => event.stopPropagation()} onSubmit={onSubmit}>
-        <button type="button" className="gm-modal-close" onClick={onClose} aria-label="Fermer"><Icon name="close" size={18} /></button>
-        <img src="/gamemate-logo-transparent.png" alt="GameMate" />
-        <span className="gm-eyebrow">GAMEMATE</span>
-        <h2>Connexion</h2>
-        <p>Connecte-toi à ton compte GameMate.</p>
-
-        <label>
-          <span>Email</span>
-          <input type="email" value={email} onChange={(event) => onEmailChange(event.target.value)} autoComplete="email" required />
-        </label>
-
-        <label>
-          <span>Mot de passe</span>
-          <input type="password" value={password} onChange={(event) => onPasswordChange(event.target.value)} autoComplete="current-password" required />
-        </label>
-
-        {error && <div className="gm-login-error">{error}</div>}
-
-        <button className="gm-btn primary full" type="submit" disabled={loading}>
-          {loading ? "Connexion..." : "Se connecter"}
-        </button>
-      </form>
-    </div>
-  );
-}
-
-function prettyValue(value: string) {
-  return value
-    .replace(/[_-]+/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 export default App;

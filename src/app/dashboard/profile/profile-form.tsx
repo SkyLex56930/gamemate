@@ -112,14 +112,14 @@ export default function ProfileForm({
     <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
 
       {/* FORMULAIRE */}
-      <section className="rounded-3xl border border-white/10 bg-[#0A0F1D] p-6 md:p-8">
+      <section className="rounded-3xl border border-white/10 bg-[#14101F] p-6 md:p-8">
         <h2 className="text-xl font-bold">
           Informations générales
         </h2>
 
         <p className="mt-2 text-sm text-slate-500">
           Ces informations sont visibles sur ton profil
-          GameMate selon tes paramètres.
+          Hushback selon tes paramètres.
         </p>
 
         <div className="mt-8 space-y-6">
@@ -127,7 +127,7 @@ export default function ProfileForm({
           {/* USERNAME */}
           <div>
             <label className="text-sm font-medium text-slate-300">
-              Pseudo GameMate
+              Pseudo Hushback
             </label>
 
             <input
@@ -139,11 +139,11 @@ export default function ProfileForm({
                 )
               }
               maxLength={30}
-              className="mt-2 w-full rounded-xl border border-white/10 bg-[#070B16] px-4 py-3 text-sm text-white outline-none transition focus:border-violet-500/60"
+              className="mt-2 w-full rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-sm text-white outline-none transition focus:border-violet-500/60"
             />
 
             <p className="mt-2 text-xs text-slate-600">
-              Ton identifiant public sur GameMate.
+              Ton identifiant public sur Hushback.
             </p>
           </div>
 
@@ -163,7 +163,7 @@ export default function ProfileForm({
               }
               maxLength={50}
               placeholder="Ex : Alex"
-              className="mt-2 w-full rounded-xl border border-white/10 bg-[#070B16] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-violet-500/60"
+              className="mt-2 w-full rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-violet-500/60"
             />
           </div>
 
@@ -200,7 +200,7 @@ export default function ProfileForm({
                 )
               }
               placeholder="Ex : France / Europe"
-              className="mt-2 w-full rounded-xl border border-white/10 bg-[#070B16] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-violet-500/60"
+              className="mt-2 w-full rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-violet-500/60"
             />
           </div>
 
@@ -219,7 +219,7 @@ export default function ProfileForm({
                   event.target.value
                 )
               }
-              className="mt-2 w-full rounded-xl border border-white/10 bg-[#070B16] px-4 py-3 text-sm text-white outline-none transition focus:border-violet-500/60"
+              className="mt-2 w-full rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-sm text-white outline-none transition focus:border-violet-500/60"
             />
           </div>
 
@@ -246,7 +246,7 @@ export default function ProfileForm({
               maxLength={300}
               rows={5}
               placeholder="Parle un peu de toi, de ton style de jeu..."
-              className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-[#070B16] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-violet-500/60"
+              className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-violet-500/60"
             />
           </div>
 
@@ -289,13 +289,13 @@ export default function ProfileForm({
 
       {/* PREVIEW */}
       <aside className="space-y-5">
-        <div className="rounded-3xl border border-white/10 bg-[#0A0F1D] p-6">
+        <div className="rounded-3xl border border-white/10 bg-[#14101F] p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
             Aperçu
           </p>
 
           <div className="mt-6 text-center">
-            <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border-2 border-violet-400/30 bg-gradient-to-br from-violet-600 to-cyan-500 text-3xl font-bold shadow-[0_0_30px_rgba(124,58,237,0.2)]">
+            <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border-2 border-violet-400/30 bg-gradient-to-br from-violet-600 to-purple-500 text-3xl font-bold shadow-[0_0_30px_rgba(124,58,237,0.2)]">
               {(profile.display_name ||
                 profile.username ||
                 "G")
@@ -306,7 +306,7 @@ export default function ProfileForm({
             <h3 className="mt-5 text-xl font-bold">
               {profile.display_name ||
                 profile.username ||
-                "GameMate"}
+                "Hushback"}
             </h3>
 
             <p className="mt-1 text-sm text-slate-500">
@@ -329,15 +329,15 @@ export default function ProfileForm({
           )}
         </div>
 
-        <div className="rounded-3xl border border-cyan-400/10 bg-cyan-400/[0.03] p-5">
-          <p className="text-sm font-semibold text-cyan-300">
-            Synchronisation GameMate
+        <div className="rounded-3xl border border-purple-400/10 bg-purple-400/[0.03] p-5">
+          <p className="text-sm font-semibold text-purple-300">
+            Synchronisation Hushback
           </p>
 
           <p className="mt-2 text-xs leading-relaxed text-slate-500">
             Les modifications enregistrées ici
             utiliseront le même compte que le futur
-            Companion GameMate.
+            Companion Hushback.
           </p>
         </div>
       </aside>

@@ -23,14 +23,14 @@ export default function OnboardingHeader({
       <div className="flex items-start justify-between gap-6">
         <div className="max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-400">
-            GameMate Onboarding
+            HUSHBACK · Mon profil
           </p>
 
           <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">
             {title}
 
             {highlightedTitle && (
-              <span className="block bg-gradient-to-r from-violet-400 via-fuchsia-400 to-cyan-400 bg-clip-text text-transparent">
+              <span className="block bg-gradient-to-r from-violet-400 via-fuchsia-400 to-purple-400 bg-clip-text text-transparent">
                 {highlightedTitle}
               </span>
             )}
@@ -63,7 +63,7 @@ export default function OnboardingHeader({
 
         <div className="h-1.5 overflow-hidden rounded-full bg-white/5">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-400 transition-all duration-500"
+            className="h-full rounded-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-purple-400 transition-all duration-500"
             style={{ width: `${progress}%` }}
           />
         </div>

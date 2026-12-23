@@ -21,8 +21,8 @@ export function DiscoverScreen({ session, onMessage, onOpenSquads, onOpenSetting
     <View style={styles.switcher}>
       {(["matching", "announcements", "friends"] as const).map((value) => <Pressable key={value}
         onPress={() => setSection(value)} accessibilityRole="tab" accessibilityState={{ selected: section === value }}
-        style={[styles.switchButton, section === value && { backgroundColor: palette.primary }]}>
-        <Text style={styles.switchText}>{value === "matching" ? "Découvrir" : value === "announcements" ? "Annonces" : "Amis"}</Text>
+        style={[styles.switchButton, section === value && { backgroundColor: palette.primary + "31" }]}>
+        <Text style={[styles.switchText, section === value && { color: palette.light }]}>{value === "matching" ? "Découvrir" : value === "announcements" ? "Annonces" : "Amis"}</Text>
       </Pressable>)}
     </View>
     {section === "matching"
@@ -36,7 +36,7 @@ export function DiscoverScreen({ session, onMessage, onOpenSquads, onOpenSetting
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
   switcher: { flexDirection: "row", marginHorizontal: 18, marginTop: 12, padding: 4, borderRadius: 17,
-    borderWidth: 1, borderColor: "rgba(124,92,255,0.24)", backgroundColor: theme.colors.surface, gap: 4 },
+    borderWidth: 1, borderColor: "rgba(177,74,247,0.24)", backgroundColor: theme.colors.surface, gap: 4 },
   switchButton: { flex: 1, minHeight: 42, borderRadius: 13, justifyContent: "center", alignItems: "center" },
   switchText: { color: theme.colors.text, fontSize: 12, fontWeight: "800" },
 });

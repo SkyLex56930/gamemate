@@ -364,7 +364,7 @@ export default function TestSupportPanel({
                       key={message.id}
                       className={message.sender_kind === "user" ? "user" : "staff"}
                     >
-                      <small>{message.sender_kind === "user" ? "Compte test" : "Support GameMate"}</small>
+                      <small>{message.sender_kind === "user" ? "Compte test" : "Support HUSHBACK"}</small>
                       <p>{message.body}</p>
                       <span>{new Date(message.created_at).toLocaleString("fr-FR")}</span>
                     </article>

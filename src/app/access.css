@@ -1,0 +1,68 @@
+.access {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: clamp(1rem, 5vw, 6rem);
+  background:
+    linear-gradient(90deg, #090611 8%, #090611ef 29%, #0906109c 45%, #0805101a 92%),
+    linear-gradient(0deg, #08060f, transparent 30%),
+    url(/hushback/squad.webp) 60% center/cover no-repeat;
+}
+.access-inner {
+  width: min(100%, 78rem);
+  margin: auto;
+}
+.access-card {
+  width: min(100%, 28rem);
+  padding: clamp(1.3rem, 3.35vw, 2.75rem);
+  background: #100c19f7;
+  border-radius: 1.5rem;
+  border: 1px solid #ffffff20;
+  box-shadow: 0 12px 64px #09011766;
+}
+.access-logo {
+  display: block;
+  width: 10rem;
+  aspect-ratio: 3;
+  margin-bottom: 1.7rem;
+  background: url(/hushback/logo.svg) center/contain no-repeat;
+}
+.access-card h1 {
+  font: 400 2.45rem/1.1 var(--hb-display);
+  text-transform: uppercase;
+  transform: skewX(-6deg);
+  letter-spacing: 0.01em;
+}
+.access-card input {
+  background: #08050f;
+  border-color: #fff3;
+  font-size: 1rem;
+}
+.access-card input:focus {
+  border-color: #d67aff;
+  outline: 2px solid #bd57fc42;
+  outline-offset: 1px;
+}
+.access-card button {
+  background: linear-gradient(110deg, #831ff0, #a41ce5);
+}
+.access-card button:hover {
+  filter: brightness(1.13);
+}
+.access-card a {
+  color: #dc95ff;
+}
+.access-card .text-slate-400 {
+  color: #c3bacc;
+}
+@media (max-width: 760px) {
+  .access {
+    background:
+      linear-gradient(0deg, #08060f 42%, #08060f80),
+      url(/hushback/squad-sm.webp) 74% top / auto 60vh no-repeat;
+  }
+  .access-inner {
+    display: grid;
+    place-items: center;
+  }
+}

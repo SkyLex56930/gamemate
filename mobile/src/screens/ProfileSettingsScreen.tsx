@@ -1,3 +1,4 @@
+import { Sections } from "../components/HubControls";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { Session } from "@supabase/supabase-js";
@@ -17,6 +18,7 @@ export function ProfileSettingsScreen({ session, onBack }: { session: Session; o
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollView>(null);
   const { root, keyboardInset, measureKeyboardOverlap } = useAndroidKeyboardOverlap();
+  const [panel,setPanel]=useState(0);
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
@@ -132,7 +134,8 @@ export function ProfileSettingsScreen({ session, onBack }: { session: Session; o
         </View>
       </View>
 
-      <View style={styles.card}>
+      <Sections labels={["Identité","Mes jeux","Préférences"]} index={panel} select={setPanel}/>
+      <View style={[styles.card, panel!==0 && {display:"none"}]}>
         <Text style={styles.label}>Pseudo</Text>
         <TextInput value={username} onChangeText={setUsername} style={styles.input}
           autoCapitalize="none" autoCorrect={false} maxLength={30} />
@@ -177,7 +180,7 @@ export function ProfileSettingsScreen({ session, onBack }: { session: Session; o
           <Text style={styles.buttonText}>{saving ? "Enregistrement…" : "Enregistrer"}</Text>
         </Pressable>
       </View>
-      <View style={styles.card}>
+      <View style={[styles.card,panel!==1 && {display:"none"}]}>
         <Text style={styles.headerTitle}>Mes jeux</Text>
         <Text style={styles.label}>Ajoute tes jeux pour trouver des mates et publier des annonces.</Text>
         {myGames.map((item) => <View key={`${item.game_id}-${item.platform_id}`} style={styles.gameRow}>
@@ -190,7 +193,9 @@ export function ProfileSettingsScreen({ session, onBack }: { session: Session; o
         </Pressable>)}
         {!!notice && <Text style={styles.notice}>{notice}</Text>}
       </View>
-      <MatchPreferencesEditor key={myGames.map((item) => `${item.game_id}:${item.platform_id}`).join("|")} userId={session.user.id} catalog={catalog} onGamesChanged={loadGames} />
+      <View style={panel===2 ? {gap:14} : {display:"none"}}>
+       <MatchPreferencesEditor key={myGames.map((item) => `${item.game_id}:${item.platform_id}`).join("|")} userId={session.user.id} catalog={catalog} onGamesChanged={loadGames} />
+      </View>
     </ScrollView>
     </KeyboardAvoidingView>
   </View>;
