@@ -49,7 +49,7 @@ function Build-WindowsApplication([string]$App,[string]$Version,[string]$Legacy,
         $proc = Start-Process -FilePath $dest -ArgumentList '/S' -PassThru
         if (-not $proc.WaitForExit(120000) -or $proc.ExitCode -ne 0) { throw "Install failed for $App" }
         Confirm-Version $installed $Version
-        if ((Get-FileHash $installed).Hash -ne (Get-FileHash $bin).Hash) { throw 'Installation verification failed' }
+        node ../distribution/check-install.cjs $bin $installed
         $appProcess = Start-Process -FilePath $installed -PassThru
         if ($appProcess.WaitForExit(7000)) { throw "$App exited immediately" }
         Stop-Process -Id $appProcess.Id -ErrorAction SilentlyContinue
