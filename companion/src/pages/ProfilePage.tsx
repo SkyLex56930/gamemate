@@ -1,3 +1,5 @@
+import { GamePicker, StylePicker } from "../components/GamePicker";
+import type { Title, Device, Choice } from "../components/gameCatalog";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
@@ -34,7 +36,7 @@ type UserGame = {
 type GamingDnaTag = { id: string; name: string; category: string };
 type AvailabilityRow = { day_of_week: number; start_time: string; end_time: string; timezone: string };
 type LookingForOption = { id: string; label: string; slug: string };
-type CatalogItem = { id: string; name: string };
+
 
 type Cosmetic = {
   id: string;
@@ -70,6 +72,7 @@ type ObjectiveProgress = {
 };
 
 type Props = {
+  startWithGames:boolean; gamesReady:boolean;
   session: Session | null;
   profile: Profile | null;
   displayName: string;
@@ -83,18 +86,10 @@ type Props = {
 };
 
 type SetupSection = "identity" | "games" | "preferences" | "availability";
-type EditableGame = UserGame & {
-  draftRank: string;
-  draftRole: string;
-  draftMode: string;
-  draftMic: boolean;
-  draftCrossplay: boolean;
-  draftPrimary: boolean;
-};
-
 const days = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
 
 export default function ProfilePage({
+  startWithGames, gamesReady,
   session,
   profile,
   displayName,
@@ -106,8 +101,8 @@ export default function ProfilePage({
   loading,
   onLogin,
 }: Props) {
-  const [tab, setTab] = useState<"profile" | "setup" | "privacy" | "library">("profile");
-  const [setupSection, setSetupSection] = useState<SetupSection>("identity");
+  const [tab, setTab] = useState<"profile" | "setup" | "privacy" | "library">(startWithGames ? "setup" : "profile");
+  const [setupSection, setSetupSection] = useState<SetupSection>(startWithGames ? "games" : "identity");
   const [localProfile, setLocalProfile] = useState<Profile | null>(profile);
   const [cosmetics, setCosmetics] = useState<Cosmetic[]>([]);
   const [ownedIds, setOwnedIds] = useState<Set<string>>(new Set());
@@ -120,9 +115,9 @@ export default function ProfilePage({
   const [error, setError] = useState("");
   const [savingSetup, setSavingSetup] = useState(false);
   const [basicDraft, setBasicDraft] = useState({ username: "", display_name: "", bio: "", region: "", language: "" });
-  const [gameDrafts, setGameDrafts] = useState<EditableGame[]>([]);
-  const [gameCatalog, setGameCatalog] = useState<CatalogItem[]>([]);
-  const [platformCatalog, setPlatformCatalog] = useState<CatalogItem[]>([]);
+  const [gameDrafts, setGameDrafts] = useState<Choice[]>([]);
+  const [gameCatalog, setGameCatalog] = useState<Title[]>([]);
+  const [platformCatalog, setPlatformCatalog] = useState<Device[]>([]);
   const [dnaOptions, setDnaOptions] = useState<GamingDnaTag[]>([]);
   const [lookingOptions, setLookingOptions] = useState<LookingForOption[]>([]);
   const [selectedDnaIds, setSelectedDnaIds] = useState<string[]>([]);
@@ -149,14 +144,9 @@ export default function ProfilePage({
   }, [profile]);
 
   useEffect(() => {
-    setGameDrafts(userGames.map((game) => ({
-      ...game,
-      draftRank: game.rank_text ?? "",
-      draftRole: game.role_text ?? "",
-      draftMode: game.mode_text ?? "",
-      draftMic: game.mic_enabled,
-      draftCrossplay: game.crossplay_enabled,
-      draftPrimary: game.is_primary,
+    setGameDrafts(userGames.map(({game_id,platform_id,is_primary,rank_text,role_text,mode_text,mic_enabled,crossplay_enabled}) => ({
+      game_id:Number(game_id), platform_id:platform_id ? Number(platform_id) : null,
+      is_primary, rank_text,role_text,mode_text,mic_enabled,crossplay_enabled
     })));
   }, [userGames]);
 
@@ -234,13 +224,13 @@ export default function ProfilePage({
       supabase
         .from("gaming_dna_tags")
         .select("id, name:label, category")
-        .order("category", { ascending: true }),
+        .eq("is_active",true).order("sort_order"),
       supabase
         .from("looking_for_options")
         .select("id, label, slug")
-        .order("label", { ascending: true }),
-      supabase.from("games").select("id, name").order("name", { ascending: true }),
-      supabase.from("platforms").select("id, name").order("name", { ascending: true }),
+        .eq("is_active",true).order("sort_order"),
+      supabase.from("hb_game_catalog").select("*").order("sort_order").order("name"),
+      supabase.from("platforms").select("id, name").eq("is_active",true).order("id"),
     ]);
 
     if (profileRes.error) setError(profileRes.error.message);
@@ -260,8 +250,9 @@ export default function ProfilePage({
 
     if (!dnaOptionsRes.error) setDnaOptions((dnaOptionsRes.data ?? []) as GamingDnaTag[]);
     if (!lookingOptionsRes.error) setLookingOptions((lookingOptionsRes.data ?? []) as LookingForOption[]);
-    if (!gamesRes.error) setGameCatalog((gamesRes.data ?? []) as CatalogItem[]);
-    if (!platformsRes.error) setPlatformCatalog((platformsRes.data ?? []) as CatalogItem[]);
+    if (gamesRes.error || platformsRes.error) setError("Impossible de charger le catalogue. Rouvre ton profil.");
+    if (!gamesRes.error) setGameCatalog((gamesRes.data ?? []) as Title[]);
+    if (!platformsRes.error) setPlatformCatalog((platformsRes.data ?? []) as Device[]);
   }
 
   async function uploadProfileImage(kind: "avatar" | "banner", file: File) {
@@ -382,30 +373,17 @@ export default function ProfilePage({
 
   async function saveGames() {
     if (!session?.user?.id) return;
-    if (!gameDrafts.length) {
-      setError("Ajoute au moins un jeu à ton profil.");
-      return;
-    }
+    if (!gamesReady || !gameCatalog.length) return;
     setSavingSetup(true);
     setError("");
     setNotice("");
     try {
-      const normalizedDrafts = gameDrafts.map((game, index) => ({
-        ...game,
-        draftPrimary: gameDrafts.some((item) => item.draftPrimary) ? game.draftPrimary : index === 0,
-      }));
-
-      if (normalizedDrafts.some(game => !game.platform_id)) {
+      if (gameDrafts.some(game => !game.platform_id)) {
         throw new Error("Choisis une plateforme pour chaque jeu.");
       }
       const { error: saveError } = await supabase.rpc("save_my_games_v22", {
-        p_games: normalizedDrafts.map(game => ({
-          game_id: game.game_id, platform_id: game.platform_id,
-          rank_text: game.draftRank.trim() || null,
-          role_text: game.draftRole.trim() || null,
-          mode_text: game.draftMode.trim() || null,
-          mic_enabled: game.draftMic, crossplay_enabled: game.draftCrossplay,
-          is_primary: game.draftPrimary,
+        p_games: gameDrafts.map((game,i) => ({
+          ...game, is_primary:gameDrafts.some(g=>g.is_primary) ? game.is_primary : i===0
         })),
       });
       if (saveError) throw new Error("Vérifie tes jeux et plateformes. Aucune modification enregistrée.");
@@ -420,10 +398,6 @@ export default function ProfilePage({
     if (!session?.user?.id) return;
     if (selectedDnaIds.length > 8) {
       setError("Tu peux sélectionner jusqu'à 8 traits Gaming DNA.");
-      return;
-    }
-    if (!selectedLookingIds.length) {
-      setError("Sélectionne au moins une intention de recherche.");
       return;
     }
     setSavingSetup(true);
@@ -731,6 +705,7 @@ export default function ProfilePage({
           completionTasks={completion.tasks}
           basicDraft={basicDraft}
           onBasicDraftChange={setBasicDraft}
+          gamesReady={gamesReady}
           gameDrafts={gameDrafts}
           onGameDraftsChange={setGameDrafts}
           gameCatalog={gameCatalog}
@@ -882,6 +857,7 @@ function ProfileSetup({
   completionTasks,
   basicDraft,
   onBasicDraftChange,
+  gamesReady,
   gameDrafts,
   onGameDraftsChange,
   gameCatalog,
@@ -905,10 +881,11 @@ function ProfileSetup({
   completionTasks: ProfileCompletionTask[];
   basicDraft: { username: string; display_name: string; bio: string; region: string; language: string };
   onBasicDraftChange: (value: { username: string; display_name: string; bio: string; region: string; language: string }) => void;
-  gameDrafts: EditableGame[];
-  onGameDraftsChange: (value: EditableGame[]) => void;
-  gameCatalog: CatalogItem[];
-  platformCatalog: CatalogItem[];
+  gamesReady: boolean;
+  gameDrafts: Choice[];
+  onGameDraftsChange: (value: Choice[]) => void;
+  gameCatalog: Title[];
+  platformCatalog: Device[];
   dnaOptions: GamingDnaTag[];
   selectedDnaIds: string[];
   onSelectedDnaIdsChange: (value: string[]) => void;
@@ -923,8 +900,6 @@ function ProfileSetup({
   onSavePreferences: () => void;
   onSaveAvailability: () => void;
 }) {
-  const [newGameId, setNewGameId] = useState("");
-  const [newPlatformId, setNewPlatformId] = useState("");
   const groups: Array<{ id: SetupSection; label: string; icon: IconName; subtitle: string }> = [
     { id: "identity", label: "Identité", icon: "user", subtitle: "Pseudo, bio et localisation" },
     { id: "games", label: "Jeux", icon: "gamepad", subtitle: "Rang, rôle et plateforme" },
@@ -934,54 +909,6 @@ function ProfileSetup({
 
   const isGroupDone = (id: SetupSection) =>
     completionTasks.filter((task) => task.section === id).every((task) => task.done);
-
-  function updateGame(index: number, patch: Partial<EditableGame>) {
-    onGameDraftsChange(gameDrafts.map((game, gameIndex) => {
-      if (patch.draftPrimary && gameIndex !== index) return { ...game, draftPrimary: false };
-      return gameIndex === index ? { ...game, ...patch } : game;
-    }));
-  }
-
-  function addGame() {
-    const game = gameCatalog.find((item) => item.id === newGameId);
-    const platform = platformCatalog.find((item) => item.id === newPlatformId);
-    if (!game || !platform) return;
-    if (gameDrafts.some((item) => item.game_id === game.id && item.platform_id === platform.id)) return;
-    onGameDraftsChange([...gameDrafts, {
-      game_id: game.id,
-      platform_id: platform.id,
-      gameName: game.name,
-      platformName: platform.name,
-      is_primary: gameDrafts.length === 0,
-      rank_text: null,
-      role_text: null,
-      mode_text: null,
-      mic_enabled: true,
-      crossplay_enabled: true,
-      draftRank: "",
-      draftRole: "",
-      draftMode: "",
-      draftMic: true,
-      draftCrossplay: true,
-      draftPrimary: gameDrafts.length === 0,
-    }]);
-    setNewGameId("");
-    setNewPlatformId("");
-  }
-
-  function removeGame(index: number) {
-    const next = gameDrafts.filter((_, gameIndex) => gameIndex !== index);
-    if (next.length > 0 && !next.some((game) => game.draftPrimary)) next[0] = { ...next[0], draftPrimary: true };
-    onGameDraftsChange(next);
-  }
-
-  function toggleDna(id: string) {
-    if (selectedDnaIds.includes(id)) {
-      onSelectedDnaIdsChange(selectedDnaIds.filter((value) => value !== id));
-    } else if (selectedDnaIds.length < 8) {
-      onSelectedDnaIdsChange([...selectedDnaIds, id]);
-    }
-  }
 
   function toggleLooking(id: string) {
     onSelectedLookingIdsChange(
@@ -1047,45 +974,22 @@ function ProfileSetup({
 
         {section === "games" && (
           <section className="prc-editor">
-            <EditorHeader step="02" title="Tes jeux et préférences" description="Affinez chaque jeu existant pour que les filtres Rang et Rôle deviennent réellement utiles." />
-            <div className="prc-add-game">
-              <div><span className="prc-eyebrow">AJOUTER UN JEU</span><strong>Nouvelle configuration</strong></div>
-              <select value={newGameId} onChange={(event) => setNewGameId(event.target.value)}>
-                <option value="">Choisir un jeu</option>
-                {gameCatalog.map((game) => <option key={game.id} value={game.id}>{game.name}</option>)}
-              </select>
-              <select value={newPlatformId} onChange={(event) => setNewPlatformId(event.target.value)}>
-                <option value="">Choisir une plateforme</option>
-                {platformCatalog.map((platform) => <option key={platform.id} value={platform.id}>{platform.name}</option>)}
-              </select>
-              <button type="button" disabled={!newGameId || !newPlatformId} onClick={addGame}><Icon name="plus" size={16} /> Ajouter</button>
-            </div>
-            {gameDrafts.length ? <div className="prc-game-edit-list">{gameDrafts.map((game, index) => (
-              <article key={`${game.game_id}-${game.platform_id ?? "none"}`} className={game.draftPrimary ? "primary" : ""}>
-                <header><span>{game.gameName.slice(0,2).toUpperCase()}</span><div><strong>{game.gameName}</strong><small>{game.platformName ?? "Plateforme inconnue"}</small></div>
-                  <div className="prc-game-head-actions"><button type="button" className={game.draftPrimary ? "active" : ""} onClick={() => updateGame(index, { draftPrimary: true })}>{game.draftPrimary ? "★ Jeu principal" : "Définir principal"}</button>
-                    <button type="button" className="remove" onClick={() => removeGame(index)}>Retirer</button></div></header>
-                <div className="prc-form-grid three">
-                  <Field label="Rang"><input value={game.draftRank} onChange={(event) => updateGame(index, { draftRank: event.target.value })} placeholder="Ex. Diamant 2" /></Field>
-                  <Field label="Rôle"><input value={game.draftRole} onChange={(event) => updateGame(index, { draftRole: event.target.value })} placeholder="Ex. Support" /></Field>
-                  <Field label="Mode favori"><input value={game.draftMode} onChange={(event) => updateGame(index, { draftMode: event.target.value })} placeholder="Ex. Classé" /></Field>
-                </div>
-                <div className="prc-inline-toggles">
-                  <MiniToggle label="J'utilise un micro" checked={game.draftMic} onChange={(value) => updateGame(index, { draftMic: value })} />
-                  <MiniToggle label="J'accepte le crossplay" checked={game.draftCrossplay} onChange={(value) => updateGame(index, { draftCrossplay: value })} />
-                </div>
-              </article>
-            ))}</div> : <div className="prc-editor-empty"><span><Icon name="plus" /></span><h3>Aucun jeu configuré</h3><p>Sélectionne un jeu et une plateforme ci-dessus.</p></div>}
-            {gameDrafts.length > 0 && <EditorSave saving={saving} onSave={onSaveGames} />}
+            <EditorHeader step="02" title="Tes jeux" description="Choisis tes jeux et tes plateformes. Tu peux préciser ton rôle, ton niveau et ton mode de jeu à tout moment." />
+            {gamesReady && gameCatalog.length && platformCatalog.length ? <>
+              <fieldset disabled={saving} style={{border:0,minWidth:0,padding:0,margin:0}}>
+                <GamePicker titles={gameCatalog} platforms={platformCatalog} value={gameDrafts} onChange={onGameDraftsChange}/>
+              </fieldset>
+              <EditorSave saving={saving} onSave={onSaveGames} />
+            </> : <p role="status">Catalogue en attente. Si le problème persiste, rouvre ton profil.</p>}
           </section>
         )}
 
         {section === "preferences" && (
           <section className="prc-editor">
-            <EditorHeader step="03" title="Ton style de jeu" description="Décris l'ambiance que tu apprécies. HUSHBACK n'affiche pas un faux score : ces informations servent de vrais signaux." />
-            <div className="prc-choice-head"><div><span className="prc-eyebrow">GAMING DNA</span><h3>Comment tu joues</h3></div><b>{selectedDnaIds.length} / 8</b></div>
-            <div className="prc-chip-grid">{dnaOptions.map((tag) => <button type="button" key={tag.id} className={selectedDnaIds.includes(tag.id) ? "active" : ""} onClick={() => toggleDna(tag.id)}>
-              <span><Icon name={selectedDnaIds.includes(tag.id) ? "check" : "plus"} size={14} /></span><strong>{tag.name}</strong><small>{tag.category}</small></button>)}</div>
+            <EditorHeader step="03" title="Ton style de jeu" description="Choisis jusqu’à huit critères pour aider les autres joueurs à comprendre ce que tu aimes." />
+            <div className="prc-choice-head"><h3>Comment tu joues</h3><b>{selectedDnaIds.length} / 8</b></div>
+            <StylePicker options={dnaOptions.map(t=>({...t,id:Number(t.id)}))} value={selectedDnaIds.map(Number)}
+             onChange={ids=>onSelectedDnaIdsChange(dnaOptions.filter(t=>ids.includes(Number(t.id))).map(t=>t.id))}/>
             <div className="prc-choice-head spaced"><div><span className="prc-eyebrow">INTENTIONS</span><h3>Ce que tu recherches</h3></div><b>{selectedLookingIds.length}</b></div>
             <div className="prc-looking-grid">{lookingOptions.map((option) => <button type="button" key={option.id} className={selectedLookingIds.includes(option.id) ? "active" : ""} onClick={() => toggleLooking(option.id)}>
               <span><Icon name={selectedLookingIds.includes(option.id) ? "check" : "target"} size={14} /></span>{option.label}</button>)}</div>
@@ -1118,10 +1022,6 @@ function EditorHeader({ step, title, description }: { step: string; title: strin
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return <label className="prc-field"><span><strong>{label}</strong>{hint && <small>{hint}</small>}</span>{children}</label>;
-}
-
-function MiniToggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
-  return <button type="button" className={`prc-mini-toggle ${checked ? "active" : ""}`} onClick={() => onChange(!checked)}><span>{label}</span><i><b /></i></button>;
 }
 
 function EditorSave({ saving, onSave }: { saving: boolean; onSave: () => void }) {

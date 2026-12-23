@@ -1,6 +1,6 @@
 [package]
 name = "launcher"
-version = "0.2.2"
+version = "0.2.3"
 description = "HUSHBACK Launcher"
 authors = ["HUSHBACK"]
 edition = "2021"

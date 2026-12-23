@@ -42,6 +42,7 @@ export default function AccountDialog({ initialMode, onClose }: {
         }}>
           <button type="button" className="hb-access-close" disabled={busy} onClick={onClose} aria-label="Fermer"><Icon name="close" size={18} /></button>
           <h2 id="access-title" tabIndex={-1}>{verify ? "Vérifie tes e-mails" : signup ? "Crée ton compte." : "Bon retour."}</h2>
+          {signup && !verify && <p>Après la connexion, tu pourras choisir tes jeux et ton style de jeu.</p>}
           {verify ? <>
             <p>Ouvre le lien de confirmation envoyé à <b>{fields.email}</b>, puis reconnecte-toi ici.</p>
             <p>Regarde aussi dans les courriers indésirables. Si ton compte est déjà actif, connecte-toi directement.</p>

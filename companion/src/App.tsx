@@ -184,6 +184,9 @@ function App() {
   const leaving = useRef(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [loadedGamesFor, setLoadedGamesFor] = useState("");
+  const [startWithGames, setStartWithGames] = useState(false);
+  const [skippedGamesFor, skipGamesFor] = useState("");
   const [userGames, setUserGames] = useState<UserGame[]>([]);
   const [gamingDna, setGamingDna] = useState<GamingDnaTag[]>([]);
   const [availability, setAvailability] = useState<AvailabilityRow[]>([]);
@@ -412,6 +415,8 @@ function App() {
     setPublicProfileUserId(null);
     setModerationState(EMPTY_MODERATION_STATE);
     setProfile(null);
+    setLoadedGamesFor("");
+    setStartWithGames(false);
     setUserGames([]);
     setGamingDna([]);
     setAvailability([]);
@@ -488,7 +493,10 @@ function App() {
     });
 
     mapped.sort((a, b) => a.is_primary !== b.is_primary ? (a.is_primary ? -1 : 1) : a.gameName.localeCompare(b.gameName));
-    if (currentUserId.current === userId) setUserGames(mapped);
+    if (currentUserId.current === userId) {
+      setLoadedGamesFor(userId);
+      setUserGames(prev => JSON.stringify(prev) === JSON.stringify(mapped) ? prev : mapped);
+    }
   }
 
   async function loadGamingDna(userId: string) {
@@ -504,7 +512,7 @@ function App() {
 
     const ids = (relations ?? []).map((row) => row.tag_id);
     if (ids.length === 0) {
-      if (currentUserId.current === userId) setGamingDna([]);
+      if (currentUserId.current === userId) setGamingDna(prev => prev.length ? [] : prev);
       return;
     }
 
@@ -517,7 +525,7 @@ function App() {
       console.error("Erreur gaming_dna_tags :", error);
       return;
     }
-    if (currentUserId.current === userId) setGamingDna(data ?? []);
+    if (currentUserId.current === userId) setGamingDna(prev => JSON.stringify(prev) === JSON.stringify(data ?? []) ? prev : data ?? []);
   }
 
   async function loadAvailability(userId: string) {
@@ -531,7 +539,7 @@ function App() {
       console.error("Erreur availability :", error);
       return;
     }
-    if (currentUserId.current === userId) setAvailability(data ?? []);
+    if (currentUserId.current === userId) setAvailability(prev => JSON.stringify(prev) === JSON.stringify(data ?? []) ? prev : data ?? []);
   }
 
   async function loadLookingFor(userId: string) {
@@ -547,7 +555,7 @@ function App() {
 
     const ids = (relations ?? []).map((row) => row.option_id);
     if (ids.length === 0) {
-      if (currentUserId.current === userId) setLookingFor([]);
+      if (currentUserId.current === userId) setLookingFor(prev => prev.length ? [] : prev);
       return;
     }
 
@@ -560,7 +568,7 @@ function App() {
       console.error("Erreur looking_for_options :", error);
       return;
     }
-    if (currentUserId.current === userId) setLookingFor(data ?? []);
+    if (currentUserId.current === userId) setLookingFor(prev => JSON.stringify(prev) === JSON.stringify(data ?? []) ? prev : data ?? []);
   }
 
   async function handleLogout() {
@@ -818,6 +826,7 @@ function App() {
   function navigateTo(nextSection: Section) {
     if (nextSection !== section) playNavigationSound();
     setPublicProfileUserId(null);
+    setStartWithGames(false);
     setSection(nextSection);
     setNavOpen(false);
   }
@@ -1090,6 +1099,13 @@ function App() {
               />
             ) : (
               <>
+                {section === "home" && session && session.user.id === loadedGamesFor && !userGames.length && skippedGamesFor !== loadedGamesFor && (
+                  <section className="hb-welcome">
+                    <div><strong>À quoi tu joues ?</strong><small>Ajoute tes jeux, ton niveau et tes envies pour trouver des partenaires.</small></div>
+                    <button className="hub-primary" type="button" onClick={()=>{navigateTo("profile");setStartWithGames(true)}}>Choisir mes jeux</button>
+                    <button className="hub-more" type="button" onClick={()=>skipGamesFor(loadedGamesFor)}>Plus tard</button>
+                  </section>
+                )}
                 {section === "home" && (
                   <CleanHome
                     session={session}
@@ -1172,6 +1188,9 @@ function App() {
 
                 {section === "profile" && (
                   <ProfilePage
+                    key={session?.user.id}
+                    gamesReady={session?.user.id===loadedGamesFor}
+                    startWithGames={startWithGames}
                     session={session}
                     profile={profile}
                     displayName={displayName}

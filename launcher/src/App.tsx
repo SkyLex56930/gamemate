@@ -74,7 +74,7 @@ function App() {
           );
         } else {
           setMessage(
-            latest.installed_version ? "Ton Companion est à jour." : "Companion détecté. Version locale inconnue.",
+            latest.installed_version ? "À jour. Retrouve tes jeux dans Mon profil." : "Companion détecté. Version locale inconnue.",
           );
         }
       } catch (updateError) {
