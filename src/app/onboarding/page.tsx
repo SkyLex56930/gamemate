@@ -24,7 +24,7 @@ export default async function OnboardingPage() {
     .single();
 
   if (profile?.is_onboarding_complete) {
-    redirect("/dashboard");
+    redirect("/");
   }
 
   if ((profile?.onboarding_step ?? 1) >= 2) {

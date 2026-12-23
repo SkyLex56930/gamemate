@@ -139,8 +139,7 @@ export default function SummaryForm({
       return;
     }
 
-    router.replace("/dashboard");
-    router.refresh();
+    window.location.replace("/");
   }
 
   return (

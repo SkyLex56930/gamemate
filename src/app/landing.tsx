@@ -1,5 +1,6 @@
 "use client";
 
+import { useMember } from "./member/menu";
 import { useState, useEffect, useRef } from "react";
 import { windowsUrl, androidUrl, fileUrl, type PublicStats } from "./downloads";
 
@@ -456,6 +457,7 @@ export default function Landing({
   const [stats, setStats] = useState<PublicStats | null>(release ?? null);
   const [active, setActive] = useState("home");
   const menuButton = useRef<HTMLButtonElement>(null);
+  const member = useMember(language, () => setOpen(false), !!accountOrigin);
   const t = copy[language];
   const links = [
     ["home", t.home],
@@ -593,7 +595,7 @@ export default function Landing({
               <Icon name="globe" />
               {language.toUpperCase()}
             </button>
-            {accountLinks}
+            {member.header ?? accountLinks}
             <button
               className="hb-burger"
               aria-controls="hb-small"
@@ -608,19 +610,20 @@ export default function Landing({
         </div>
         <nav className="hb-mobile" id="hb-small" hidden={!open} aria-label={t.navigation}>
           {nav}
-          {accountLinks}
+          {member.mobile ?? accountLinks}
         </nav>
       </header>
+      {member.modal}
       <main onClick={() => setOpen(false)}>
         <section id="product" className="hb-hero">
-          <picture aria-hidden="true">
+          <picture>
             <source media="(max-width: 700px)" srcSet="/hushback/squad-sm.webp" />
             <img alt="" fetchPriority="high" src="/hushback/squad.webp" width="1837" height="856" />
           </picture>
           <div className="hb-wrap hb-copy">
             <p className="hb-label">
               <Icon name="wave" />
-              {language === "fr" ? "Matchmaking & chat vocal" : "Matchmaking & voice chat"}
+              {member.greeting ?? (language === "fr" ? "Matchmaking & chat vocal" : "Matchmaking & voice chat")}
             </p>
             <h1>
               <span>{t.before}</span>{" "}
@@ -635,7 +638,7 @@ export default function Landing({
               </em>
             </h1>
             <p className="hb-intro">{t.intro}</p>
-            <Downloads t={t} stats={stats} />
+            {member.controls ?? <Downloads t={t} stats={stats} />}
             <div className="hb-note">
               <span>{t.free}</span>
               <i />
@@ -721,8 +724,11 @@ export default function Landing({
         <div className="hb-wrap">
           {brand}
           <span>© {new Date().getFullYear()} Hushback</span>
-          <a href={accountOrigin + "/login"}>{t.login}</a>
-          <a href={accountOrigin + "/signup"}>{t.join}</a>
+          <noscript><a href={accountOrigin + "/login"}>{t.login}</a> · <a href={accountOrigin + "/signup"}>{t.join}</a></noscript>
+          {member.footer ?? <>
+            <a href={accountOrigin + "/login"}>{t.login}</a>
+            <a href={accountOrigin + "/signup"}>{t.join}</a>
+          </>}
           <a href="#home">{t.more}</a>
         </div>
       </footer>

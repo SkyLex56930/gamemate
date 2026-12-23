@@ -20,10 +20,11 @@ export default function SignupPage() {
     setMessage("");
 
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
+          emailRedirectTo: window.location.origin + "/",
           data: {
             username,
             display_name: username,
@@ -33,6 +34,9 @@ export default function SignupPage() {
 
       if (error) {
         setMessage(`Erreur : ${error.message}`);
+      } else if (data.session) {
+        window.location.replace("/");
+        return;
       } else {
         setMessage("Compte créé ! Vérifie maintenant ton adresse email pour activer ton compte.");
       }
