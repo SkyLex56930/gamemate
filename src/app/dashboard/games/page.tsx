@@ -26,42 +26,39 @@ export default async function GamesSettingsPage() {
     redirect("/onboarding");
   }
 
-  const { data: games } = await supabase
-    .from("games")
-    .select("id, name, slug")
-    .eq("is_active", true)
-    .order("name");
-
-  const { data: platforms } = await supabase
-    .from("platforms")
-    .select("id, name, slug")
-    .eq("is_active", true)
-    .order("name");
-
-  const { data: userGames } = await supabase
-    .from("user_games")
-    .select(`
-      id,
-      game_id,
-      platform_id,
-      is_primary,
-      rank_text,
-      role_text,
-      mode_text,
-      crossplay_enabled,
-      mic_enabled
-    `)
-    .eq("user_id", user.id);
-
+  const [games, platforms, library] = await Promise.all([
+    supabase
+      .from("hb_game_catalog")
+      .select("*")
+      .order("sort_order")
+      .order("name"),
+    supabase
+      .from("platforms")
+      .select("id,name")
+      .eq("is_active", true)
+      .order("id"),
+    supabase
+      .from("user_games")
+      .select(
+        "game_id,platform_id,rank_text,role_text,mode_text,mic_enabled,crossplay_enabled,is_primary",
+      )
+      .eq("user_id", user.id)
+      .order("id"),
+  ]);
+  if (games.error || platforms.error || library.error)
+    return (
+      <main className="p-8 text-white">
+        Impossible de charger tes jeux. Recharge cette page pour réessayer.
+      </main>
+    );
   return (
     <main className="min-h-screen bg-[#08060F] text-white">
       <div className="mx-auto max-w-6xl px-5 py-8 md:px-8 md:py-12">
-
         <Link
           href="/dashboard"
           className="inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
         >
-          ← Retour au dashboard
+          ← Retour à mon espace
         </Link>
 
         <div className="mt-8">
@@ -74,16 +71,17 @@ export default async function GamesSettingsPage() {
           </h1>
 
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-400">
-            Modifie les jeux auxquels tu joues, tes plateformes,
-            ton rang, ton rôle et tes préférences de jeu.
+            Modifie les jeux auxquels tu joues, tes plateformes, ton rang, ton
+            rôle et tes préférences de jeu.
           </p>
         </div>
 
         <div className="mt-8">
           <GamesSettingsForm
-            games={games ?? []}
-            platforms={platforms ?? []}
-            initialSelections={userGames ?? []}
+            games={games.data}
+            platforms={platforms.data}
+            initialSelections={library.data}
+            userId={user.id}
           />
         </div>
       </div>

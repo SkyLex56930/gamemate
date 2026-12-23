@@ -16,7 +16,7 @@ import { useAccentPalette, useMobilePreferences } from "../lib/mobilePreferences
 
 type Props = {
   session: Session;
-  onNavigate: (tab: "Messages" | "Reseau" | "Squads" | "Profil" | "Boutique") => void;
+  onNavigate: (tab: "Messages" | "Reseau" | "Squads" | "Profil" | "Boutique" | "Jeux") => void;
   onOpenConversation: (item: ConversationItem) => void;
   onUnreadChange: (count: number) => void;
   onPlanning: () => void;
@@ -159,7 +159,10 @@ export function HomeScreen({ session, onNavigate, onOpenConversation, onUnreadCh
               <Text style={styles.gameText} numberOfLines={1}>{game}</Text>
             </View>)}
             {summary.gameCount > 3 && <Text style={styles.moreGames}>+{summary.gameCount - 3}</Text>}
-          </View> : <Text style={styles.emptyGames}>Ajoute tes jeux dans ton profil pour trouver des mates.</Text>}
+          </View> : <Pressable accessibilityRole="button" onPress={()=>onNavigate("Jeux")} style={{paddingVertical:12}}>
+            <Text style={{color:palette.light,fontWeight:"800"}}>＋ Choisir mes jeux</Text>
+            <Text style={styles.emptyGames}>Ajoute tes plateformes et ton style de jeu quand tu veux.</Text>
+          </Pressable>}
 
           {summary.completion !== null && <View style={styles.completion}>
             <View style={styles.completionLine}>

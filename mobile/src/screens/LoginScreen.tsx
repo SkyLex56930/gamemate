@@ -102,7 +102,7 @@ export function LoginScreen() {
             </> : <>
               {!compact && <>
                 <Text style={styles.title} accessibilityRole="header">{signup ? "Crée ton " : "Bon "}<Text style={styles.accent}>{signup ? "compte." : "retour."}</Text></Text>
-                <Text style={styles.info}>{signup ? "Un seul compte pour le site, le PC et le mobile." : "Retrouve tes mates, tes messages et ta squad."}</Text>
+                <Text style={styles.info}>{signup ? "Après la connexion, choisis tes jeux et ton style de jeu, ou complète ton profil plus tard." : "Retrouve tes mates, tes messages et ta squad."}</Text>
               </>}
               <View style={[styles.tabs, compact && { marginTop: 0 }]} accessibilityRole="tablist">
                 {(["login", "signup"] as const).map(item =>

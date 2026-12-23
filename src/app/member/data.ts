@@ -43,16 +43,7 @@ export type Identity = {
   version: string | null;
 };
 export type Account = { id: string; email: string; profile: Identity | null };
-export type Game = {
-  game_id: number;
-  platform_id: number;
-  rank_text: string | null;
-  role_text: string | null;
-  mode_text: string | null;
-  mic_enabled: boolean;
-  crossplay_enabled: boolean;
-  is_primary: boolean;
-};
+export type Game = import("./gameCatalog").Choice;
 export type Slot = {
   id?: number;
   day_of_week: number;
@@ -62,9 +53,9 @@ export type Slot = {
 };
 type Entry = { id: number; name: string; is_active: boolean };
 export type Catalog = {
-  titles: Entry[];
+  titles: import("./gameCatalog").Title[];
   platforms: Entry[];
-  styles: Entry[];
+  styles: (Entry & { category: string })[];
   goals: Entry[];
 };
 export type Preferences = {
@@ -209,11 +200,15 @@ export async function savePrivacy(id: string, before: Privacy, next: Privacy) {
 export async function catalog(): Promise<Catalog> {
   const db = createClient();
   const [titles, platforms, styles, goals] = await Promise.all([
-    db.from("games").select("id,name,is_active").order("name"),
-    db.from("platforms").select("id,name,is_active").order("name"),
+    db.from("hb_game_catalog").select("*").order("sort_order").order("name"),
+    db
+      .from("platforms")
+      .select("id,name,is_active")
+      .eq("is_active", true)
+      .order("id"),
     db
       .from("gaming_dna_tags")
-      .select("id,name:label,is_active")
+      .select("id,name:label,is_active,category")
       .order("sort_order"),
     db
       .from("looking_for_options")
@@ -272,8 +267,8 @@ export async function saveGroup(
   if (!same((await preferences(id))[key], before[key]))
     throw new Problem(conflict);
   if (key === "games") {
-    if (!next.games.length)
-      throw new Problem("Garde au moins un jeu dans ton profil.");
+    if (next.games.some((g) => !g.platform_id))
+      throw new Problem("Choisis une plateforme pour chaque jeu.");
     if (
       new Set(next.games.map((g) => g.game_id + "/" + g.platform_id)).size !==
       next.games.length
@@ -335,7 +330,8 @@ export async function saveGroup(
     const col = key === "style" ? "tag_id" : "option_id";
     const added = next[key].filter((x) => !before[key].includes(x));
     const removed = before[key].filter((x) => !next[key].includes(x));
-    if (!next[key].length) throw new Problem("Garde au moins un choix.");
+    if (key === "style" && next.style.length > 8)
+      throw new Problem("Choisis jusqu’à huit critères.");
     if (added.length)
       take(
         await db

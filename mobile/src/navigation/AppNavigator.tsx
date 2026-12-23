@@ -36,7 +36,7 @@ export type MessagesStackParamList = {
 
 export type ProfileStackParamList = {
   ApercuProfil: undefined;
-  Parametres: undefined;
+  Parametres: {games?: boolean} | undefined;
   ParametresApplication: undefined;
   Boutique: undefined;
 };
@@ -72,7 +72,7 @@ function MessagesStackView({ session, onUnreadChange, onMessage }: {
 function HomeStackView({ session, onPlanning, onNavigate, onOpenConversation, onUnreadChange }: {
   session: Session;
   onPlanning: () => void;
-  onNavigate: (tab: "Messages" | "Reseau" | "Squads" | "Profil" | "Boutique") => void;
+  onNavigate: (tab: "Messages" | "Reseau" | "Squads" | "Profil" | "Boutique" | "Jeux") => void;
   onOpenConversation: (item: ConversationItem) => void;
   onUnreadChange: (count: number) => void;
 }) {
@@ -99,7 +99,7 @@ function ProfileStackView({ session, pushStatus, retryPush }: {
         onShop={() => navigation.navigate("Boutique")} />}
     </ProfileStack.Screen>
     <ProfileStack.Screen name="Parametres">
-      {({ navigation }) => <ProfileSettingsScreen session={session} onBack={() => navigation.goBack()} />}
+      {({ navigation,route }) => <ProfileSettingsScreen session={session} startGames={route.params?.games} onBack={() => navigation.goBack()} />}
     </ProfileStack.Screen>
     <ProfileStack.Screen name="ParametresApplication">
       {({ navigation }) => <AppSettingsScreen onBack={() => navigation.goBack()}
@@ -187,8 +187,9 @@ export function AppNavigator({ session }: { session: Session }) {
     });
   }
 
-  function goToTab(tab: "Messages" | "Reseau" | "Squads" | "Profil" | "Boutique") {
-    if (tab === "Messages") navigation.navigate("Messages", { screen: "Conversations" });
+  function goToTab(tab: "Messages" | "Reseau" | "Squads" | "Profil" | "Boutique" | "Jeux") {
+    if (tab === "Jeux") navigation.navigate("Profil",{screen:"Parametres",params:{games:true},initial:false});
+    else if (tab === "Messages") navigation.navigate("Messages", { screen: "Conversations" });
     else if (tab === "Reseau") navigation.navigate("Reseau");
     else if (tab === "Squads") navigation.navigate("Squads", undefined);
     else navigation.navigate("Profil", { screen: tab === "Boutique" ? "Boutique" : "ApercuProfil" });

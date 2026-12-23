@@ -20,6 +20,7 @@ type Props = {
 const categoryLabels: Record<string, string> = {
   vibe: "Ambiance",
   style: "Style de jeu",
+  activity: "Activités",
   communication: "Communication",
   availability: "Habitudes",
 };

@@ -23,6 +23,7 @@ import { Security, titles } from "./security";
 import { Gaming } from "./gaming";
 
 type Props = {
+  onGames: (count: number) => void;
   account: Account;
   start: Tab;
   onProfile: (p: Identity) => void;
@@ -45,6 +46,7 @@ export default function Drawer({
   account,
   start,
   onProfile,
+  onGames,
   onLogout,
   logoutError,
   close,
@@ -212,6 +214,7 @@ export default function Drawer({
         setPrivacy({ base: x, value: x });
       } else if (page === "gaming" && prefs) {
         const x = await saveGroup(id, prefs.base, prefs.value, group);
+        onGames(x.games.length);
         setPrefs({ base: x, value: x });
       } else return "";
       return "Modifications enregistrées.";

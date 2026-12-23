@@ -20,6 +20,7 @@ export function useMember(
     external ? null : undefined,
   );
   const [start, setStart] = useState<Tab | null>(null);
+  const [needsGames, setNeedsGames] = useState(false);
   const [quick, setQuick] = useState(false);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -39,6 +40,7 @@ export function useMember(
       window.clearTimeout(timer);
       if (active !== id || !id) {
         active = id;
+        setNeedsGames(false);
         setStart(null);
         setQuick(false);
         setAccount(id ? undefined : null);
@@ -53,6 +55,17 @@ export function useMember(
           const profile = await readProfile(id).catch(() => null);
           if (!alive || version !== generation) return;
           setAccount({ id, email: data.user.email ?? "", profile });
+          if (profile?.complete) {
+            void db
+              .from("user_games")
+              .select("game_id")
+              .eq("user_id", id)
+              .limit(1)
+              .then((result) => {
+                if (alive && version === generation && !result.error)
+                  setNeedsGames(result.data?.length === 0);
+              });
+          }
         } catch {
           if (alive && version === generation) {
             setStart(null);
@@ -228,6 +241,11 @@ export function useMember(
             <I n="profile" />
             {finishLabel}
           </a>
+        ) : needsGames ? (
+          <button className="hb-action" onClick={() => open("gaming")}>
+            <I n="gaming" />
+            {fr ? "Choisir mes jeux" : "Choose my games"}
+          </button>
         ) : (
           <button className="hb-action" onClick={() => open("profile")}>
             <I n="profile" />
@@ -268,6 +286,7 @@ export function useMember(
           account={account}
           start={start}
           onProfile={change}
+          onGames={(count) => setNeedsGames(!count)}
           onLogout={leave}
           logoutError={error}
           close={(menu) => {

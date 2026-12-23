@@ -29,22 +29,37 @@ export default async function GamesOnboardingPage() {
     redirect("/onboarding");
   }
 
-  const { data: games } = await supabase
-    .from("games")
-    .select("id, name, slug")
-    .eq("is_active", true)
-    .order("name");
-
-  const { data: platforms } = await supabase
-    .from("platforms")
-    .select("id, name, slug")
-    .eq("is_active", true)
-    .order("name");
-
+  const [games, platforms, library] = await Promise.all([
+    supabase
+      .from("hb_game_catalog")
+      .select("*")
+      .order("sort_order")
+      .order("name"),
+    supabase
+      .from("platforms")
+      .select("id,name")
+      .eq("is_active", true)
+      .order("id"),
+    supabase
+      .from("user_games")
+      .select(
+        "game_id,platform_id,rank_text,role_text,mode_text,mic_enabled,crossplay_enabled,is_primary",
+      )
+      .eq("user_id", user.id)
+      .order("id"),
+  ]);
+  if (games.error || platforms.error || library.error)
+    return (
+      <main className="p-8 text-white">
+        Impossible de charger tes jeux. Recharge cette page pour réessayer.
+      </main>
+    );
   return (
     <GamesForm
-      games={games ?? []}
-      platforms={platforms ?? []}
+      initialSelections={library.data}
+      userId={user.id}
+      games={games.data}
+      platforms={platforms.data}
     />
   );
 }

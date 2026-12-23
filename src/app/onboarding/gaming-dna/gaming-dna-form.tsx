@@ -118,6 +118,7 @@ export default function GamingDnaForm({
   }
 
   const categories = [
+    {key:"activity",title:"Activités",description:"Ce que tu aimes faire en jeu."},
     {
       key: "vibe",
       title: "Ambiance",

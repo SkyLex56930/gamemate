@@ -1,0 +1,220 @@
+.hb-pick {
+  color: #f5f2ff;
+  font-size: 14px;
+  line-height: 1.45;
+  container-type: inline-size;
+}
+.hb-pick,
+.hb-pick :is(.hp-browser, .hp-item, .hp-details, .hp-current, .hp-field) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.hb-pick * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.hb-pick :is(.hb-pick-head, .hp-summary) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hb-pick .hp-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hb-pick .hp-field {
+  gap: 7px;
+}
+.hb-pick :is(.hp-columns, .hp-grid) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.hb-pick :is(button, input, select) {
+  border: 1px solid #ffffff24;
+  background: #191724;
+  color: #e8e4f5;
+  min-height: 38px;
+  border-radius: 11px;
+  padding: 8px 11px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  transition:
+    background 0.16s,
+    border-color 0.16s;
+}
+.hb-pick button {
+  width: auto;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: none;
+}
+.hb-pick button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.hb-pick button:not(:disabled):hover {
+  background: #282239;
+  border-color: #9673ed;
+}
+.hb-pick :is(button, select, input):focus-visible {
+  outline: 2px solid #57ece2;
+  outline-offset: 2px;
+}
+.hb-pick button[aria-pressed="true"],
+.hb-pick .hp-accent {
+  color: #f6eeff;
+  background: #39265a;
+  border-color: #9366df;
+}
+.hb-pick button.hp-remove {
+  color: #ffacbd;
+  background: transparent;
+}
+.hb-pick .hp-tags button {
+  font-size: 12px;
+  min-height: 34px;
+  padding: 6px 11px;
+  border-radius: 20px;
+}
+.hb-pick :is(small, .hp-browser > span) {
+  display: block;
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 500;
+  letter-spacing: normal;
+  color: #b8b2cd;
+}
+.hb-pick label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  color: #ddd5f3;
+  font-weight: 600;
+}
+.hb-pick :is(input, select) {
+  width: 100%;
+  height: 43px;
+  background: #100e19;
+  color-scheme: dark;
+}
+.hb-pick input[type="search"] {
+  font-size: 15px;
+  background: linear-gradient(110deg, #201735, #14121e);
+  border-color: #69508d;
+}
+.hb-pick .hp-grid button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 9px;
+  padding: 10px;
+  min-height: 68px;
+  background: linear-gradient(115deg, #231f33, #181620);
+}
+.hb-pick .hp-grid b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 35px;
+  height: 38px;
+  border-radius: 10px;
+  letter-spacing: -0.4px;
+  color: #e3c9ff;
+  background: linear-gradient(130deg, #6e3cb4, #302248);
+}
+.hb-pick b[data-tint="1"] {
+  background: linear-gradient(130deg, #225577, #18313e);
+  color: #89efff;
+}
+.hb-pick b[data-tint="2"] {
+  background: linear-gradient(130deg, #904165, #412838);
+  color: #ffd0eb;
+}
+.hb-pick b[data-tint="3"] {
+  background: linear-gradient(130deg, #38549e, #202752);
+  color: #c6dbff;
+}
+.hb-pick .hp-item,
+.hb-pick .hp-current {
+  background: #13111ee8;
+  border: 1px solid #ffffff21;
+  border-radius: 15px;
+  gap: 0;
+}
+.hb-pick .hp-current {
+  padding: 14px;
+  gap: 10px;
+}
+.hb-pick .hp-summary {
+  padding: 14px;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  flex-wrap: nowrap;
+  font-size: 15px;
+  width: 100%;
+}
+.hb-pick .hp-summary[aria-expanded="true"] {
+  background: linear-gradient(100deg, #33214e, #1b192a);
+  border-radius: 14px 14px 0 0;
+}
+.hb-pick em {
+  font-size: 11px;
+  font-style: normal;
+  color: #6ce7da;
+  margin-right: 5px;
+}
+.hb-pick .hp-details {
+  padding: 14px;
+  gap: 15px;
+}
+@container (min-width:570px) {
+  .hb-pick .hp-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width:335px) {
+  .hb-pick :is(.hp-grid, .hp-columns) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hb-pick .hp-grid button {
+    min-height: 52px;
+    padding: 6px 10px;
+  }
+}
+@media (max-width: 600px) {
+  .hb-pick :is(input, select) {
+    font-size: 16px;
+  }
+  .hb-pick .hp-tags button {
+    min-height: 40px;
+  }
+}
+.hb-welcome {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 18px;
+  margin: 12px 0;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #241a43, #18142a);
+  border: 1px solid #8562bf66;
+}
+.hb-welcome div {
+  flex: 1 1 240px;
+}
+.hb-welcome small {
+  display: block;
+  color: #c7c0db;
+  margin-top: 3px;
+}

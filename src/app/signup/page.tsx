@@ -56,7 +56,7 @@ export default function SignupPage() {
             <Link className="access-logo" href="/" aria-label="Hushback · Accueil" />
             <h1>Créer ton compte</h1>
 
-            <p className="mt-2 text-slate-400">Crée ton profil et trouve ta squad.</p>
+            <p className="mt-2 text-slate-400">Après la connexion, choisis tes jeux, tes plateformes et ton style de jeu. Tu peux aussi le faire plus tard.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
