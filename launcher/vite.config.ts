@@ -7,6 +7,8 @@ const host = process.env.TAURI_DEV_HOST;
 // https://vite.dev/config/
 export default defineConfig(() => ({
   plugins: [react()],
+  // This client uses plain CSS. Ignore the Next.js PostCSS plugins in the repository root.
+  css: { postcss: { plugins: [] } },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
