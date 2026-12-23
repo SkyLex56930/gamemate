@@ -1,0 +1,538 @@
+.hb-shop {
+  color: #f9f8ff;
+  width: min(calc(100% - 58px), 1120px);
+  margin: 0 auto 60px;
+  font:
+    600 16px/1.5 Manrope,
+    sans-serif;
+  --line: #ffffff1a;
+  --sub: #c0bbcf;
+  --art: url(/collections/scenes.webp);
+  --rings: url(/collections/frames.webp);
+}
+body:has(.hb-shop) {
+  background:
+    radial-gradient(ellipse at 42% 0, #211331, transparent 58%), #0a0a11;
+}
+.hb-shop
+  :is(
+    header,
+    .hb-about,
+    .hb-buy,
+    .hb-box,
+    footer,
+    .hb-text,
+    .hb-split,
+    .hb-split > div,
+    button.cta
+  ) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hb-shop header {
+  height: 86px;
+}
+.hb-brand {
+  width: 158px;
+  aspect-ratio: 3;
+  background: url(/hushback/logo.svg) center/contain no-repeat;
+}
+.hb-shop header div {
+  font-weight: 750;
+  color: #cfc5e1;
+  font-size: 0.86rem;
+}
+.hb-shop header i {
+  display: inline-block;
+  border-radius: 12px;
+  background: #95e6ce;
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 0 12px #80f3dd66;
+  margin-right: 8px;
+}
+.hb-stage,
+.hb-offer,
+.hb-shop dialog {
+  overflow: hidden;
+  position: relative;
+  border-radius: 20px;
+  background: linear-gradient(115deg, #1d172b, #13121c 68%);
+  border: 1px solid var(--line);
+}
+.hb-panorama,
+.hb-mini {
+  position: relative;
+  display: block;
+  isolation: isolate;
+  overflow: hidden;
+  --size: 100%;
+  --focus: 50%;
+}
+.hb-panorama {
+  aspect-ratio: 4.3;
+}
+.hb-mini {
+  aspect-ratio: 2.55;
+  --size: 154%;
+  --focus: 62%;
+}
+.tone1 {
+  --x: 0%;
+  --y: 0%;
+  --pos: 0%;
+  --tone: #ffa265;
+}
+.tone2 {
+  --x: 100%;
+  --y: 0%;
+  --pos: 33.3333%;
+  --tone: #66cfff;
+}
+.tone3 {
+  --x: 0%;
+  --y: 100%;
+  --pos: 66.6667%;
+  --tone: #60f4cc;
+}
+.tone4 {
+  --x: 100%;
+  --y: 100%;
+  --pos: 100%;
+  --tone: #ca91ff;
+}
+.hb-panorama:before,
+.hb-mini:before {
+  content: "";
+  position: absolute;
+  inset: -1.3% 0;
+  z-index: -1;
+  background: var(--art) var(--focus) var(--pos) / var(--size) 400% no-repeat;
+}
+.hb-panorama.tone0:before {
+  background: radial-gradient(at 75% 100%, #7449bb88, transparent 75%), #211632;
+}
+.hb-jewel {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  width: 39%;
+  margin-left: 3%;
+}
+.hb-trim,
+.hb-portrait,
+.hb-energy {
+  position: absolute;
+  display: block;
+  inset: 0;
+}
+.hb-portrait {
+  inset: 19%;
+  border-radius: 100%;
+  background: #160e28 url(/hushback/ghost.svg) center/80% no-repeat;
+  box-shadow: 0 0 0 3px #20152a;
+}
+.hb-trim {
+  background: var(--rings) var(--x) var(--y) / 200% 200% no-repeat;
+  mask-image: linear-gradient(transparent, #000 5.6%);
+}
+.hb-energy {
+  pointer-events: none;
+  overflow: hidden;
+  mix-blend-mode: screen;
+}
+.hb-panorama .hb-energy {
+  left: var(--focus);
+  transform: translateX(calc(-1 * var(--focus)));
+  width: var(--size);
+  inset-block: -1.3%;
+}
+.hb-energy video {
+  position: absolute;
+  max-width: none;
+  top: 0;
+  width: 130.782%;
+  height: 121.02%;
+  left: 0;
+  object-fit: fill;
+}
+.hb-energy video.frame {
+  width: 436.17%;
+  height: 101.07%;
+  left: -335.638%;
+}
+.hb-about {
+  min-height: 110px;
+  padding: 15px 32px 16px 249px;
+  position: relative;
+}
+.hb-about .hb-jewel {
+  position: absolute;
+  width: 217px;
+  bottom: 2px;
+  left: 15px;
+  margin: 0;
+}
+.hb-shop h2 {
+  font-weight: 800;
+  font-size: 1.75rem;
+  line-height: 1.18;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.hb-shop p,
+.hb-note,
+.hb-count {
+  font-size: 0.875rem;
+  color: var(--sub);
+  margin: 5px 0 0;
+}
+.hb-shop button {
+  font-weight: 800;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease;
+}
+.hb-shop button:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+.hb-toggle {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  border: 1px solid #ffffff36;
+  background: #0d0a15ca;
+  backdrop-filter: blur(10px);
+  font-size: 0.82rem;
+  padding: 9px 16px;
+  border-radius: 11px;
+}
+.hb-split {
+  margin: 26px 0 16px;
+}
+.hb-shop h1,
+.hb-shop strong {
+  font:
+    400 2rem/1.15 Anton,
+    sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.hb-split > div {
+  background: #12111b;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  gap: 3px !important;
+}
+.hb-split button {
+  color: #c3b9d1;
+  font-size: 0.88rem;
+  padding: 8px 18px;
+  border-radius: 10px;
+}
+.hb-split button[aria-pressed="true"] {
+  background: #3a2659;
+  color: white;
+}
+.hb-shelves {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+.hb-offer {
+  text-align: left;
+  border-radius: 16px;
+  background: #17151f;
+}
+.hb-offer[aria-pressed="true"],
+.hb-offer:hover {
+  border-color: var(--tone);
+  box-shadow:
+    0 0 0 1px var(--tone),
+    0 0 24px color-mix(in srgb, var(--tone) 12%, transparent);
+}
+.hb-mini b {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  border-radius: 50%;
+  background: var(--tone);
+  color: #110f18;
+  width: 25px;
+  height: 25px;
+}
+.hb-shop svg {
+  width: 18px;
+  height: 18px;
+}
+.hb-text {
+  padding: 14px 14px 0;
+}
+.hb-text strong {
+  font-size: 1.43rem;
+}
+.hb-text b {
+  font-size: 0.95rem;
+  white-space: nowrap;
+  letter-spacing: -0.03em;
+}
+.hb-note {
+  font-size: 0.8rem;
+  margin: 5px 14px 15px;
+  display: block;
+  font-weight: 600;
+}
+.hb-buy,
+.hb-box {
+  border: 1px solid #a173e857;
+  background: linear-gradient(110deg, #261939, #161421);
+  margin: 20px 0 8px;
+  padding: 19px 22px;
+  border-radius: 16px;
+}
+.hb-shop h3 {
+  font-size: 1.09rem;
+  font-weight: 800;
+}
+.hb-shop .cta {
+  font-size: 0.92rem;
+  justify-content: center !important;
+  white-space: nowrap;
+  padding: 13px 20px;
+  border: 1px solid #dfb4ff44;
+  border-radius: 12px;
+  background: linear-gradient(114deg, #9744e3, #6940e5);
+}
+.hb-shop .cta:enabled:hover {
+  background: #9145ee;
+}
+.hb-shop footer {
+  font-size: 0.84rem;
+  color: var(--sub);
+  flex-wrap: wrap;
+}
+.hb-shop footer span {
+  margin-left: auto;
+}
+.hb-shop footer button,
+.hb-box button {
+  color: #d8b8ff;
+  min-height: 40px;
+  font-size: 0.87rem;
+}
+.hb-box button + button {
+  margin-left: 12px;
+}
+.hb-alert {
+  font-size: 0.89rem;
+  color: #f0d7ff;
+  margin: 8px 0;
+}
+.hb-shop dialog {
+  padding: 0;
+  width: min(456px, 93%);
+  margin: auto;
+  color: white;
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+.hb-shop dialog::backdrop {
+  background: #080511cd;
+  backdrop-filter: blur(9px);
+}
+.hb-shop dialog .close {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  right: 12px;
+  background: #141121dd;
+  padding: 10px;
+  border-radius: 50%;
+}
+.hb-shop article {
+  padding: 24px;
+}
+.hb-shop article h2 {
+  margin-bottom: 13px;
+}
+.hb-shop article small {
+  color: #cba8ff;
+  letter-spacing: 0.12em;
+  font-size: 0.765rem;
+}
+.hb-shop article ul {
+  margin: 14px 0 16px;
+  color: #cbffea;
+  font-size: 0.9rem;
+}
+.hb-shop article li:before {
+  content: "✓";
+  margin-right: 8px;
+}
+.hb-shop article h3 {
+  margin-top: 13px;
+}
+.hb-shop dialog .cta {
+  margin-top: 18px;
+  width: 100%;
+}
+@media (max-width: 1020px) {
+  .hb-shop .hb-text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .hb-about {
+    padding-left: 200px;
+    min-height: 96px;
+  }
+  .hb-about .hb-jewel {
+    width: 176px;
+  }
+}
+@media (max-width: 780px) {
+  .hb-shelves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .hb-shop {
+    width: calc(100% - 30px);
+  }
+  .hb-shop header {
+    height: 68px;
+  }
+  .hb-shop header div {
+    font-size: 0.78rem;
+  }
+  .hb-brand {
+    width: 123px;
+  }
+  .hb-buy,
+  .hb-box {
+    flex-wrap: wrap;
+  }
+  .hb-panorama {
+    aspect-ratio: 2.5;
+    --size: 155%;
+    --focus: 68%;
+  }
+  .hb-toggle {
+    right: auto;
+    left: 8px;
+    top: 8px;
+    padding: 7px 10px;
+  }
+  .hb-about {
+    padding-left: 155px;
+    min-height: 88px;
+  }
+  .hb-about .hb-jewel {
+    width: 139px;
+    left: 7px;
+  }
+  .hb-shop .hb-text {
+    flex-direction: row;
+    align-items: center;
+  }
+  .hb-buy .cta {
+    width: 100%;
+  }
+}
+@media (max-width: 585px) {
+  .hb-split {
+    flex-wrap: wrap;
+    gap: 9px !important;
+    margin-block: 18px 12px;
+  }
+  .hb-split > div {
+    width: 100%;
+  }
+  .hb-split button {
+    padding: 8px 6px;
+    flex: 1;
+  }
+  .hb-count {
+    display: none;
+  }
+  .hb-about {
+    padding: 14px 10px 12px 37%;
+  }
+  .hb-about .hb-jewel {
+    width: 36%;
+    left: 1%;
+    bottom: 6%;
+  }
+  .hb-shop h2 {
+    font-size: 1.33rem;
+  }
+  .hb-shop h1 {
+    font-size: 1.61rem;
+  }
+  .hb-shop .hb-text {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 11px 11px 0;
+  }
+  .hb-note {
+    margin-inline: 11px;
+    font-size: 0.77rem;
+    min-height: 2.9em;
+  }
+  .hb-shop .hb-text strong {
+    font-size: 1.33rem;
+  }
+  .hb-buy,
+  .hb-box {
+    padding: 14px;
+  }
+  .hb-shop footer span {
+    margin: 0;
+  }
+  .hb-mini b {
+    width: 20px;
+    height: 20px;
+    right: 5px;
+    top: 5px;
+  }
+  .hb-shop header div {
+    max-width: 145px;
+    text-align: right;
+  }
+}
+
+.hb-shop a.cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 800;
+}
+.hb-shop footer a {
+  color: #d8b8ff;
+}
+.hb-shop a.cta:hover {
+  background: #9145ee;
+}
+.hb-shop .hb-about h2 {
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.hb-shop .hb-about > div {
+  min-width: 0;
+}
+.hb-shop dialog strong {
+  color: #fff;
+  white-space: nowrap;
+}
+.hb-shop dialog {
+  position: fixed;
+}
+.hb-shop dialog:not([open]) {
+  display: none;
+}

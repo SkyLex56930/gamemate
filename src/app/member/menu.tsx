@@ -208,6 +208,12 @@ export function useMember(
             </a>
           )}
           <div className="mb-links">
+            {
+              <a className="mb-finish" href="/boutique">
+                {fr ? "Boutique · Stripe Test" : "Shop · Stripe Test"}
+                <I n="next" />
+              </a>
+            }
             {tabs.map(([id, label, sub], i) => (
               <Route
                 key={id}
@@ -233,7 +239,11 @@ export function useMember(
     greeting: user
       ? (fr ? "Bon retour, " : "Welcome back, ") + name
       : undefined,
-    mobile: <button onClick={() => open("settings")}>{title}</button>,
+    mobile: (
+      <>
+        <button onClick={() => open("settings")}>{title}</button>
+      </>
+    ),
     controls: (
       <div className="hb-actions mb-actions">
         {finish ? (
@@ -268,6 +278,7 @@ export function useMember(
     footer: (
       <>
         <button onClick={() => open("settings")}>{title}</button>
+        {<a href="/boutique">{fr ? "Boutique" : "Shop"}</a>}
         <button onClick={() => open("privacy")}>
           {fr ? "Confidentialité" : "Privacy"}
         </button>

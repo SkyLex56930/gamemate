@@ -13,6 +13,32 @@ import {
   updateChoice,
 } from "./gameCatalog";
 import "./GamePicker.css";
+import { gameArt } from "./gameArt";
+function GameIcon({ game }: { game: Title }) {
+  const tile = gameArt[game.id];
+  if (!tile || tile[0] !== game.name)
+    return (
+      <b aria-hidden="true" data-tint={game.id % 4}>
+        {game.name
+          .split(/[ .:-]+/)
+          .slice(0, 2)
+          .map((w) => w[0])
+          .join("")
+          .toUpperCase()}
+      </b>
+    );
+  const n = tile[1];
+  return (
+    <span
+      aria-hidden="true"
+      className="hp-cover"
+      style={{
+        backgroundPosition:
+          ((n % 8) * 100) / 7 + "% " + (Math.floor(n / 8) * 100) / 7 + "%",
+      }}
+    />
+  );
+}
 
 type Props = {
   titles: Title[];
@@ -109,7 +135,10 @@ export function GamePicker({ titles, platforms, value, onChange }: Props) {
           {candidate ? (
             <div className="hp-current">
               <div className="hb-pick-head">
-                <strong>{candidate.name}</strong>
+                <strong className="hp-candidate">
+                  <GameIcon game={candidate} />
+                  {candidate.name}
+                </strong>
                 <button type="button" onClick={() => choose(null)}>
                   Retour
                 </button>
@@ -158,14 +187,7 @@ export function GamePicker({ titles, platforms, value, onChange }: Props) {
                       disabled={full || value.length >= 100}
                       onClick={() => (device ? add(g, device) : choose(g))}
                     >
-                      <b aria-hidden="true" data-tint={g.id % 4}>
-                        {g.name
-                          .split(/[ .:-]+/)
-                          .slice(0, 2)
-                          .map((w) => w[0])
-                          .join("")
-                          .toUpperCase()}
-                      </b>
+                      <GameIcon game={g} />
                       <span>
                         {g.name}
                         <small>
@@ -225,7 +247,8 @@ export function GamePicker({ titles, platforms, value, onChange }: Props) {
                 show(false);
               }}
             >
-              <span>
+              {g && <GameIcon game={g} />}
+              <span className="hp-summary-name">
                 {row.is_primary && <em>★ Principal</em>}{" "}
                 {g?.name || "Jeu enregistré"}
                 <small>

@@ -463,6 +463,7 @@ export default function Landing({
     ["home", t.home],
     ["features", t.features],
     ["download", t.download],
+    ["boutique", language === "fr" ? "Boutique" : "Shop"],
     ["faq", t.faq],
   ];
   const fmt = new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-GB");
@@ -567,7 +568,7 @@ export default function Landing({
   const nav = links.map(([id, text]) => (
     <a
       key={id}
-      href={"#" + id}
+      href={id==="boutique"?accountOrigin+"/boutique":"#" + id}
       onClick={() => setOpen(false)}
       aria-current={active === id ? "location" : undefined}
     >

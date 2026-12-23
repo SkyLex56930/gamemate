@@ -1088,3 +1088,5 @@
     transform: none;
   }
 }
+
+@media (min-width:1041px) and (max-width:1260px){.hb-nav{gap:1rem;font-size:0.84rem}.hb-row{gap:0.85rem}.hb-tools{gap:1rem}}
