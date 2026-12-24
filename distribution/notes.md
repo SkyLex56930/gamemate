@@ -1,10 +1,9 @@
-## HUSHBACK · Paramètres et support
+## HUSHBACK · Nouvelle identité sonore
 
-- Ajuste le volume, la couleur, le rendu et ton statut depuis Général. La recherche ouvre directement la section correspondante.
-- Les six rubriques des paramètres ont été revues, y compris les périphériques audio, le vocal et la gestion du compte.
-- Retrouve un ticket par numéro, sujet ou état. Les brouillons restent séparés quand tu changes de ticket dans le centre d’aide.
-- Consulte tes signalements et les réponses aux questions fréquentes. Le formulaire de contact affiche les six catégories et les limites de saisie.
-- Cette mise à jour conserve tes préférences et tes demandes en cours.
+- Dans Paramètres → Audio et alertes → Identité sonore, écoute Prisme et Aurore. Choisis une sonnerie et, séparément, les effets pour les appels sortants, les messages, la navigation et les vocaux. Classique conserve les sons d’origine.
+- Distingue un appel entrant d’un message et reconnais à l’oreille si la personne appelée est en ligne ou hors ligne.
+- Règle le volume des appels et de la navigation séparément. Tes préférences précédentes sont conservées.
+- La sonnerie s’arrête dès que tu réponds, refuses ou annules un appel. Le mode Ne pas déranger coupe les alertes entrantes.
 
 ### Installation Windows x64
 

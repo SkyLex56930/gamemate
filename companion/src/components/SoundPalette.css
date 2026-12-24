@@ -1,0 +1,220 @@
+.hx .hb-sounds {
+  container: sounds / inline-size;
+  width: 100%;
+  padding-block: 4px;
+}
+.hx .hb-sounds h3 {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.hb-tones,
+.hb-cues {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.hb-tone {
+  --tone: #ee98ff;
+  border: 1px solid var(--x-line);
+  border-radius: 16px;
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--tone) 10%, transparent),
+      transparent 90%
+    ),
+    var(--x-well);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.hb-tone.hb-aurora {
+  --tone: #63e7da;
+}
+.hb-tone.hb-classic {
+  --tone: #b4bded;
+}
+.hb-tone[data-selected="true"] {
+  border-color: var(--tone);
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--tone) 20%, transparent),
+      transparent 115%
+    ),
+    var(--x-well);
+}
+.hx .hb-tone .hb-choose {
+  width: 100%;
+  text-align: left;
+  padding: 14px 14px 6px;
+}
+.hx .hb-choose span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.hb-choose i {
+  border-radius: 50%;
+  border: 1px solid var(--x-sub);
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+}
+.hb-choose[aria-pressed="true"] i {
+  background: var(--tone);
+  border-color: var(--tone);
+  color: #110f1b;
+}
+.hx .hb-choose small {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.hx .hb-tone .hb-wave {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--tone);
+  padding: 10px 14px 14px;
+  width: 100%;
+  height: 64px;
+}
+.hb-wave > span:not(.hb-stop) {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 1px;
+  height: 100%;
+}
+.hb-wave i {
+  display: block;
+  flex: 1;
+  background: currentColor;
+  border-radius: 4px;
+  opacity: 0.85;
+}
+.hx .hb-sounds .hb-stop {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.6px solid currentColor;
+}
+.hb-stop:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 1px;
+}
+.hx .hb-tone .hb-wave:hover,
+.hx .hb-tone .hb-choose:hover,
+.hx .hb-tone[data-playing="true"] .hb-wave {
+  background: #ffffff09;
+  color: white;
+}
+.hb-sound-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 22px;
+  border-top: 1px solid var(--x-line);
+  padding-top: 18px;
+}
+.hb-sound-switch {
+  background: var(--x-well);
+  border: 1px solid var(--x-line);
+  border-radius: 12px;
+  padding: 3px;
+  display: flex;
+}
+.hx .hb-sound-switch button {
+  font-size: 12px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  color: var(--x-sub);
+  border-radius: 9px;
+}
+.hx .hb-sound-switch button[aria-pressed="true"] {
+  background: var(--x-tint);
+  border-color: var(--x-edge);
+  color: var(--x-ac);
+}
+.hx .hb-sound-switch button:hover {
+  color: white;
+}
+.hb-cues {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.hx .hb-cues button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--x-line);
+  font-size: 13px;
+  font-weight: 680;
+  background: var(--x-well);
+  min-height: 44px;
+}
+.hb-cues button svg:first-child {
+  color: var(--x-ac);
+}
+.hb-cues button span:nth-child(2) {
+  flex: 1;
+}
+.hb-cues button svg:last-child {
+  color: var(--x-sub);
+}
+.hx .hb-cues button:is(:hover, [data-playing="true"]) {
+  background: var(--x-tint);
+  border-color: var(--x-edge);
+}
+.hx .hb-cues button[data-playing="true"] .hb-stop {
+  color: var(--x-ac);
+}
+@container sounds (max-width:515px) {
+  .hb-tones {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .hb-tone {
+    flex-direction: row;
+    align-items: center;
+  }
+  .hx .hb-tone .hb-choose {
+    width: 53%;
+    padding: 11px;
+  }
+  .hx .hb-tone .hb-wave {
+    width: 46%;
+    padding: 10px;
+  }
+  .hx .hb-choose span {
+    font-size: 14px;
+  }
+  .hx .hb-cues button {
+    padding: 10px 9px;
+    gap: 7px;
+  }
+}
+@container sounds (max-width:400px) {
+  .hb-cues {
+    grid-template-columns: 1fr;
+  }
+  .hb-sound-row {
+    margin-top: 16px;
+  }
+}

@@ -2,7 +2,7 @@ import { bindOfferedMedia } from "../lib/offeredMedia";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel, Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
-import { playNotificationSound, playOutgoingCallTone } from "../lib/audio";
+import { startCallRinging } from "../lib/audio";
 import { prepareNativeNotifications, showIncomingCallNotification } from "../lib/nativeNotifications";
 import {
   applyPreferredOutput,
@@ -852,12 +852,15 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
     };
   }, [call, loadCall]);
 
+  const ringMode = !call || !userId || busy || call.status !== "ringing" ? null
+    : incoming ? "incoming"
+    : call.caller_id !== userId ? null
+    : call.recipient_online_at_start ? "outgoing" : "offline";
+
   useEffect(() => {
-    if (!call || call.status !== "ringing" || !incoming) return;
-    playNotificationSound();
-    const ring = window.setInterval(playNotificationSound, 4200);
-    return () => window.clearInterval(ring);
-  }, [call, incoming]);
+    if (!ringMode || !call?.expires_at) return;
+    return startCallRinging(ringMode, Date.parse(call.expires_at));
+  }, [call?.id, call?.expires_at, ringMode]);
 
   useEffect(() => {
     if (!call || call.status !== "ringing" || !incoming) return;
@@ -865,17 +868,6 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
     nativeNotifiedCallRef.current = call.id;
     void showIncomingCallNotification({ callerName: otherName, mode: call.media_mode });
   }, [call, incoming, otherName]);
-
-  useEffect(() => {
-    if (!call || call.status !== "ringing" || incoming) return;
-    const online = call.recipient_online_at_start;
-    playOutgoingCallTone(online);
-    const ring = window.setInterval(
-      () => playOutgoingCallTone(online),
-      online ? 3200 : 5200
-    );
-    return () => window.clearInterval(ring);
-  }, [call, incoming]);
 
   useEffect(() => {
     const id = call?.id;

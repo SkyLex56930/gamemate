@@ -63,7 +63,7 @@ export async function showDesktopNotification({ title, body }: DesktopNotificati
 }
 
 export async function showIncomingCallNotification({ callerName, mode }: IncomingCallNotification) {
-  if (!runsInsideTauri() || document.visibilityState === "visible") return false;
+  if (!runsInsideTauri() || !desktopAlertsEnabled() || document.visibilityState === "visible") return false;
 
   try {
     const { isPermissionGranted, requestPermission, sendNotification } = await import(
@@ -71,7 +71,7 @@ export async function showIncomingCallNotification({ callerName, mode }: Incomin
     );
     let granted = await isPermissionGranted();
     if (!granted) granted = (await requestPermission()) === "granted";
-    if (!granted) return false;
+    if (!granted || !desktopAlertsEnabled() || document.hasFocus()) return false;
 
     sendNotification({
       title: mode === "video" ? "Appel vidéo HUSHBACK" : "Appel vocal HUSHBACK",

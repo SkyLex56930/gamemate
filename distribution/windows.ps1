@@ -31,7 +31,7 @@ function Build-WindowsApplication([string]$App,[string]$Version,[string]$Legacy,
         if ($config.version -ne $Version) { throw 'Configuration version mismatch' }
         npm.cmd ci --no-fund --no-audit
         if ($App -eq 'companion') { node --experimental-strip-types ../distribution/media.test.cjs }
-        if ($App -eq 'companion') { node tests/profile-layout.mjs; node tests/tools-layout.mjs }
+        if ($App -eq 'companion') { node tests/sound.test.mjs; node tests/profile-layout.mjs; node tests/tools-layout.mjs }
         npm.cmd run tauri -- build --ci --target x86_64-pc-windows-msvc --bundles nsis
         git diff --exit-code -- src-tauri/Cargo.lock package-lock.json
         $build = Join-Path $env:CARGO_TARGET_DIR 'x86_64-pc-windows-msvc/release'
@@ -57,7 +57,7 @@ function Build-WindowsApplication([string]$App,[string]$Version,[string]$Legacy,
         Write-Output "$App startup verified"
     } finally { Pop-Location }
 }
-Build-WindowsApplication 'companion' '1.0.27' 'GameMate Companion' 'HUSHBACK.Companion_x64-setup.exe'
+Build-WindowsApplication 'companion' '1.0.28' 'GameMate Companion' 'HUSHBACK.Companion_x64-setup.exe'
 Build-WindowsApplication 'launcher' '0.2.3' 'launcher' 'launcher_x64-setup.exe'
 Copy-Item "$out/HUSHBACK.Companion_x64-setup.exe" "$out/GameMate.Companion_x64-setup.exe"
 Copy-Item "$root/distribution/notes.md" "$out/notes.md"

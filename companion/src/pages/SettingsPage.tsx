@@ -9,8 +9,11 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import {
-  playMessageSendSound,
-  playNotificationSound,
+  callAlerts,
+  callLevel,
+  navLevel,
+  saveSoundSetting,
+  previewSound,
   soundPreferenceKeys,
 } from "../lib/audio";
 import { audioDevicePreferenceKeys } from "../lib/mediaDevices";
@@ -18,6 +21,7 @@ import {
   desktopNotificationPreferenceKeys,
   prepareNativeNotifications,
 } from "../lib/nativeNotifications";
+import SoundPalette from "../components/SoundPalette";
 import AudioDeviceSettings from "../components/AudioDeviceSettings";
 import VoiceOverlaySettings from "../components/VoiceOverlaySettings";
 import { Icon, type IconName } from "../components/Icon";
@@ -127,6 +131,12 @@ const index: [Tab, string, string, string][] = [
   ],
   [
     "audio",
+    "05",
+    "Identité sonore",
+    "sonneries effets audio appels entrants sortants sons prisme aurore classique écouter",
+  ],
+  [
+    "audio",
     "01",
     "Micro et casque",
     "microphone sortie entrée audio test haut parleurs périphériques bruit gain voix écho",
@@ -135,7 +145,7 @@ const index: [Tab, string, string, string][] = [
     "audio",
     "02",
     "Volumes",
-    "mixage sons principal envoyé envoi messages notification",
+    "mixage sons principal sonnerie appels navigation envoyé envoi messages notification",
   ],
   [
     "audio",
@@ -226,12 +236,7 @@ const LOCAL_SETTING_KEYS = [
   "gamemate-notification-badges-enabled",
   desktopNotificationPreferenceKeys.enabled,
   desktopNotificationPreferenceKeys.messagePreview,
-  "gamemate-sound-enabled",
-  "gamemate-notification-sound-enabled",
-  "gamemate-message-send-sound-enabled",
-  "gamemate-master-volume",
-  "gamemate-notification-volume",
-  "gamemate-message-send-volume",
+  ...Object.values(soundPreferenceKeys),
   audioDevicePreferenceKeys.input,
   audioDevicePreferenceKeys.output,
   audioDevicePreferenceKeys.echoCancellation,
@@ -339,6 +344,13 @@ export default function SettingsPage({
   const [notificationSound, setNotificationSound] = useState(() =>
     readBool(soundPreferenceKeys.receive),
   );
+  const [callsEnabled, setCallsEnabled] = useState(callAlerts);
+  const [callVolume, setCallVolume] = useState(() =>
+    Math.round(callLevel() * 100),
+  );
+  const [navVolume, setNavVolume] = useState(() =>
+    Math.round(navLevel() * 100),
+  );
   const [desktopNotifications, setDesktopNotifications] = useState(() =>
     readBool(desktopNotificationPreferenceKeys.enabled),
   );
@@ -434,7 +446,7 @@ export default function SettingsPage({
     setter: (value: boolean) => void,
   ) {
     setter(value);
-    localStorage.setItem(key, String(value));
+    saveSoundSetting(key, value);
   }
 
   function setVolume(
@@ -443,7 +455,7 @@ export default function SettingsPage({
     setter: (value: number) => void,
   ) {
     setter(value);
-    localStorage.setItem(key, String(value));
+    saveSoundSetting(key, value);
   }
 
   async function changePresence(value: OwnPresenceStatus) {
@@ -1084,6 +1096,14 @@ export default function SettingsPage({
           {tab === "audio" && (
             <>
               <SettingsPanel
+                index="05"
+                kicker="SONNERIES"
+                title="Identité sonore"
+                description="Écoute les sons avant de choisir. Tes préférences restent sur ce PC."
+              >
+                <SoundPalette onNotice={announce} />
+              </SettingsPanel>
+              <SettingsPanel
                 index="01"
                 kicker="PÉRIPHÉRIQUES"
                 title="Micro et casque"
@@ -1095,7 +1115,7 @@ export default function SettingsPage({
                 index="02"
                 kicker="MIXAGE"
                 title="Volumes"
-                description="Trois niveaux indépendants, sauvegardés sur cet appareil."
+                description="Règle les sons du Companion sans modifier le volume des voix."
               >
                 <Range
                   title="Volume principal"
@@ -1107,6 +1127,32 @@ export default function SettingsPage({
                       soundPreferenceKeys.masterVolume,
                       value,
                       setMasterVolume,
+                    )
+                  }
+                />
+                <Range
+                  title="Appels"
+                  description="Sonnerie et tonalités d’attente"
+                  value={callVolume}
+                  disabled={!soundEnabled || !callsEnabled}
+                  onChange={(value) =>
+                    setVolume(
+                      soundPreferenceKeys.callVolume,
+                      value,
+                      setCallVolume,
+                    )
+                  }
+                />
+                <Range
+                  title="Navigation"
+                  description="Passage d’une rubrique à l’autre"
+                  value={navVolume}
+                  disabled={!soundEnabled}
+                  onChange={(value) =>
+                    setVolume(
+                      soundPreferenceKeys.navVolume,
+                      value,
+                      setNavVolume,
                     )
                   }
                 />
@@ -1124,8 +1170,8 @@ export default function SettingsPage({
                   }
                 />
                 <Range
-                  title="Messages envoyés"
-                  description="Retour sonore après un envoi réussi"
+                  title="Envois et messages vocaux"
+                  description="Envoi, début et fin d’enregistrement"
                   value={sendVolume}
                   disabled={!soundEnabled || !messageSendSound}
                   onChange={(value) =>
@@ -1152,12 +1198,25 @@ export default function SettingsPage({
                   }
                 />
                 <Toggle
+                  title="Sons des appels"
+                  description="Sonnerie des appels entrants et tonalités d’attente. Le mode Ne pas déranger coupe la sonnerie."
+                  checked={callsEnabled}
+                  disabled={!soundEnabled}
+                  onChange={(value) =>
+                    setSound(soundPreferenceKeys.calls, value, setCallsEnabled)
+                  }
+                />
+                <Toggle
                   title="Son de notification"
                   description="Joué à la réception d’une notification, sauf en mode Ne pas déranger."
                   checked={notificationSound}
                   disabled={!soundEnabled}
                   actionLabel="Tester"
-                  onAction={() => playNotificationSound(true)}
+                  onAction={() => {
+                    previewSound("notice", (msg) => {
+                      if (msg) announce(msg);
+                    });
+                  }}
                   onChange={(value) =>
                     setSound(
                       soundPreferenceKeys.receive,
@@ -1193,12 +1252,16 @@ export default function SettingsPage({
                   }
                 />
                 <Toggle
-                  title="Confirmation d’envoi"
-                  description="Jouée après l’envoi réussi d’un message."
+                  title="Envois et messages vocaux"
+                  description="Confirme l’envoi d’un message et indique le début et la fin d’un vocal."
                   checked={messageSendSound}
                   disabled={!soundEnabled}
                   actionLabel="Tester"
-                  onAction={playMessageSendSound}
+                  onAction={() => {
+                    previewSound("send", (msg) => {
+                      if (msg) announce(msg);
+                    });
+                  }}
                   onChange={(value) =>
                     setSound(
                       soundPreferenceKeys.send,
@@ -1488,6 +1551,7 @@ function SettingsPanel({
     PRÉRÉGLAGES: "gauge",
     "MOTEUR VISUEL": "sparkles",
     PÉRIPHÉRIQUES: "headphones",
+    SONNERIES: "music",
     MIXAGE: "volume-2",
     ROUTAGE: "bell",
     "EN JEU": "gamepad",
