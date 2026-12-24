@@ -105,7 +105,7 @@ type UserGame = UserGameRow & {
 };
 
 type GamingDnaTag = { id: string; name: string; category: string };
-type AvailabilityRow = { day_of_week: number; start_time: string; end_time: string; timezone: string };
+type AvailabilityRow = { id: string; day_of_week: number; start_time: string; end_time: string; timezone: string };
 type LookingForOption = { id: string; label: string; slug: string };
 
 type PerformanceSettings = {
@@ -534,9 +534,9 @@ function App() {
   async function loadAvailability(userId: string) {
     const { data, error } = await supabase
       .from("user_availability")
-      .select("day_of_week, start_time, end_time, timezone")
+      .select("id, day_of_week, start_time, end_time, timezone")
       .eq("user_id", userId)
-      .order("day_of_week", { ascending: true });
+      .order("day_of_week", { ascending: true }).order("start_time", {ascending:true});
 
     if (error) {
       console.error("Erreur availability :", error);

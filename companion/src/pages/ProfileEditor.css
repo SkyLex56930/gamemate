@@ -637,10 +637,9 @@
 }
 .he-period {
   display: grid;
-  grid-template-columns: minmax(90px, 1fr) minmax(110px, 128px) minmax(
-      110px,
-      128px
-    ) auto;
+  grid-template-columns:
+    minmax(90px, 1fr) minmax(110px, 128px) minmax(110px, 128px)
+    auto;
   align-items: center;
   gap: 14px;
   padding: 14px 0;
@@ -716,7 +715,7 @@
     grid-template-columns: 1fr 1fr;
     gap: 10px;
   }
-  .he-period strong {
+  .he-period .he-day {
     grid-column: 1/-1;
   }
   .he-editor button.he-copy {
@@ -751,4 +750,28 @@
   .he-editor button {
     transition: none;
   }
+}
+
+.he-day {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 4px;
+}
+.he-day button.he-add {
+  padding: 2px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--he-highlight);
+  border: none;
+  background: none;
+  font-size: 13px;
+  font-weight: 650;
+}
+.he-day button.he-add:hover {
+  text-decoration: underline;
+}
+.he-editor button.he-remove {
+  color: #ffb4c6;
 }

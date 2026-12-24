@@ -1,4 +1,9 @@
-import { useState, type CSSProperties, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
 import { Icon } from "../components/Icon";
 import { GamePicker, StylePicker } from "../components/GamePicker";
 import type { Choice, Device, Title } from "../components/gameCatalog";
@@ -12,6 +17,7 @@ export type Identity = {
   language: string;
 };
 export type Slot = {
+  id?: string;
   day_of_week: number;
   start_time: string;
   end_time: string;
@@ -123,6 +129,18 @@ function hoursError(slots: Slot[]) {
       days[missing.day_of_week] +
       " · Renseigne les deux heures et le fuseau horaire."
     );
+  if (
+    slots.some((row, i) =>
+      slots.some(
+        (other, j) =>
+          i < j &&
+          row.day_of_week === other.day_of_week &&
+          row.start_time === other.start_time &&
+          row.end_time === other.end_time,
+      ),
+    )
+  )
+    return "Ce créneau existe déjà pour ce jour.";
   const invalid = slots.find((row) => row.end_time <= row.start_time);
   return invalid
     ? days[invalid.day_of_week] +
@@ -216,42 +234,62 @@ function IdentityForm({
 }
 
 function Schedule({
+  pending,
   value,
   onChange,
 }: {
+  pending: boolean;
   value: Slot[];
   onChange: (v: Slot[]) => void;
 }) {
-  const [removed, remember] = useState<Record<number, Slot>>({});
+  const [removed, remember] = useState<Record<number, Slot[]>>({});
+  useEffect(() => {
+    if (!pending) remember({});
+  }, [pending]);
+  const active = new Set(value.map((s) => s.day_of_week));
+  const multiple = active.size !== value.length;
   function toggle(day: number) {
-    const slot = value.find((row) => row.day_of_week === day);
-    if (slot) {
-      remember({ ...removed, [day]: slot });
+    const slots = value.filter((row) => row.day_of_week === day);
+    if (slots.length) {
+      remember({ ...removed, [day]: slots });
       onChange(value.filter((row) => row.day_of_week !== day));
     } else {
       const first = value[0];
-      const next = removed[day] ?? {
-        day_of_week: day,
-        start_time: first?.start_time || "18:00",
-        end_time: first?.end_time || "22:00",
-        timezone:
-          first?.timezone ||
-          Intl.DateTimeFormat().resolvedOptions().timeZone ||
-          "Europe/Paris",
-      };
-      onChange([...value, next].sort((a, b) => a.day_of_week - b.day_of_week));
+      const next = removed[day] ?? [
+        {
+          day_of_week: day,
+          start_time: first?.start_time || "18:00",
+          end_time: first?.end_time || "22:00",
+          timezone:
+            first?.timezone ||
+            Intl.DateTimeFormat().resolvedOptions().timeZone ||
+            "Europe/Paris",
+        },
+      ];
+      onChange(
+        [...value, ...next].sort((a, b) => a.day_of_week - b.day_of_week),
+      );
     }
   }
-  const set = (day: number, patch: Partial<Slot>) =>
-    onChange(
-      value.map((r) => (r.day_of_week === day ? { ...r, ...patch } : r)),
-    );
+  function add(row: Slot) {
+    onChange([
+      ...value,
+      {
+        day_of_week: row.day_of_week,
+        start_time: "",
+        end_time: "",
+        timezone: row.timezone,
+      },
+    ]);
+  }
+  const set = (slot: Slot, patch: Partial<Slot>) =>
+    onChange(value.map((r) => (r === slot ? { ...r, ...patch } : r)));
   const zones = [...new Set(value.map((row) => row.timezone))];
   return (
     <>
       <div className="he-heading">
         <h3>Jours de jeu</h3>
-        <span>{value.length} / 7</span>
+        <span>{active.size} / 7</span>
       </div>
       <div className="he-week" role="group" aria-label="Jours de jeu">
         {week.map((day) => {
@@ -274,65 +312,99 @@ function Schedule({
         <>
           <div className="he-hours">
             {week.map((day) => {
-              const row = value.find((r) => r.day_of_week === day);
-              if (!row) return null;
-              const name = days[day];
-              const invalid =
-                !row.start_time ||
-                !row.end_time ||
-                row.end_time <= row.start_time;
-              const copy =
-                "Copier les horaires du " +
-                name.toLowerCase() +
-                " sur les autres jours";
-              return (
-                <div key={day} className="he-period">
-                  <strong>{name}</strong>
-                  <label>
-                    Début
-                    <input
-                      aria-label={name + " début"}
-                      type="time"
-                      required
-                      value={row.start_time}
-                      onChange={(e) => set(day, { start_time: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    Fin
-                    <input
-                      aria-label={name + " fin"}
-                      type="time"
-                      required
-                      value={row.end_time}
-                      aria-invalid={invalid}
-                      onChange={(e) => set(day, { end_time: e.target.value })}
-                    />
-                  </label>
-                  {value.length > 1 && (
-                    <button
-                      type="button"
-                      aria-label={copy}
-                      title={copy}
-                      className="he-copy"
-                      disabled={invalid}
-                      onClick={() =>
-                        onChange(
-                          value.map((item) => ({
-                            ...item,
-                            start_time: row.start_time,
-                            end_time: row.end_time,
-                          })),
-                        )
-                      }
-                    >
-                      <Icon name="calendar" size={16} />
-                      Appliquer à tous
-                    </button>
-                  )}
-                  {zones.length > 1 && <small>{row.timezone}</small>}
-                </div>
-              );
+              const rows = value.filter((r) => r.day_of_week === day);
+              return rows.map((row, i) => {
+                const name = days[day] + (rows.length > 1 ? " " + (i + 1) : "");
+                const invalid =
+                  !row.start_time ||
+                  !row.end_time ||
+                  row.end_time <= row.start_time;
+                const copy =
+                  "Copier les horaires du " +
+                  name.toLowerCase() +
+                  " sur les autres jours";
+                return (
+                  <div
+                    key={row.id ?? "new-" + day + "-" + i}
+                    className="he-period"
+                  >
+                    <div className="he-day">
+                      <strong>{name}</strong>
+                      {i === rows.length - 1 && (
+                        <button
+                          className="he-add"
+                          type="button"
+                          aria-label={
+                            "Ajouter un créneau le " + days[day].toLowerCase()
+                          }
+                          onClick={() => add(row)}
+                        >
+                          <Icon name="plus" size={14} />
+                          Créneau
+                        </button>
+                      )}
+                    </div>
+                    <label>
+                      Début
+                      <input
+                        aria-label={name + " début"}
+                        type="time"
+                        required
+                        value={row.start_time}
+                        onChange={(e) =>
+                          set(row, { start_time: e.target.value })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Fin
+                      <input
+                        aria-label={name + " fin"}
+                        type="time"
+                        required
+                        value={row.end_time}
+                        aria-invalid={invalid}
+                        onChange={(e) => set(row, { end_time: e.target.value })}
+                      />
+                    </label>
+                    {rows.length > 1 && (
+                      <button
+                        className="he-copy he-remove"
+                        type="button"
+                        aria-label={"Retirer le créneau " + name}
+                        onClick={() =>
+                          onChange(value.filter((item) => item !== row))
+                        }
+                      >
+                        <Icon name="close" size={16} />
+                        Retirer
+                      </button>
+                    )}
+                    {!multiple && value.length > 1 && (
+                      <button
+                        type="button"
+                        aria-label={copy}
+                        title={copy}
+                        className="he-copy"
+                        disabled={invalid}
+                        onClick={() =>
+                          onChange(
+                            value.map((item) => ({
+                              ...item,
+                              start_time: row.start_time,
+                              end_time: row.end_time,
+                            })),
+                          )
+                        }
+                      >
+                        <Icon name="calendar" size={16} />
+                        Appliquer à tous
+                      </button>
+                    )}
+                    {zones.length > 1 && <small>{row.timezone}</small>}
+                  </div>
+                );
+              });
             })}
           </div>
           <label className="he-zone">
@@ -455,7 +527,9 @@ function Preview({
               Bannière
             </button>
           </div>
-          <small className="he-upload-hint">Les images sont enregistrées dès leur sélection.</small>
+          <small className="he-upload-hint">
+            Les images sont enregistrées dès leur sélection.
+          </small>
         </>
       )}
       {section === "games" && (
@@ -533,15 +607,16 @@ function Preview({
             <p>Sélectionne les jours où tu joues.</p>
           )}
           {week.map((day) => {
-            const row = values.availability.find((s) => s.day_of_week === day);
-            return row ? (
-              <div className="he-time" key={day}>
-                <span>{days[day]}</span>
-                <b>
-                  {row.start_time || "—"} – {row.end_time || "—"}
-                </b>
-              </div>
-            ) : null;
+            return values.availability
+              .filter((s) => s.day_of_week === day)
+              .map((row, i) => (
+                <div className="he-time" key={row.id ?? day + "-" + i}>
+                  <span>{days[day]}</span>
+                  <b>
+                    {row.start_time || "—"} – {row.end_time || "—"}
+                  </b>
+                </div>
+              ));
           })}
         </div>
       )}
@@ -699,6 +774,7 @@ export default function ProfileEditor(props: Props) {
             )}
             {section === "availability" && (
               <Schedule
+                pending={pending}
                 value={values.availability}
                 onChange={(rows) => change("availability", rows)}
               />

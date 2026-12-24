@@ -2,7 +2,8 @@
 
 - Quatre onglets ouvrent directement l’identité, les jeux, le style de jeu et les disponibilités.
 - L’aperçu évolue pendant la saisie. Les rubriques modifiées sont marquées et s’enregistrent séparément.
-- Les horaires sont réglables jour par jour. Pour utiliser le même créneau toute la semaine, sélectionne les jours puis choisis « Appliquer à tous ».
+- Tu peux ajouter plusieurs créneaux par jour. Utilise « + Créneau » sous le nom du jour pour en créer un autre. Chaque horaire se modifie séparément.
+- « Appliquer à tous » copie un horaire sur les jours sélectionnés quand chacun a un seul créneau.
 - Les réglages de confidentialité et les objets déjà obtenus sont conservés.
 
 ### Installation Windows x64

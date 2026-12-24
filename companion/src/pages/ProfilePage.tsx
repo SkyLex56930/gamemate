@@ -35,7 +35,7 @@ type UserGame = {
 };
 
 type GamingDnaTag = { id: string; name: string; category: string };
-type AvailabilityRow = { day_of_week: number; start_time: string; end_time: string; timezone: string };
+type AvailabilityRow = { id: string; day_of_week: number; start_time: string; end_time: string; timezone: string };
 type LookingForOption = { id: string; label: string; slug: string };
 
 
@@ -133,7 +133,7 @@ export default function ProfilePage({
       is_primary, rank_text,role_text,mode_text,mic_enabled,crossplay_enabled
     })),
     preferences:{dna:gamingDna.map(t=>t.id),goals:lookingFor.map(t=>t.id)},
-    availability:availability.map(row=>({day_of_week:row.day_of_week,start_time:row.start_time.slice(0,5),end_time:row.end_time.slice(0,5),timezone:row.timezone || "Europe/Paris"}))
+    availability:availability.map(row=>({id:row.id,day_of_week:row.day_of_week,start_time:row.start_time.slice(0,5),end_time:row.end_time.slice(0,5),timezone:row.timezone || "Europe/Paris"}))
   };
   const values:Fields={...initial,...edits};
   const {identity:basicDraft, games:gameDrafts, preferences:{dna:selectedDnaIds,goals:selectedLookingIds}, availability:availabilityDraft}=values;
@@ -446,21 +446,30 @@ export default function ProfilePage({
     setError("");
     setNotice("");
     try {
-      // Only write days that changed. Other days can have completely different times.
+      // A player can have multiple windows on a given day. Match by row ID only.
+      const user = session.user.id;
+      const previous = new Map(initial.availability.map(row => [row.id, row]));
+      const kept = new Set(availabilityDraft.map(row => row.id));
+      const hours = (row: Fields["availability"][number]) => ({
+        start_time: row.start_time, end_time: row.end_time, timezone: row.timezone.trim()
+      });
       for (const row of availabilityDraft) {
-        const day=row.day_of_week;
-        const before=initial.availability.find(item=>item.day_of_week===day);
-        if (!differ(before,row))continue;
-        const hours={start_time:row.start_time,end_time:row.end_time,timezone:row.timezone.trim()};
-        const {error:writeError}=before
-          ? await supabase.from("user_availability").update(hours).eq("user_id",session.user.id).eq("day_of_week",day)
-          : await supabase.from("user_availability").insert({user_id:session.user.id,day_of_week:day,...hours});
-        if(writeError)throw writeError;
+        if (row.id == null || !differ(previous.get(row.id), row)) continue;
+        const {error:writeError} = await supabase.from("user_availability").update(hours(row))
+          .eq("user_id",user).eq("id",row.id).select("id").single();
+        if (writeError) throw writeError;
       }
-      const removedDays=availability.filter(row=>!availabilityDraft.some(item=>item.day_of_week===row.day_of_week)).map(row=>row.day_of_week);
-      if (removedDays.length) {
-        const { error: deleteError } = await supabase.from("user_availability").delete()
-          .eq("user_id", session.user.id).in("day_of_week", removedDays);
+      const added = availabilityDraft.filter(row=>row.id == null).map(row=>({
+        user_id:user, day_of_week:row.day_of_week, ...hours(row)
+      }));
+      if (added.length) {
+        const {error:insertError} = await supabase.from("user_availability").insert(added);
+        if (insertError) throw insertError;
+      }
+      const removed = initial.availability.filter(row=>!kept.has(row.id)).map(row=>row.id);
+      if (removed.length) {
+        const {error:deleteError} = await supabase.from("user_availability").delete()
+          .eq("user_id",user).in("id",removed);
         if (deleteError) throw deleteError;
       }
       await finishSetup("Disponibilités enregistrées.");
