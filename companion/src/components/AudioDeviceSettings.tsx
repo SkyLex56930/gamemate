@@ -168,7 +168,7 @@ export default function AudioDeviceSettings({ onNotice }: Props) {
     return (
       <div className="audio-device-unavailable">
         <span><Icon name="alert-circle" /></span>
-        <div><strong>API audio indisponible</strong><small>Cette version du WebView Windows ne permet pas encore de gérer les périphériques.</small></div>
+        <div><strong>Périphériques audio indisponibles</strong><small>Vérifie tes périphériques et les autorisations du micro dans Windows.</small></div>
       </div>
     );
   }
@@ -208,7 +208,7 @@ export default function AudioDeviceSettings({ onNotice }: Props) {
           </label>
 
           <div className="audio-meter-block">
-            <div><span>Niveau en direct</span><b>{micTesting ? `${micLevel}%` : "EN ATTENTE"}</b></div>
+            <div><span>Niveau en direct</span><b>{micTesting ? `${micLevel}%` : "En attente"}</b></div>
             <div className="audio-meter" style={{ "--mic-level": `${micLevel}%` } as CSSProperties}><i /></div>
             <small>{micTesting ? activeMicLabel : "Le test reste local et aucun son n’est enregistré."}</small>
           </div>
@@ -236,7 +236,7 @@ export default function AudioDeviceSettings({ onNotice }: Props) {
 
           <div className="audio-output-note">
             <span><Icon name={outputSelectionAvailable ? "check" : "info"} size={16} /></span>
-            <p>{outputSelectionAvailable ? "Les sons HUSHBACK utilisent immédiatement cette sortie." : "Le WebView utilise la sortie Windows par défaut sur cet appareil."}</p>
+            <p>{outputSelectionAvailable ? "Les sons HUSHBACK utilisent immédiatement cette sortie." : "La sortie par défaut de Windows est utilisée sur cet appareil."}</p>
           </div>
 
           <button type="button" className="audio-test-button" onClick={() => void testSpeaker()}>
@@ -246,7 +246,7 @@ export default function AudioDeviceSettings({ onNotice }: Props) {
       </div>
 
       <section className="audio-processing">
-        <header><div><strong>Traitement de la voix</strong><small>Appliqué au test micro et prêt pour le futur vocal HUSHBACK.</small></div><span>LOCAL</span></header>
+        <header><div><strong>Traitement de la voix</strong><small>Ces réglages s’appliquent au test du micro.</small></div><span>LOCAL</span></header>
         <div>
           <ProcessingToggle label="Annulation d’écho" description="Limite le retour des haut-parleurs." checked={preferences.echoCancellation} onChange={(value) => updatePreference("echoCancellation", value)} />
           <ProcessingToggle label="Réduction du bruit" description="Atténue les bruits continus." checked={preferences.noiseSuppression} onChange={(value) => updatePreference("noiseSuppression", value)} />

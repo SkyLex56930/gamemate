@@ -831,7 +831,8 @@ function App() {
     const loadOpenSupportTickets = async () => {
       const { count, error } = await supabase
         .from("support_tickets")
-        .select("*", { count: "exact", head: true })
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", session.user.id)
         .not("status", "in", '("resolved","closed")');
 
       if (!mounted) return;
@@ -849,7 +850,7 @@ function App() {
       .channel(`support-ticket-badge:${session.user.id}`)
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "support_tickets" },
+        { event: "*", schema: "public", table: "support_tickets", filter: `user_id=eq.${session.user.id}` },
         () => void loadOpenSupportTickets()
       )
       .subscribe();
@@ -1255,6 +1256,8 @@ function App() {
 
                 {section === "support" && (
                   <SupportPage
+                    key={session?.user.id ?? "guest"}
+                    onSettings={() => navigateTo("settings")}
                     session={session}
                     onLogin={() => setShowLogin("login")}
                   />
@@ -1262,6 +1265,10 @@ function App() {
 
                 {section === "settings" && (
                   <SettingsPage
+                    key={session?.user.id ?? "guest"}
+                    avatar={profile?.avatar_url}
+                    onSupport={() => navigateTo("support")}
+                    onProfile={() => navigateTo("profile")}
                     session={session}
                     displayName={displayName}
                     uiScale={uiScale}

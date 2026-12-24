@@ -28,9 +28,9 @@ export default function VoiceOverlaySettings({ onNotice }: Props) {
   return (
     <div className="voice-overlay-settings">
       <div className="voice-overlay-settings-preview" aria-hidden="true">
-        <div className="overlay-preview-title"><img src="/hushback/ghost.svg" alt="" /><span><strong>Escouade classée</strong><small>VOCAL SQUAD</small></span></div>
+        <div className="overlay-preview-title"><img src="/hushback/ghost.svg" alt="" /><span><strong>Escouade classée</strong><small>APERÇU DU VOCAL</small></span></div>
         {[
-          { name: "Alex · toi", status: "mic", color: "cyan" },
+          { name: "Toi", status: "mic", color: "cyan" },
           { name: "Nova", status: "speaking", color: "violet" },
           { name: "Kayo", status: "muted", color: "pink" },
         ].map((player) => (
@@ -43,7 +43,7 @@ export default function VoiceOverlaySettings({ onNotice }: Props) {
       </div>
 
       <div className="voice-overlay-settings-controls">
-        <button type="button" className={`voice-overlay-enable ${settings.enabled ? "active" : ""}`} onClick={() => update({ enabled: !settings.enabled })}>
+        <button type="button" role="switch" aria-label="Overlay en jeu" aria-checked={settings.enabled} className={`voice-overlay-enable ${settings.enabled ? "active" : ""}`} onClick={() => update({ enabled: !settings.enabled })}>
           <span><Icon name="layout-grid" size={19} /></span>
           <div><strong>Overlay en jeu</strong><small>Affiche le vocal au-dessus de ton jeu.</small></div>
           <i><b /></i>

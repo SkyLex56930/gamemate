@@ -1,0 +1,402 @@
+.hx {
+  container: hx / inline-size;
+  width: 100%;
+  max-width: 1280px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 0 0 32px;
+  --x-line: #ffffff18;
+  --x-card: #181522;
+  --x-sub: #beb8cf;
+  --x-well: #100e18;
+  --x-ac: var(--hb-accent, #da92ff);
+  --x-tint: rgba(var(--accent-rgb, 169, 61, 249), 0.13);
+  --x-edge: rgba(var(--accent-light-rgb, 218, 146, 255), 0.58);
+  --x-pad: clamp(16px, 2.1cqw, 26px);
+  color: #faf8ff;
+  font:
+    550 14px/1.53 Manrope,
+    "Segoe UI",
+    sans-serif;
+  letter-spacing: normal;
+  color-scheme: dark;
+  overflow-wrap: anywhere;
+}
+.contrast-high .hx {
+  --x-line: #ffffff59;
+  --x-sub: #eee9ff;
+  --x-card: #100d17;
+  --x-well: #07070a;
+}
+.hx * {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.hx :is(h1, h2, h3, p, strong, small, button, label) {
+  font-family: inherit;
+  color: inherit;
+  margin: 0;
+  text-transform: none;
+  text-shadow: none;
+  letter-spacing: normal;
+}
+.hx :is(h1, h2, h3, strong) {
+  font-weight: 800;
+  line-height: 1.32;
+}
+.hx h2 {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+}
+.hx h3,
+.hx strong {
+  font-size: 14px;
+}
+.hx small,
+.hx p {
+  color: var(--x-sub);
+  line-height: 1.52;
+  font-size: 13px;
+  font-weight: 550;
+}
+.hx svg {
+  flex-shrink: 0;
+}
+.hx button {
+  min-height: 0;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 730;
+  line-height: 1.45;
+  box-shadow: none;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.hx button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.hx :is(button, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--x-ac);
+  outline-offset: 2px;
+}
+.hx :is(input:not([type="range"], [type="file"]), textarea, select) {
+  width: 100%;
+  max-width: 100%;
+  background: var(--x-well);
+  color: inherit;
+  border: 1px solid var(--x-line);
+  border-radius: 11px;
+  padding: 10px 12px;
+  min-height: 43px;
+  letter-spacing: normal;
+  font:
+    550 14px/1.5 Manrope,
+    "Segoe UI",
+    sans-serif;
+  resize: vertical;
+  box-shadow: none;
+}
+.hx :is(input, textarea)::placeholder {
+  color: #aaa2be;
+}
+.hx select {
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.hx .hx-heading {
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: clamp(19px, 2.2cqw, 30px) clamp(20px, 3cqw, 38px);
+  border: 1px solid #ceb4ff2e;
+  border-radius: 21px;
+  background:
+    radial-gradient(ellipse 42% 180% at 79% 3%, #5d3374, transparent),
+    linear-gradient(112deg, #1c162b, #211738 56%, #27184c);
+  margin-bottom: 20px;
+}
+.hx .hx-help {
+  background:
+    radial-gradient(ellipse 38% 150% at 79% 22%, #263d71, transparent),
+    linear-gradient(112deg, #181629, #241942 64%, #1d1842);
+}
+.hx-heading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  opacity: 0.24;
+  background-image: radial-gradient(#ffeaff80 0.8px, transparent 1px);
+  background-size: 15px 15px;
+  mask-image: linear-gradient(90deg, transparent 12%, black 90%);
+}
+.hx .hx-art {
+  position: absolute;
+  height: 106%;
+  width: auto;
+  right: -1%;
+  top: -3%;
+  z-index: -1;
+  pointer-events: none;
+}
+.hx .hx-heading h1 {
+  font-size: clamp(29px, 3.8cqw, 42px);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  margin: 5px 0;
+}
+.hx .hx-heading p {
+  color: #d8cee9;
+  font-size: 14px;
+}
+.hx .hx-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #dab0ff;
+  font-weight: 820;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+}
+.hx-help .hx-label {
+  color: #a1dafd;
+}
+.hx .hx-pane {
+  background: var(--x-card);
+  border: 1px solid var(--x-line);
+  border-radius: 18px;
+  padding: var(--x-pad);
+}
+.hx .hx-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--x-sub);
+  background: var(--x-well);
+  min-height: 43px;
+  border: 1px solid var(--x-line);
+  border-radius: 11px;
+  padding: 0 11px;
+}
+.hx .hx-search:focus-within {
+  border-color: var(--x-ac);
+  box-shadow: 0 0 0 3px var(--x-tint);
+}
+.hx .hx-search input[type="search"] {
+  border: 0;
+  outline: none;
+  padding: 0;
+  color: white;
+  background: none;
+  min-height: 40px;
+  font-size: 13px;
+}
+.hx input[type="search"]::-webkit-search-cancel-button {
+  display: none;
+}
+.hx .hx-search button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--x-sub);
+  width: 23px;
+  height: 24px;
+}
+.hx
+  :is(
+    .hx-btn,
+    .hx-cta,
+    .hx-warn,
+    .audio-test-button,
+    .audio-device-primary,
+    .audio-device-secondary
+  ) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  font-size: 13px;
+  font-weight: 780;
+  background: #ffffff09;
+  color: #f8f6ff;
+  padding: 10px 15px;
+  border: 1px solid #ffffff20;
+  border-radius: 11px;
+}
+.hx :is(.hx-btn, .audio-test-button, .audio-device-secondary):hover:enabled {
+  background: #ffffff12;
+  border-color: #ffffff37;
+}
+.hx :is(.hx-cta, .audio-device-primary) {
+  background: linear-gradient(
+    115deg,
+    #873ad3,
+    color-mix(in srgb, var(--hb-bg, #b441eb) 62%, #7d2399)
+  );
+  border-color: #e4bbff42;
+  color: white;
+  box-shadow: 0 4px 14px #15032430;
+}
+.hx :is(.hx-cta, .audio-device-primary):enabled:hover {
+  filter: brightness(1.13);
+}
+.hx .hx-warn {
+  background: #ff61770c;
+  color: #ff9eae;
+  border-color: #ff61774f;
+}
+.hx .hx-warn:enabled:hover {
+  background: #ff617723;
+}
+.hx .hx-flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hx .hx-icon {
+  display: inline-grid;
+  flex: none;
+  width: 39px;
+  height: 39px;
+  border-radius: 12px;
+  background: var(--x-tint);
+  color: var(--x-ac);
+  place-items: center;
+}
+.hx .hx-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.hx .hx-flash {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  background: #152729;
+  border: 1px solid #5ae6c14a;
+  color: #a6f5df;
+  padding: 12px 15px;
+  border-radius: 12px;
+}
+.hx .hx-flash[role="alert"] {
+  background: #321928;
+  border-color: #ff78984a;
+  color: #ffb5c7;
+}
+.hx .hx-flash button {
+  margin-left: auto;
+  color: inherit;
+  display: flex;
+  align-items: center;
+}
+.hx dialog {
+  width: min(565px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #ffffff26;
+  border-radius: 21px;
+  background: #1a1625;
+  color: white;
+  box-shadow: 0 22px 65px #0009;
+  padding: clamp(17px, 3vw, 30px);
+  margin: auto;
+}
+.hx dialog::backdrop {
+  background: rgba(5, 3, 11, 0.77);
+  backdrop-filter: blur(6px);
+}
+.hx dialog h2 {
+  font-size: 22px;
+}
+.hx .hx-dialog-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--x-line);
+  padding-top: 17px;
+}
+@container hx (max-width:685px) {
+  .hx .hx-art {
+    right: -55px;
+    height: 95%;
+    top: 3%;
+  }
+  .hx .hx-heading p {
+    max-width: 55cqw;
+  }
+  .hx .hx-heading {
+    margin-bottom: 14px;
+  }
+}
+@container hx (max-width:520px) {
+  .hx .hx-art {
+    right: -75px;
+    height: 74%;
+    top: 12%;
+    mask-image: linear-gradient(90deg, transparent 18%, black 60%);
+  }
+  .hx .hx-heading p {
+    max-width: 57cqw;
+    font-size: 13px;
+  }
+  .hx .hx-label {
+    font-size: 10px;
+  }
+}
+@container hx (max-width:365px) {
+  .hx .hx-art {
+    opacity: 0.32;
+  }
+  .hx .hx-heading p {
+    max-width: 100%;
+  }
+}
+.gm-shell.density-compact .hx {
+  --x-pad: 16px;
+}
+.gm-shell.ui-scale-xlarge
+  .hx
+  :is(p, small, .hx-btn, .hx-cta, .pref-sidebar button) {
+  font-size: 14px;
+}
+.gm-shell.ui-scale-xlarge
+  .hx
+  :is(
+    input:not([type="range"]),
+    textarea,
+    select,
+    .pref-toggle strong,
+    .pref-range strong,
+    .aid-log article p
+  ) {
+  font-size: 15px;
+}
+.gm-shell.ui-scale-compact .hx .hx-heading {
+  padding-block: 16px;
+}
+.gm-shell.reduced-motion .hx button {
+  transition: none;
+}
+.hx :is(.pref-toggle, .audio-processing-toggle) small {
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx button {
+    transition: none;
+  }
+}

@@ -1,9 +1,10 @@
-## HUSHBACK · Modération et cadres animés
+## HUSHBACK · Paramètres et support
 
-- Les membres de l’équipe retrouvent leurs signalements, notes internes, salons privés, réunions et journal dans Modération.
-- Depuis un téléphone, connecte-toi sur [l’espace de modération](https://gamemate-three.vercel.app/moderation) avec le même compte.
-- Les cinq cadres du profil ont chacun leur animation. Tu peux couper les effets dans Paramètres → Apparence → Cadres animés.
-- Le calendrier de distribution de Première vague reste fermé.
+- Ajuste le volume, la couleur, le rendu et ton statut depuis Général. La recherche ouvre directement la section correspondante.
+- Les six rubriques des paramètres ont été revues, y compris les périphériques audio, le vocal et la gestion du compte.
+- Retrouve un ticket par numéro, sujet ou état. Les brouillons restent séparés quand tu changes de ticket dans le centre d’aide.
+- Consulte tes signalements et les réponses aux questions fréquentes. Le formulaire de contact affiche les six catégories et les limites de saisie.
+- Cette mise à jour conserve tes préférences et tes demandes en cours.
 
 ### Installation Windows x64
 
