@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import "../../member.css";
 import { createClient } from "@/lib/supabase/server";
 import ProfileForm from "./profile-form";
 
@@ -18,15 +18,20 @@ export default async function ProfilePage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select(`
+    .select(
+      `
       username,
       display_name,
       bio,
       region,
       date_of_birth,
       avatar_url,
+      banner_url,
+      language,
+      updated_at,
       is_onboarding_complete
-    `)
+    `,
+    )
     .eq("id", user.id)
     .single();
 
@@ -35,44 +40,22 @@ export default async function ProfilePage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#08060F] text-white">
-      <div className="mx-auto max-w-5xl px-5 py-8 md:px-8 md:py-12">
-
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
-        >
-          ← Retour au dashboard
-        </Link>
-
-        <div className="mt-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
-            Compte Hushback
-          </p>
-
-          <h1 className="mt-2 text-3xl font-bold md:text-4xl">
-            Mon profil
-          </h1>
-
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-400">
-            Modifie les informations principales de ton profil Hushback.
-            Ces informations seront également utilisées dans l&apos;application.
-          </p>
-        </div>
-
-        <div className="mt-8">
-          <ProfileForm
-            email={user.email ?? ""}
-            initialProfile={{
-              username: profile.username ?? "",
-              display_name: profile.display_name ?? "",
-              bio: profile.bio ?? "",
-              region: profile.region ?? "",
-              date_of_birth: profile.date_of_birth ?? "",
-            }}
-          />
-        </div>
-      </div>
-    </main>
+    <ProfileForm
+      key={user.id}
+      id={user.id}
+      email={user.email ?? ""}
+      birthday={profile.date_of_birth ?? ""}
+      initialProfile={{
+        username: profile.username ?? "",
+        display_name: profile.display_name ?? "",
+        bio: profile.bio ?? "",
+        region: profile.region ?? "",
+        language: profile.language ?? "",
+        avatar_url: profile.avatar_url ?? "",
+        banner_url: profile.banner_url ?? "",
+        version: profile.updated_at ?? null,
+        complete: true,
+      }}
+    />
   );
 }

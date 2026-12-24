@@ -21,11 +21,13 @@ import {
 import { Banner, I, tabs, type Tab, type Page } from "./shared";
 import { Security, titles } from "./security";
 import { Gaming } from "./gaming";
+import PlayerOverview from "./PlayerOverview";
 
 type Props = {
   onGames: (count: number) => void;
   account: Account;
   start: Tab;
+  startGroup?: Group;
   onProfile: (p: Identity) => void;
   onLogout: () => void;
   logoutError: boolean;
@@ -45,6 +47,7 @@ const lang: Record<string, string> = {
 export default function Drawer({
   account,
   start,
+  startGroup = "games",
   onProfile,
   onGames,
   onLogout,
@@ -62,7 +65,8 @@ export default function Drawer({
   const [identity, setIdentity] = useState<State<Identity>>();
   const [privacy, setPrivacy] = useState<State<Privacy>>();
   const [prefs, setPrefs] = useState<State<Preferences>>();
-  const [group, setGroup] = useState<Group>("games");
+  const [group, setGroup] = useState<Group>(startGroup);
+  const [editing, setEditing] = useState(false);
   const [choices, setChoices] = useState<Catalog>();
   const [fail, setFail] = useState<string[]>([]);
   const [attempt, setAttempt] = useState(0);
@@ -139,7 +143,7 @@ export default function Drawer({
     dialog.current
       ?.querySelector<HTMLElement>("[data-first]")
       ?.focus({ preventScroll: true });
-  }, [page]);
+  }, [page, editing]);
   useEffect(
     () => () => {
       if (avatar) URL.revokeObjectURL(avatar.url);
@@ -167,7 +171,10 @@ export default function Drawer({
     setPending(undefined);
     setMessage("");
     if (target === null) close(false);
-    else setPage(target);
+    else {
+      if (target !== "view" && page !== "view") setEditing(false);
+      setPage(target);
+    }
   }
   function go(target: Page | null) {
     if (running.current || target === page) return;
@@ -209,6 +216,7 @@ export default function Drawer({
         setIdentity({ base: x, value: x });
         setAvatar(undefined);
         onProfile(x);
+        setEditing(false);
       } else if (page === "privacy" && privacy) {
         const x = await savePrivacy(id, privacy.base, privacy.value);
         setPrivacy({ base: x, value: x });
@@ -266,14 +274,15 @@ export default function Drawer({
           "Heure de dernière connexion visible par tes amis.",
         ]
       : [];
-  const editable = tab && page !== "settings" && !missing;
+  const editable =
+    tab && page !== "settings" && !missing && (page !== "profile" || editing);
   const overlay = busy || pending !== undefined;
   return (
     <dialog
       ref={dialog}
       lang="fr"
       aria-labelledby="mb-title"
-      className="mb-drawer"
+      className={page === "profile" ? "mb-drawer mb-player" : "mb-drawer"}
       onCancel={(e) => {
         e.preventDefault();
         if (pending !== undefined) setPending(undefined);
@@ -351,82 +360,119 @@ export default function Drawer({
           {page === "profile" && user && (
             <>
               <Banner user={user} pic={avatar?.url} />
-              <div className="mb-portraits">
-                <label className="mb-link">
-                  <I n="pen" />
-                  Changer l’avatar
-                  <input
-                    type="file"
-                    className="sr-only"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (!file) return;
-                      try {
-                        avatarType(file);
-                        setAvatar({ file, url: URL.createObjectURL(file) });
+              {!editing ? (
+                <>
+                  <div className="ho-actions">
+                    <button
+                      className="ho-primary"
+                      onClick={() => {
+                        setEditing(true);
                         setMessage("");
-                      } catch (err) {
-                        setMessage(explain(err));
-                      }
+                      }}
+                    >
+                      <I n="pen" />
+                      Modifier mon profil
+                    </button>
+                    {profileLink}
+                    <a href="/boutique">
+                      Boutique <I n="next" />
+                    </a>
+                  </div>
+                  <PlayerOverview
+                    user={user}
+                    catalog={choices}
+                    prefs={v}
+                    edit={() => {
+                      setEditing(true);
+                      setMessage("");
                     }}
+                    manage={(group) => {
+                      setGroup(group);
+                      go("gaming");
+                    }}
+                    failed={fail.includes("gaming")}
                   />
-                </label>
-                {profileLink}
-              </div>
-              <div className="mb-fields">
-                <label>
-                  Nom affiché
-                  <input
-                    maxLength={40}
-                    value={user.display_name}
-                    onChange={(e) => edit({ display_name: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Pseudo
-                  <input
-                    maxLength={30}
-                    value={user.username}
-                    onChange={(e) =>
-                      edit({ username: e.target.value.replace(/^@/, "") })
-                    }
-                  />
-                </label>
-                <label className="wide">
-                  Ma bio
-                  <textarea
-                    rows={3}
-                    maxLength={500}
-                    value={user.bio}
-                    onChange={(e) => edit({ bio: e.target.value })}
-                  />
-                  <small>{user.bio.length} / 500</small>
-                </label>
-                <label>
-                  Région
-                  <input
-                    maxLength={60}
-                    value={user.region}
-                    onChange={(e) => edit({ region: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Langue
-                  <input
-                    maxLength={60}
-                    list="mb-languages"
-                    value={user.language}
-                    onChange={(e) => edit({ language: e.target.value })}
-                  />
-                  <datalist id="mb-languages">
-                    {Object.values(lang).map((n) => (
-                      <option key={n} value={n} />
-                    ))}
-                  </datalist>
-                </label>
-              </div>
+                </>
+              ) : (
+                <>
+                  <div className="mb-portraits">
+                    <label className="mb-link">
+                      <I n="pen" />
+                      Changer l’avatar
+                      <input
+                        type="file"
+                        className="sr-only"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (!file) return;
+                          try {
+                            avatarType(file);
+                            setAvatar({ file, url: URL.createObjectURL(file) });
+                            setMessage("");
+                          } catch (err) {
+                            setMessage(explain(err));
+                          }
+                        }}
+                      />
+                    </label>
+                    {profileLink}
+                  </div>
+                  <div className="mb-fields">
+                    <label>
+                      Nom affiché
+                      <input
+                        maxLength={40}
+                        value={user.display_name}
+                        onChange={(e) => edit({ display_name: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Pseudo
+                      <input
+                        maxLength={30}
+                        value={user.username}
+                        onChange={(e) =>
+                          edit({ username: e.target.value.replace(/^@/, "") })
+                        }
+                      />
+                    </label>
+                    <label className="wide">
+                      Ma bio
+                      <textarea
+                        rows={3}
+                        maxLength={500}
+                        value={user.bio}
+                        onChange={(e) => edit({ bio: e.target.value })}
+                      />
+                      <small>{user.bio.length} / 500</small>
+                    </label>
+                    <label>
+                      Région
+                      <input
+                        maxLength={60}
+                        value={user.region}
+                        onChange={(e) => edit({ region: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Langue
+                      <input
+                        maxLength={60}
+                        list="mb-languages"
+                        value={user.language}
+                        onChange={(e) => edit({ language: e.target.value })}
+                      />
+                      <datalist id="mb-languages">
+                        {Object.values(lang).map((n) => (
+                          <option key={n} value={n} />
+                        ))}
+                      </datalist>
+                    </label>
+                  </div>
+                </>
+              )}
               {!user.complete && !dirty && (
                 <a href="/onboarding" className="mb-finish">
                   Compléter mon profil
@@ -437,6 +483,7 @@ export default function Drawer({
           )}
           {page === "gaming" && prefs && v && choices && (
             <Gaming
+              startGroup={group}
               catalog={choices}
               value={v}
               initial={prefs.base}
@@ -571,7 +618,8 @@ export default function Drawer({
                     disabled={busy}
                     onClick={() => {
                       reset();
-                      show(null);
+                      if (page === "profile") setEditing(false);
+                      else show(null);
                     }}
                   >
                     Annuler

@@ -36,7 +36,7 @@ export type MessagesStackParamList = {
 
 export type ProfileStackParamList = {
   ApercuProfil: undefined;
-  Parametres: {games?: boolean} | undefined;
+  Parametres: {games?: boolean; preferences?:boolean} | undefined;
   ParametresApplication: undefined;
   Boutique: undefined;
 };
@@ -94,12 +94,12 @@ function ProfileStackView({ session, pushStatus, retryPush }: {
   return <ProfileStack.Navigator screenOptions={{ headerShown: false }}>
     <ProfileStack.Screen name="ApercuProfil">
       {({ navigation }) => <ProfileScreen session={session}
-        onSettings={() => navigation.navigate("Parametres")}
+        onSettings={(section) => navigation.navigate("Parametres", {games:section==="games", preferences:section==="preferences"})}
         onAppSettings={() => navigation.navigate("ParametresApplication")}
         onShop={() => navigation.navigate("Boutique")} />}
     </ProfileStack.Screen>
     <ProfileStack.Screen name="Parametres">
-      {({ navigation,route }) => <ProfileSettingsScreen session={session} startGames={route.params?.games} onBack={() => navigation.goBack()} />}
+      {({ navigation,route }) => <ProfileSettingsScreen session={session} startGames={route.params?.games} startPreferences={route.params?.preferences} onBack={() => navigation.goBack()} />}
     </ProfileStack.Screen>
     <ProfileStack.Screen name="ParametresApplication">
       {({ navigation }) => <AppSettingsScreen onBack={() => navigation.goBack()}

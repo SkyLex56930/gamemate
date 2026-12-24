@@ -13,12 +13,12 @@ import { useAccentPalette } from "../lib/mobilePreferences";
 import { useAndroidKeyboardOverlap } from "../lib/useAndroidKeyboardOverlap";
 import { MatchPreferencesEditor } from "../components/MatchPreferencesEditor";
 
-export function ProfileSettingsScreen({ session, onBack, startGames }: { startGames?:boolean; session: Session; onBack: () => void }) {
+export function ProfileSettingsScreen({ session, onBack, startGames, startPreferences }: { startGames?:boolean; startPreferences?:boolean; session: Session; onBack: () => void }) {
   const palette = useAccentPalette();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollView>(null);
   const { root, keyboardInset, measureKeyboardOverlap } = useAndroidKeyboardOverlap();
-  const [panel,setPanel]=useState(startGames?1:0);
+  const [panel,setPanel]=useState(startGames?1:startPreferences?2:0);
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
@@ -45,7 +45,8 @@ export function ProfileSettingsScreen({ session, onBack, startGames }: { startGa
   useFocusEffect(useCallback(() => {
     void loadProfile();
     if (startGames) setPanel(1);
-  }, [loadProfile, startGames]));
+    else if (startPreferences) setPanel(2);
+  }, [loadProfile, startGames, startPreferences]));
 
   async function save() {
     if (saving) return;

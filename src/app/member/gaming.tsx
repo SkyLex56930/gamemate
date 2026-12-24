@@ -6,15 +6,17 @@ export function Gaming({
   catalog: c,
   value: v,
   initial,
+  startGroup = "games",
   change,
 }: {
   catalog: Catalog;
   value: Preferences;
   initial: Preferences;
+  startGroup?: keyof Preferences;
   change: (k: keyof Preferences, v: Preferences) => void;
 }) {
   const [slot, setSlot] = useState<number | null>(null);
-  const [section, select] = useState<keyof Preferences>("games");
+  const [section, select] = useState<keyof Preferences>(startGroup);
   const groups = [
     ["games", "Jeux"],
     ["style", "Style"],

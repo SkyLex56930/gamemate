@@ -1,346 +1,231 @@
 "use client";
-
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-
-type ProfileData = {
-  username: string;
-  display_name: string;
-  bio: string;
-  region: string;
-  date_of_birth: string;
-};
-
-type Props = {
-  email: string;
-  initialProfile: ProfileData;
-};
+import {
+  catalog,
+  preferences,
+  verify,
+  type Preferences,
+  type Catalog,
+  type Identity,
+  conflict,
+} from "../../member/data";
+import { Banner, I } from "../../member/shared";
+import PlayerOverview from "../../member/PlayerOverview";
 
 export default function ProfileForm({
+  id,
   email,
+  birthday,
   initialProfile,
-}: Props) {
+}: {
+  id: string;
+  email: string;
+  birthday: string;
+  initialProfile: Identity;
+}) {
   const router = useRouter();
-  const supabase = createClient();
-
-  const [profile, setProfile] =
-    useState<ProfileData>(initialProfile);
-
+  const [details, setDetails] = useState<{
+    catalog: Catalog;
+    prefs: Preferences;
+  }>();
+  const [failed, fail] = useState(false);
+  const [profile, setProfile] = useState(initialProfile);
+  const [draft, setDraft] = useState(initialProfile);
+  const [editing, edit] = useState(false);
+  const [date, setDate] = useState(birthday);
+  const [savedDate, remember] = useState(birthday);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-
-  function updateField(
-    field: keyof ProfileData,
-    value: string
-  ) {
-    setProfile((current) => ({
-      ...current,
-      [field]: value,
-    }));
-  }
-
-  async function saveProfile() {
-    setSaving(true);
-    setMessage("");
-    setError("");
-
-    if (!profile.username.trim()) {
-      setError("Ton pseudo est obligatoire.");
-      setSaving(false);
-      return;
-    }
-
-    if (profile.username.trim().length < 3) {
-      setError(
-        "Ton pseudo doit contenir au moins 3 caractères."
-      );
-      setSaving(false);
-      return;
-    }
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      setError("Session expirée.");
-      setSaving(false);
-      return;
-    }
-
-    const { error: updateError } = await supabase
-      .from("profiles")
-      .update({
-        username: profile.username.trim(),
-        display_name:
-          profile.display_name.trim() || null,
-        bio: profile.bio.trim() || null,
-        region: profile.region.trim() || null,
-        date_of_birth:
-          profile.date_of_birth || null,
-        updated_at: new Date().toISOString(),
+  const [message, tell] = useState("");
+  useEffect(() => {
+    let active = true;
+    Promise.all([catalog(), preferences(id)])
+      .then(([catalog, prefs]) => {
+        if (active) setDetails({ catalog, prefs });
       })
-      .eq("id", user.id);
-
-    if (updateError) {
-      if (
-        updateError.message
-          .toLowerCase()
-          .includes("unique")
-      ) {
-        setError(
-          "Ce pseudo est déjà utilisé par un autre joueur."
-        );
-      } else {
-        setError(updateError.message);
-      }
-
-      setSaving(false);
+      .catch(() => {
+        if (active) fail(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+  const begin = () => {
+    setDraft(profile);
+    setDate(savedDate);
+    edit(true);
+    tell("");
+    window.scrollTo(0, 0);
+  };
+  async function save() {
+    if (saving) return;
+    if (draft.username.trim().length < 3) {
+      tell("Choisis un pseudo d’au moins trois caractères.");
       return;
     }
-
-    setMessage("Profil mis à jour.");
-
-    router.refresh();
-
-    setSaving(false);
+    setSaving(true);
+    tell("");
+    try {
+      await verify(id);
+      const changes = {
+        username: draft.username.trim(),
+        display_name: draft.display_name.trim() || null,
+        bio: draft.bio.trim() || null,
+        region: draft.region.trim() || null,
+        language: draft.language.trim() || null,
+        date_of_birth: date || null,
+        updated_at: new Date().toISOString(),
+      };
+      let query = createClient().from("profiles").update(changes).eq("id", id);
+      if (profile.version) query = query.eq("updated_at", profile.version);
+      const { data, error } = await query.select("updated_at").maybeSingle();
+      if (error) {
+        tell(
+          error.code === "23505"
+            ? "Ce pseudo est déjà utilisé."
+            : "Enregistrement impossible. Vérifie les informations du profil.",
+        );
+        return;
+      }
+      if (!data) {
+        tell(conflict);
+        return;
+      }
+      setProfile({
+        ...draft,
+        username: changes.username,
+        display_name: changes.display_name ?? "",
+        bio: changes.bio ?? "",
+        region: changes.region ?? "",
+        language: changes.language ?? "",
+        version: data.updated_at,
+      });
+      remember(date);
+      edit(false);
+      tell("Profil mis à jour.");
+      window.scrollTo(0, 0);
+      router.refresh();
+    } catch {
+      tell("Vérifie ta session et réessaie.");
+    } finally {
+      setSaving(false);
+    }
   }
-
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-
-      {/* FORMULAIRE */}
-      <section className="rounded-3xl border border-white/10 bg-[#14101F] p-6 md:p-8">
-        <h2 className="text-xl font-bold">
-          Informations générales
-        </h2>
-
-        <p className="mt-2 text-sm text-slate-500">
-          Ces informations sont visibles sur ton profil
-          Hushback selon tes paramètres.
-        </p>
-
-        <div className="mt-8 space-y-6">
-
-          {/* USERNAME */}
-          <div>
-            <label className="text-sm font-medium text-slate-300">
-              Pseudo Hushback
-            </label>
-
-            <input
-              value={profile.username}
-              onChange={(event) =>
-                updateField(
-                  "username",
-                  event.target.value
-                )
-              }
-              maxLength={30}
-              className="mt-2 w-full rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-sm text-white outline-none transition focus:border-violet-500/60"
-            />
-
-            <p className="mt-2 text-xs text-slate-600">
-              Ton identifiant public sur Hushback.
-            </p>
-          </div>
-
-          {/* DISPLAY NAME */}
-          <div>
-            <label className="text-sm font-medium text-slate-300">
-              Nom affiché
-            </label>
-
-            <input
-              value={profile.display_name}
-              onChange={(event) =>
-                updateField(
-                  "display_name",
-                  event.target.value
-                )
-              }
-              maxLength={50}
-              placeholder="Ex : Alex"
-              className="mt-2 w-full rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-violet-500/60"
-            />
-          </div>
-
-          {/* EMAIL */}
-          <div>
-            <label className="text-sm font-medium text-slate-300">
-              Adresse email
-            </label>
-
-            <input
-              value={email}
-              disabled
-              className="mt-2 w-full cursor-not-allowed rounded-xl border border-white/5 bg-white/[0.02] px-4 py-3 text-sm text-slate-500"
-            />
-
-            <p className="mt-2 text-xs text-slate-600">
-              La modification de l&apos;email sera
-              disponible dans Compte & sécurité.
-            </p>
-          </div>
-
-          {/* REGION */}
-          <div>
-            <label className="text-sm font-medium text-slate-300">
-              Région
-            </label>
-
-            <input
-              value={profile.region}
-              onChange={(event) =>
-                updateField(
-                  "region",
-                  event.target.value
-                )
-              }
-              placeholder="Ex : France / Europe"
-              className="mt-2 w-full rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-violet-500/60"
-            />
-          </div>
-
-          {/* DATE */}
-          <div>
-            <label className="text-sm font-medium text-slate-300">
-              Date de naissance
-            </label>
-
-            <input
-              type="date"
-              value={profile.date_of_birth}
-              onChange={(event) =>
-                updateField(
-                  "date_of_birth",
-                  event.target.value
-                )
-              }
-              className="mt-2 w-full rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-sm text-white outline-none transition focus:border-violet-500/60"
-            />
-          </div>
-
-          {/* BIO */}
-          <div>
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-slate-300">
-                Bio
+    <main className="ho-page">
+      <header>
+        <Link href="/" className="ho-wordmark" aria-label="HUSHBACK" />
+        <Link href="/">Retour à l’accueil</Link>
+      </header>
+      <h1 className="sr-only">Mon profil</h1>
+      <Banner user={editing ? draft : profile} />
+      {editing ? (
+        <form
+          className="ho-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <h2>Modifier mon profil</h2>
+          <fieldset disabled={saving} className="ho-fields">
+            {(
+              [
+                ["display_name", "Nom affiché"],
+                ["username", "Pseudo"],
+                ["region", "Région"],
+                ["language", "Langue"],
+              ] as const
+            ).map(([field, label]) => (
+              <label key={field}>
+                {label}
+                <input
+                  required={field === "username"}
+                  maxLength={
+                    field === "display_name"
+                      ? 40
+                      : field === "username"
+                        ? 24
+                        : 60
+                  }
+                  value={draft[field]}
+                  onChange={(e) =>
+                    setDraft({ ...draft, [field]: e.target.value })
+                  }
+                />
               </label>
-
-              <span className="text-xs text-slate-600">
-                {profile.bio.length}/300
-              </span>
-            </div>
-
-            <textarea
-              value={profile.bio}
-              onChange={(event) =>
-                updateField(
-                  "bio",
-                  event.target.value
-                )
-              }
-              maxLength={300}
-              rows={5}
-              placeholder="Parle un peu de toi, de ton style de jeu..."
-              className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-[#0E0A17] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-violet-500/60"
-            />
-          </div>
-
-          {error && (
-            <div className="rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-sm text-red-300">
-              {error}
-            </div>
-          )}
-
-          {message && (
-            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-300">
-              ✓ {message}
-            </div>
-          )}
-
-          <div className="flex flex-wrap gap-3 border-t border-white/10 pt-6">
-            <button
-              type="button"
-              onClick={saveProfile}
-              disabled={saving}
-              className="rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-3 text-sm font-semibold transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {saving
-                ? "Enregistrement..."
-                : "Enregistrer les modifications"}
+            ))}
+            <label className="wide">
+              Présentation
+              <textarea
+                rows={4}
+                maxLength={500}
+                value={draft.bio}
+                onChange={(e) => setDraft({ ...draft, bio: e.target.value })}
+              />
+            </label>
+            <label>
+              E-mail du compte
+              <input readOnly value={email} />
+            </label>
+            <label>
+              Date de naissance
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </label>
+          </fieldset>
+          <div className="ho-actions">
+            <button type="submit" disabled={saving}>
+              {saving ? "Enregistrement…" : "Enregistrer"}
             </button>
-
             <button
               type="button"
-              onClick={() =>
-                router.push("/dashboard")
-              }
-              className="rounded-xl border border-white/10 bg-white/[0.03] px-6 py-3 text-sm font-semibold text-slate-300"
+              disabled={saving}
+              onClick={() => {
+                edit(false);
+                tell("");
+              }}
             >
               Annuler
             </button>
           </div>
-        </div>
-      </section>
-
-      {/* PREVIEW */}
-      <aside className="space-y-5">
-        <div className="rounded-3xl border border-white/10 bg-[#14101F] p-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
-            Aperçu
-          </p>
-
-          <div className="mt-6 text-center">
-            <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border-2 border-violet-400/30 bg-gradient-to-br from-violet-600 to-purple-500 text-3xl font-bold shadow-[0_0_30px_rgba(124,58,237,0.2)]">
-              {(profile.display_name ||
-                profile.username ||
-                "G")
-                .slice(0, 1)
-                .toUpperCase()}
-            </div>
-
-            <h3 className="mt-5 text-xl font-bold">
-              {profile.display_name ||
-                profile.username ||
-                "Hushback"}
-            </h3>
-
-            <p className="mt-1 text-sm text-slate-500">
-              @{profile.username || "player"}
-            </p>
-
-            {profile.region && (
-              <p className="mt-3 text-xs text-slate-400">
-                ◉ {profile.region}
-              </p>
-            )}
+          <p role="status">{message}</p>
+        </form>
+      ) : (
+        <>
+          <div className="ho-actions">
+            <button className="ho-primary" onClick={begin}>
+              <I n="pen" />
+              Modifier mon profil
+            </button>
+            <Link href="/?profil=profil">
+              <I n="profile" />
+              Avatar et aperçu
+            </Link>
+            <Link href="/?profil=privacy">
+              <I n="privacy" />
+              Confidentialité
+            </Link>
+            <Link href="/boutique">
+              Boutique <I n="next" />
+            </Link>
           </div>
-
-          {profile.bio && (
-            <div className="mt-6 border-t border-white/10 pt-5">
-              <p className="text-sm leading-relaxed text-slate-400">
-                {profile.bio}
-              </p>
-            </div>
-          )}
-        </div>
-
-        <div className="rounded-3xl border border-purple-400/10 bg-purple-400/[0.03] p-5">
-          <p className="text-sm font-semibold text-purple-300">
-            Synchronisation Hushback
-          </p>
-
-          <p className="mt-2 text-xs leading-relaxed text-slate-500">
-            Les modifications enregistrées ici
-            utiliseront le même compte que le futur
-            Companion Hushback.
-          </p>
-        </div>
-      </aside>
-    </div>
+          {message && <p role="status">{message}</p>}
+          <PlayerOverview
+            user={profile}
+            prefs={details?.prefs}
+            catalog={details?.catalog}
+            edit={begin}
+            manage={(section) => router.push("/?profil=" + section)}
+            failed={failed}
+          />
+        </>
+      )}
+    </main>
   );
 }

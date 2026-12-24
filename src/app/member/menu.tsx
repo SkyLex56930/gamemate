@@ -1,7 +1,13 @@
 "use client";
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { verify, readProfile, type Account, type Identity } from "./data";
+import {
+  verify,
+  readProfile,
+  type Account,
+  type Identity,
+  type Preferences,
+} from "./data";
 import { I, Face, Banner, Route, tabs, nickname, type Tab } from "./shared";
 const Drawer = lazy(() => import("./drawer"));
 const enTabs = [
@@ -20,6 +26,7 @@ export function useMember(
     external ? null : undefined,
   );
   const [start, setStart] = useState<Tab | null>(null);
+  const [startGroup, setStartGroup] = useState<keyof Preferences>("games");
   const [needsGames, setNeedsGames] = useState(false);
   const [quick, setQuick] = useState(false);
   const [error, setError] = useState(false);
@@ -55,6 +62,25 @@ export function useMember(
           const profile = await readProfile(id).catch(() => null);
           if (!alive || version !== generation) return;
           setAccount({ id, email: data.user.email ?? "", profile });
+          const url = new URL(window.location.href);
+          const target = url.searchParams.get("profil");
+          if (
+            target === "profil" ||
+            target === "games" ||
+            target === "style" ||
+            target === "goal" ||
+            target === "slots" ||
+            target === "privacy"
+          ) {
+            if (target === "profil" || target === "privacy")
+              setStart(target === "profil" ? "profile" : "privacy");
+            else {
+              setStartGroup(target);
+              setStart("gaming");
+            }
+            url.searchParams.delete("profil");
+            window.history.replaceState(window.history.state, "", url);
+          }
           if (profile?.complete) {
             void db
               .from("user_games")
@@ -121,6 +147,7 @@ export function useMember(
     };
   }, [quick]);
   function open(tab: Tab) {
+    setStartGroup("games");
     closeNav();
     setQuick(false);
     setStart(tab);
@@ -296,6 +323,7 @@ export function useMember(
           key={account.id}
           account={account}
           start={start}
+          startGroup={startGroup}
           onProfile={change}
           onGames={(count) => setNeedsGames(!count)}
           onLogout={leave}
