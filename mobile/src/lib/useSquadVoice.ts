@@ -1,3 +1,4 @@
+import { silenceEffects } from "./sounds";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { MediaStream, RTCPeerConnection } from "react-native-webrtc";
@@ -30,6 +31,10 @@ export function useSquadVoice(userId: string) {
   const [muted, setMuted] = useState(false);
   const [participants, setParticipants] = useState<VoicePerson[]>([]);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (status !== "idle") return silenceEffects();
+  }, [status]);
 
   const generation = useRef(0);
   const rtcRef = useRef<RtcApi | null>(null);

@@ -1,3 +1,4 @@
+import { playEffect } from "./sounds";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 import Constants from "expo-constants";
@@ -10,12 +11,18 @@ import { supabase } from "./supabase";
 export type PushStatus = "checking" | "ready" | "expo-go" | "simulator" | "missing-project" | "denied" | "error";
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) => {
+    const kind = notification.request.content.data?.kind;
+    const social = kind === "message" || kind === "friend_request" || kind === "squad_invite";
+    const inApp = social && AppState.currentState === "active";
+    if (inApp) playEffect("notice");
+    return {
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: !inApp,
+      shouldSetBadge: false,
+    };
+  },
 });
 
 type PushData = Record<string, unknown>;

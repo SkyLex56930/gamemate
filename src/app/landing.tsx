@@ -682,6 +682,13 @@ export default function Landing({
               <p>{t.installCopy}</p>
               <Downloads t={t} stats={stats} />
               <small>{t.legacy}</small>
+              <a className="hb-listen" href={accountOrigin + "/audio" + (language === "en" ? "?lang=en" : "")}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M3 10v4m4-8v12m5-15v18m5-13v8m4-6v4"/>
+                </svg>
+                {language === "fr" ? "Écouter les sons du Companion" : "Listen to Companion sounds"}
+                <span aria-hidden="true">→</span>
+              </a>
             </div>
             <div className="hb-stamp" aria-hidden="true" />
           </div>

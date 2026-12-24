@@ -1,3 +1,4 @@
+import { SoundSettingsCard } from "../components/SoundSettingsCard";
 import { Sections } from "../components/HubControls";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
@@ -173,6 +174,7 @@ export function AppSettingsScreen({ onBack, pushStatus, retryPush }: {
     </View>
 
     </>}
+    {panel===1 && <SoundSettingsCard />}
     {panel===1 && <View style={styles.card}>
       <Text style={styles.section}>Notifications</Text>
       <SettingSwitch title="Compteur de messages" hint="Affiche les messages non lus dans la navigation."

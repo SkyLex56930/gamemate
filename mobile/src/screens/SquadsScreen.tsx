@@ -1,3 +1,4 @@
+import { playEffect } from "../lib/sounds";
 import { Sections } from "../components/HubControls";
 import { Avatar } from "../components/Avatar";
 import { SocialHeading, stamp } from "../components/Social";
@@ -168,6 +169,7 @@ export function SquadsScreen({ session, openTab, reminderRequestId }: { session:
     const sent = await perform("message", () => supabase.rpc("send_squad_channel_message", {
       p_squad_id: squad.squad_id, p_channel_id: channelId, p_body: body,
     }), "Message envoyé.");
+    if (sent) playEffect("send");
     if (sent) setDrafts(old=>old[draftKey]===draft ? {...old,[draftKey]:""}:old);
   }
 

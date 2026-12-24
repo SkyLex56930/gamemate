@@ -1,3 +1,4 @@
+import { configureSounds, parseSounds, watchAppAudio, type SoundSettings } from "./sounds";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
@@ -7,6 +8,7 @@ export type Density = "comfortable" | "compact";
 export type SessionReminderMinutes = 0 | 15 | 30 | 60;
 
 export type MobilePreferences = {
+  sounds: SoundSettings;
   accent: Accent;
   messageSize: MessageSize;
   density: Density;
@@ -26,6 +28,7 @@ export const accentPalettes: Record<Accent, { label: string; primary: string; li
 };
 
 const DEFAULTS: MobilePreferences = {
+  sounds: parseSounds(),
   accent: "violet", messageSize: "normal", density: "comfortable", messageBadges: true,
   pushMessages: true, pushFriends: true, pushInvitations: true, sessionReminderMinutes: 30,
   showMessagePreview: false,
@@ -45,6 +48,7 @@ function parsePreferences(raw: string | null): MobilePreferences {
   try {
     const value: Partial<MobilePreferences> = JSON.parse(raw);
     return {
+      sounds: parseSounds(value.sounds),
       accent: value.accent && value.accent in accentPalettes ? value.accent : DEFAULTS.accent,
       messageSize: value.messageSize === "large" ? "large" : "normal",
       density: value.density === "compact" ? "compact" : "comfortable",
@@ -78,6 +82,9 @@ export function MobilePreferencesProvider({ children }: { children: ReactNode })
     if (loaded) void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(preferences))
       .catch((error) => console.error("Enregistrement des préférences mobile :", error));
   }, [preferences, loaded]);
+
+  useEffect(watchAppAudio, []);
+  useEffect(() => { configureSounds(preferences.sounds); }, [preferences.sounds]);
 
   const value = useMemo(() => ({
     preferences,

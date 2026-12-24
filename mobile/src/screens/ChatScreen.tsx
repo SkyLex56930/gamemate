@@ -1,3 +1,4 @@
+import { beforeVoiceNote, playEffect, silenceEffects } from "../lib/sounds";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -38,6 +39,23 @@ export function ChatScreen({ session, navigation, route }: Props) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder, 250);
   const { startCall, busy: callBusy } = useDirectCalls();
+  const preparing = useRef(false);
+  const mounted = useRef(false);
+  const quiet = useRef<(() => void) | null>(null);
+  const resumeSounds = useCallback(async () => {
+    if (!quiet.current) return;
+    quiet.current();
+    quiet.current = null;
+    await setAudioModeAsync({ playsInSilentMode: false, allowsRecording: false })
+      .catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; void resumeSounds(); };
+  }, [resumeSounds]);
+  useEffect(() => {
+    if (recorderState.isRecording) return () => { void resumeSounds(); };
+  }, [recorderState.isRecording, resumeSounds]);
 
   const load = useCallback(async () => {
     const currentRequest = ++request.current;
@@ -76,6 +94,7 @@ export function ChatScreen({ session, navigation, route }: Props) {
     setError("");
     try {
       await sendMessage(conversationId, body);
+      playEffect("send");
       atBottom.current = true;
       setDraft(current => current === draft ? "" : current);
       await load();
@@ -92,28 +111,35 @@ export function ChatScreen({ session, navigation, route }: Props) {
   }
 
   async function startRecording() {
-    if (sendingVoice || recorderState.isRecording) return;
-    const permission = await AudioModule.requestRecordingPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert("Microphone", "Autorise HUSHBACK à utiliser le micro pour envoyer un message vocal.");
-      return;
-    }
+    if (preparing.current || quiet.current || sendingVoice || recorderState.isRecording) return;
+    preparing.current = true;
     try {
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Microphone", "Autorise HUSHBACK à utiliser le micro pour envoyer un message vocal.");
+        return;
+      }
       setError("");
+      if (!mounted.current || !navigation.isFocused()) return;
+      await beforeVoiceNote();
+      if (!mounted.current || !navigation.isFocused()) return;
+      quiet.current = silenceEffects();
       await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
       await recorder.prepareToRecordAsync();
+      if (!mounted.current || !navigation.isFocused()) { await resumeSounds(); return; }
       recorder.record({ forDuration: MAX_VOICE_DURATION_SECONDS });
     } catch (cause) {
+      await resumeSounds();
       console.error("Messages / enregistrement mobile :", cause);
       setError("Impossible de démarrer l’enregistrement vocal.");
-    }
+    } finally { preparing.current = false; }
   }
 
   async function stopRecording(send = true) {
     if (!recorderState.isRecording) return;
     const duration = Math.max(1, Math.round(recorderState.durationMillis / 1000));
-    await recorder.stop();
-    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
+    try { await recorder.stop(); } finally { await resumeSounds(); }
+    playEffect("stop");
     if (!send || !recorder.uri) return;
     if (duration < 1) { setError("Le message vocal est trop court."); return; }
     setSendingVoice(true);
@@ -132,6 +158,7 @@ export function ChatScreen({ session, navigation, route }: Props) {
         await supabase.storage.from(VOICE_MESSAGE_BUCKET).remove([path]);
         throw sendError;
       }
+      playEffect("success");
       await load();
     } catch (cause) {
       console.error("Messages / vocal mobile :", cause);

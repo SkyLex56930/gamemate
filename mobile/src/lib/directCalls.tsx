@@ -1,3 +1,4 @@
+import { ringUntil, silenceEffects } from "./sounds";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,6 +11,7 @@ import { theme } from "../theme/theme";
 type CallStatus = "ringing" | "active" | "declined" | "missed" | "cancelled" | "ended";
 type DirectCall = {
   id: string; caller_id: string; callee_id: string; status: CallStatus;
+  recipient_online_at_start?: boolean;
   media_mode?: "audio" | "video"; started_at: string; expires_at: string;
   other_user_id?: string; other_display_name?: string | null;
   other_username?: string | null; other_avatar_url?: string | null;
@@ -50,6 +52,17 @@ export function DirectCallsProvider({ session, children }: { session: Session; c
   const connectingRef = useRef(false);
 
   useEffect(() => { callRef.current = call; }, [call]);
+
+  const ringMode = loading || call?.status !== "ringing" ? null
+    : call.callee_id === userId ? "incoming"
+    : call.caller_id !== userId ? null
+    : call.recipient_online_at_start === false ? "offline" : "outgoing";
+  useEffect(() => {
+    if (ringMode && call?.expires_at) return ringUntil(ringMode, Date.parse(call.expires_at));
+  }, [ringMode, call?.id, call?.expires_at]);
+  useEffect(() => {
+    if (call?.status === "active") return silenceEffects();
+  }, [call?.status]);
 
   const releaseMedia = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -208,10 +221,13 @@ export function DirectCallsProvider({ session, children }: { session: Session; c
   }
 
   async function endCall() {
-    if (!call) return;
+    if (!call || loading) return;
+    setLoading(true);
     sendSignal({ to: call.caller_id === userId ? call.callee_id : call.caller_id, kind: "leave" });
-    await supabase.rpc("end_direct_call_v16", { p_call_id: call.id });
-    releaseMedia(); setCall(null);
+    try {
+      await supabase.rpc("end_direct_call_v16", { p_call_id: call.id });
+      releaseMedia(); setCall(null);
+    } finally { setLoading(false); }
   }
 
   function toggleMute() {

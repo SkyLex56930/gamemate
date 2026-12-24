@@ -1,3 +1,4 @@
+import { playEffect } from "../lib/sounds";
 import { useCallback, useRef, useState } from "react";
 import { Alert } from "react-native";
 import type { Session } from "@supabase/supabase-js";
@@ -128,6 +129,7 @@ export function AppNavigator({ session }: { session: Session }) {
   const navigation = useNavigationContainerRef<TabParamList>();
   const [unread, setUnread] = useState(0);
   const onUnreadChange = useCallback((count: number) => setUnread(count), []);
+  const currentTab = useRef<string | null>(null);
   const pendingPush = useRef<Record<string, unknown> | null>(null);
   const reminderRequest = useRef(0);
 
@@ -195,7 +197,14 @@ export function AppNavigator({ session }: { session: Session }) {
     else navigation.navigate("Profil", { screen: tab === "Boutique" ? "Boutique" : "ApercuProfil" });
   }
 
-  return <NavigationContainer ref={navigation} onReady={() => {
+  return <NavigationContainer ref={navigation} onStateChange={(state) => {
+    if (!state) return;
+    const next = state.routes[state.index]?.name;
+    if (currentTab.current && currentTab.current !== next) playEffect("nav");
+    currentTab.current = next;
+  }} onReady={() => {
+    const state = navigation.getRootState();
+    currentTab.current = state?.routes[state.index]?.name ?? null;
     if (pendingPush.current) {
       const data = pendingPush.current;
       pendingPush.current = null;

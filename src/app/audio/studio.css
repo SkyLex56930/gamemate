@@ -1,0 +1,338 @@
+.hs-audio {
+  background:
+    radial-gradient(ellipse at 18% 0%, #281538 0%, transparent 55%), #0a0910;
+  min-height: 100dvh;
+  color: #faf8ff;
+  font: 550 14px/1.5 var(--hb-font);
+}
+.hs-frame {
+  margin: auto;
+  max-width: 930px;
+  padding: 0 18px 24px;
+}
+.hs-frame nav,
+.hs-frame header,
+.hs-row,
+.hs-mix,
+.hs-wave,
+.hs-effects button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.hs-frame nav {
+  height: 86px;
+  gap: 12px;
+}
+.hs-frame nav a {
+  font-size: 13px;
+  font-weight: 700;
+  color: #e5caef;
+  text-align: right;
+}
+.hs-frame nav a:hover {
+  color: white;
+}
+.hs-mark {
+  background: url(/hushback/logo.svg) no-repeat center/contain;
+  width: 150px;
+  height: 51px;
+  flex-shrink: 0;
+}
+.hs-body {
+  background: #191521;
+  border: 1px solid #ffffff21;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 22px 100px #0005;
+}
+.hs-frame header {
+  padding: 30px;
+  gap: 20px;
+  border-bottom: 1px solid #ffffff20;
+  background:
+    linear-gradient(100deg, #181022 6%, #211228b3 58%, #160c2a52),
+    url(/hushback/horizon.webp) 60% 51% / cover;
+}
+.hs-frame h1 {
+  font: 400 clamp(38px, 6.4vw, 60px) / 1.12 var(--hb-display);
+  letter-spacing: 0.01em;
+}
+.hs-frame h1 em {
+  color: #f7a8ff;
+  font-style: normal;
+}
+.hs-frame h2 {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hs-frame header p {
+  color: #e4daef;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 8px;
+  max-width: 49ch;
+}
+.hs-mix {
+  background: #0d0a17e8;
+  padding: 5px 13px 5px 6px;
+  border: 1px solid #ffffff28;
+  border-radius: 40px;
+  gap: 7px;
+}
+.hs-mix button {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  width: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: #e7adff;
+}
+.hs-mix button:hover {
+  background: #ffffff16;
+}
+.hs-mix input {
+  width: 102px;
+  accent-color: #e391fa;
+  cursor: pointer;
+}
+.hs-mix output {
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  min-width: 42px;
+  text-align: right;
+}
+.hs-body section {
+  padding: 22px 30px 28px;
+}
+.hs-body section p:not(:empty) {
+  border: 1px solid #ffe4a844;
+  background: #ffca7622;
+  color: #ffddad;
+  margin: 10px 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.hs-rings,
+.hs-effects {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.hs-frame button {
+  border-radius: 12px;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.hs-frame button:disabled {
+  opacity: 0.55;
+}
+.hs-rings button,
+.hs-effects button {
+  --tone: #ee98ff;
+  border: 1px solid #ffffff21;
+  background: #100e18;
+  text-align: left;
+  padding: 14px 16px;
+  font-weight: 720;
+}
+.hs-rings button {
+  border-radius: 16px;
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--tone) 12%, transparent),
+      transparent 90%
+    ),
+    #100e18;
+}
+.hs-rings button.hs-aurora {
+  --tone: #63e7da;
+}
+.hs-rings button.hs-classic {
+  --tone: #b4bded;
+}
+.hs-rings strong {
+  font-size: 17px;
+  font-weight: 800;
+}
+.hs-rings small {
+  display: block;
+  color: #cecade;
+  font-size: 12px;
+  font-weight: 550;
+  margin-top: 2px;
+}
+.hs-wave {
+  height: 42px;
+  gap: 1px;
+  margin-top: 14px;
+  color: var(--tone);
+}
+.hs-wave b {
+  display: block;
+  flex: 1;
+  background: currentColor;
+  border-radius: 4px;
+  opacity: 0.86;
+}
+.hs-audio i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  border: 1.6px solid currentColor;
+  color: var(--tone);
+}
+.hs-wave i {
+  margin-right: 10px;
+}
+.hs-audio i:before {
+  content: "";
+  width: 8px;
+  height: 9px;
+  background: currentColor;
+  clip-path: polygon(5% 0, 100% 50%, 5% 100%);
+  margin-left: 2px;
+}
+.hs-audio [aria-pressed="true"] i:before {
+  clip-path: none;
+  width: 8px;
+  height: 8px;
+  margin: 0;
+  border-radius: 1px;
+}
+.hs-frame
+  :is(.hs-effects, .hs-rings)
+  button:is(:hover:enabled, [aria-pressed="true"]) {
+  border-color: var(--tone);
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--tone) 23%, transparent),
+      transparent 118%
+    ),
+    #100e18;
+}
+.hs-row {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+  border-top: 1px solid #ffffff1a;
+  padding-top: 18px;
+}
+.hs-switch {
+  background: #100e18;
+  border: 1px solid #ffffff1c;
+  border-radius: 13px;
+  padding: 3px;
+  display: flex;
+}
+.hs-switch button {
+  font-size: 13px;
+  padding: 7px 14px;
+  border: 1px solid transparent;
+  color: #cbc0df;
+  border-radius: 10px;
+  font-weight: 750;
+}
+.hs-switch button[aria-pressed="true"] {
+  background: #a93df921;
+  border-color: #da92ff8a;
+  color: #e797ff;
+}
+.hs-switch button:hover {
+  color: white;
+}
+.hs-effects {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.hs-effects button {
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+  min-height: 46px;
+}
+.hs-frame footer {
+  padding: 16px 6px;
+  text-align: center;
+  color: #c5bcd3;
+  font-size: 12px;
+}
+@media (max-width: 680px) {
+  .hs-frame {
+    padding-inline: 12px;
+  }
+  .hs-frame nav {
+    height: 66px;
+  }
+  .hs-mark {
+    width: 115px;
+    height: 42px;
+  }
+  .hs-frame nav a {
+    font-size: 11px;
+  }
+  .hs-frame header {
+    flex-direction: column;
+    align-items: start;
+    padding: 22px;
+    gap: 12px;
+  }
+  .hs-mix {
+    width: 100%;
+    padding-block: 3px;
+  }
+  .hs-mix input {
+    flex: 1;
+    min-width: 45px;
+  }
+  .hs-body section {
+    padding: 16px;
+  }
+  .hs-body {
+    border-radius: 18px;
+  }
+  .hs-rings {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .hs-rings button {
+    display: grid;
+    grid-template-columns: 48% 52%;
+    padding: 13px;
+  }
+  .hs-rings strong {
+    font-size: 15px;
+  }
+  .hs-wave {
+    grid-row: 1/3;
+    grid-column: 2;
+    margin: 0;
+    align-self: center;
+    height: 36px;
+  }
+  .hs-effects button {
+    padding: 11px;
+    gap: 6px;
+  }
+}
+@media (max-width: 475px) {
+  .hs-effects {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs-frame button {
+    transition: none;
+  }
+}

@@ -2,7 +2,7 @@
   "expo": {
     "name": "HUSHBACK",
     "slug": "gamemate",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "orientation": "portrait",
     "icon": "./assets/hushback/icon.png",
     "userInterfaceStyle": "dark",
@@ -39,11 +39,11 @@
       "supportsTablet": true,
       "icon": "./assets/hushback/icon.png",
       "bundleIdentifier": "com.skylex.gamemate",
-      "buildNumber": "3"
+      "buildNumber": "4"
     },
     "android": {
       "package": "com.skylex.gamemate",
-      "versionCode": 5,
+      "versionCode": 6,
       "adaptiveIcon": {
         "foregroundImage": "./assets/hushback/adaptive-foreground.png",
         "backgroundImage": "./assets/hushback/adaptive-background.png",
