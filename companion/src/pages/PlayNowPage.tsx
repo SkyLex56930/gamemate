@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { Icon, type IconName } from "../components/Icon";
+import { GameTile, PartySlots } from "../components/SessionKit";
 import "./PlayNowPage.css";
 
 type UserGame = {
@@ -51,11 +52,36 @@ type MateResult = {
   is_primary: boolean | null;
 };
 
-const searchModes: Array<{ id: SearchMode; title: string; time: string; description: string }> = [
-  { id: "fast", title: "Rapide", time: "Plus de profils", description: "Peu de filtres pour trouver quelqu'un rapidement." },
-  { id: "balanced", title: "Équilibré", time: "Recommandé", description: "Priorise rang, rôle, mode et micro sans bloquer la recherche." },
-  { id: "precise", title: "Précis", time: "Plus ciblé", description: "Garde les profils proches de ton rang et de ton rôle." },
+const searchModes: Array<{
+  id: SearchMode;
+  title: string;
+  icon: IconName;
+  description: string;
+}> = [
+  {
+    id: "fast",
+    title: "Rapide",
+    icon: "zap",
+    description: "Affiche tous les profils qui respectent tes filtres.",
+  },
+  {
+    id: "balanced",
+    title: "Équilibré",
+    icon: "gauge",
+    description:
+      "Priorité aux profils proches de ton rang, de ton rôle et de ton mode de jeu.",
+  },
+  {
+    id: "precise",
+    title: "Précis",
+    icon: "target",
+    description:
+      "Écarte les profils dont le rang ou le rôle renseigné diffère du tien.",
+  },
 ];
+function gameKey(game: UserGame) {
+  return JSON.stringify([game.game_id, game.platform_id ?? game.platformName]);
+}
 
 export default function PlayNowPage({
   session,
@@ -66,214 +92,491 @@ export default function PlayNowPage({
   onOpenProfile,
   onOpenSettings,
 }: PlayNowProps) {
-  const primaryGame = useMemo(
-    () => userGames.find((game) => game.is_primary) ?? userGames[0] ?? null,
-    [userGames]
-  );
-  const [selectedGameId, setSelectedGameId] = useState(primaryGame?.game_id ?? "");
-  const selectedGame = userGames.find((game) => game.game_id === selectedGameId) ?? primaryGame ?? null;
-  const defaultIntent = lookingFor.find((option) => option.slug === "play-now") ?? lookingFor[0] ?? null;
-  const [intentId, setIntentId] = useState(defaultIntent?.id ?? "");
-  const [micRequired, setMicRequired] = useState(selectedGame?.mic_enabled ?? true);
-  const [crossplay, setCrossplay] = useState(selectedGame?.crossplay_enabled ?? true);
+  const [picked, setPicked] = useState("");
+  const selectedGame =
+    userGames.find((g) => gameKey(g) === picked) ??
+    userGames.find((g) => g.is_primary) ??
+    userGames[0] ??
+    null;
+  const key = selectedGame ? gameKey(selectedGame) : "";
+  const [preferences, setPreferences] = useState<{
+    key: string;
+    mic: boolean;
+    cross: boolean;
+  } | null>(null);
+  const filters =
+    preferences?.key === key
+      ? preferences
+      : {
+          key,
+          mic: selectedGame?.mic_enabled ?? true,
+          cross: selectedGame?.crossplay_enabled ?? true,
+        };
+  const { mic: micRequired, cross: crossplay } = filters;
+  const [intentId, setIntentId] = useState("");
+  const selectedIntent =
+    lookingFor.find((o) => o.id === intentId) ??
+    lookingFor.find((o) => o.slug === "play-now") ??
+    lookingFor[0];
   const [partySize, setPartySize] = useState(2);
   const [searchMode, setSearchMode] = useState<SearchMode>("balanced");
+  const mode = searchModes.find((m) => m.id === searchMode)!;
   const [status, setStatus] = useState<SearchStatus>("idle");
   const [results, setResults] = useState<MateResult[]>([]);
   const [error, setError] = useState("");
-
-  const selectedIntent = lookingFor.find((option) => option.id === intentId) ?? defaultIntent;
-
+  const request = useRef<AbortController | null>(null);
   useEffect(() => {
-    if (!selectedGameId && primaryGame?.game_id) setSelectedGameId(primaryGame.game_id);
-  }, [primaryGame?.game_id, selectedGameId]);
+    resetSearch();
+    return () => request.current?.abort();
+  }, [key, session?.user.id]);
 
-  function changeGame(gameId: string) {
-    setSelectedGameId(gameId);
-    const game = userGames.find((item) => item.game_id === gameId);
-    if (game) {
-      setMicRequired(game.mic_enabled);
-      setCrossplay(game.crossplay_enabled);
-    }
+  function resetSearch() {
+    request.current?.abort();
+    request.current = null;
     setStatus("idle");
     setResults([]);
     setError("");
   }
 
   async function startSearch() {
-    if (!session) {
-      onLogin();
-      return;
-    }
-    if (!selectedGame) {
-      setError("Ajoute au moins un jeu à ton profil avant de lancer une recherche.");
-      setStatus("error");
-      return;
-    }
-
+    if (!session) return onLogin();
+    if (!selectedGame || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
     setError("");
     setResults([]);
     setStatus("searching");
-    const gameId = Number(selectedGame.game_id);
-    if (!Number.isFinite(gameId)) {
-      setError("Le jeu sélectionné possède un identifiant invalide.");
-      setStatus("error");
-      return;
-    }
+    try {
+      const gameId = Number(selectedGame.game_id);
+      if (!Number.isFinite(gameId)) throw Error("Invalid game");
+      const { data, error: rpcError } = await supabase
+        .rpc("find_mates_profiles", {
+          p_game_id: gameId,
+          p_allow_crossplay: crossplay,
+        })
+        .abortSignal(controller.signal);
+      if (controller.signal.aborted) return;
+      if (rpcError) throw rpcError;
+      let candidates = (data ?? []) as MateResult[];
+      if (micRequired)
+        candidates = candidates.filter((candidate) => candidate.mic_enabled);
+      if (!crossplay && selectedGame.platformName) {
+        candidates = candidates.filter(
+          (candidate) => candidate.platform_name === selectedGame.platformName,
+        );
+      }
+      if (searchMode === "precise") {
+        candidates = candidates.filter((candidate) => {
+          const sameRank =
+            !selectedGame.rank_text ||
+            !candidate.rank_text ||
+            candidate.rank_text === selectedGame.rank_text;
+          const sameRole =
+            !selectedGame.role_text ||
+            !candidate.role_text ||
+            candidate.role_text === selectedGame.role_text;
+          return sameRank && sameRole;
+        });
+      }
+      if (searchMode === "balanced") {
+        candidates = [...candidates].sort(
+          (a, b) =>
+            matchSignals(b, selectedGame, micRequired) -
+            matchSignals(a, selectedGame, micRequired),
+        );
+      }
 
-    const { data, error: rpcError } = await supabase.rpc("find_mates_profiles", {
-      p_game_id: gameId,
-      p_allow_crossplay: crossplay,
-    });
+      setResults(candidates.slice(0, Math.max(1, partySize - 1) * 6));
 
-    if (rpcError) {
-      console.error("Play Now / find_mates_profiles:", rpcError);
-      setError("Impossible de lancer la recherche pour le moment.");
-      setStatus("error");
-      return;
+      setStatus("results");
+    } catch {
+      if (!controller.signal.aborted) {
+        setError("Recherche impossible. Vérifie ta connexion et réessaie.");
+        setStatus("error");
+      }
+    } finally {
+      if (request.current === controller) request.current = null;
     }
-
-    let candidates = (data ?? []) as MateResult[];
-    if (micRequired) candidates = candidates.filter((candidate) => candidate.mic_enabled);
-    if (!crossplay && selectedGame.platformName) {
-      candidates = candidates.filter((candidate) => candidate.platform_name === selectedGame.platformName);
-    }
-    if (searchMode === "precise") {
-      candidates = candidates.filter((candidate) => {
-        const sameRank = !selectedGame.rank_text || !candidate.rank_text || candidate.rank_text === selectedGame.rank_text;
-        const sameRole = !selectedGame.role_text || !candidate.role_text || candidate.role_text === selectedGame.role_text;
-        return sameRank && sameRole;
-      });
-    }
-    if (searchMode === "balanced") {
-      candidates = [...candidates].sort((a, b) => matchSignals(b, selectedGame, micRequired) - matchSignals(a, selectedGame, micRequired));
-    }
-
-    setResults(candidates.slice(0, Math.max(1, partySize - 1) * 6));
-    setStatus("results");
   }
 
-  function resetSearch() {
-    setStatus("idle");
-    setResults([]);
-    setError("");
-  }
-
-  if (!session) {
+  if (!session)
     return (
-      <section className="pnx-locked">
-        <span><Icon name="play" size={28} /></span><div><small>PLAY NOW</small><h1>Lance ta prochaine session.</h1>
-          <p>Connecte-toi pour préparer une recherche avec tes vrais jeux et préférences.</p>
-          <button type="button" onClick={onLogin}>Se connecter</button></div>
+      <section className="hb-session hbq hbq-center">
+        <Icon name="lock" size={30} />
+        <h1>Jouer maintenant</h1>
+        <p>
+          Connecte-toi pour trouver des joueurs avec tes jeux et tes
+          préférences.
+        </p>
+        <button type="button" onClick={onLogin}>
+          Se connecter
+        </button>
       </section>
     );
-  }
-
-  if (status === "searching") {
-    return <SearchingView game={selectedGame} intent={selectedIntent?.label ?? null} onCancel={resetSearch} />;
-  }
-
-  if (status === "results") {
-    return <ResultsView game={selectedGame} results={results} onRetry={() => void startSearch()}
-      onEdit={resetSearch} onOpenProfile={onOpenProfile} />;
-  }
+  if (status === "searching")
+    return (
+      <section className="hb-session hbq hbq-center">
+        <div className="hbq-radar">
+          <img src="/hushback/ghost.svg" alt="" />
+        </div>
+        <span className="hb-label" role="status">
+          Recherche en cours…
+        </span>
+        <h1>{selectedGame?.gameName}</h1>
+        <p>
+          {[selectedIntent?.label, partySize + " joueurs", mode.title]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        <button type="button" onClick={resetSearch}>
+          Annuler la recherche
+        </button>
+      </section>
+    );
+  if (status === "results")
+    return (
+      <ResultsView
+        game={selectedGame}
+        results={results}
+        onRetry={() => void startSearch()}
+        onEdit={resetSearch}
+        onOpenProfile={onOpenProfile}
+      />
+    );
 
   return (
-    <div className="pnx">
-      <header className="pnx-header">
-        <div><span className="pnx-eyebrow">RECHERCHE RAPIDE</span><h1>Jouer maintenant</h1>
-          <p>Choisis ton jeu et le type de partie que tu veux rejoindre.</p></div>
-        <div className="pnx-steps"><span className="active"><b>1</b>Jeu</span><i /><span className="active"><b>2</b>Session</span><i /><span><b>3</b>Résultats</span></div>
+    <div className="hb-session hbq">
+      <header className="hb-heading">
+        <div>
+          <span className="hb-label">Recherche de joueurs</span>
+          <h1>Jouer maintenant</h1>
+        </div>
+        {profileCompletion < 70 && onOpenSettings && (
+          <button
+            className="hbq-profile"
+            type="button"
+            onClick={onOpenSettings}
+            title="Ajoute ton rang et ton rôle pour affiner la recherche"
+          >
+            <span
+              style={{
+                background:
+                  "conic-gradient(var(--hb-accent) " +
+                  profileCompletion +
+                  "%,#ffffff15 0)",
+              }}
+            >
+              {profileCompletion} %
+            </span>
+            Compléter mon profil <Icon name="arrow-right" size={15} />
+          </button>
+        )}
       </header>
-
-      {profileCompletion < 70 && (
-        <button type="button" className="pnx-profile-tip" onClick={onOpenSettings}>
-          <span><Icon name="sparkles" /></span><span><strong>Ton profil est complété à {profileCompletion}%</strong>
-            <small>Ajoute ton rang, ton rôle et ton Gaming DNA pour des recherches plus précises.</small></span><b>Compléter <Icon name="arrow-right" size={14} /></b>
-        </button>
-      )}
-
-      <section className="pnx-section pnx-game-section">
-        <header><div><span className="pnx-number">01</span><div><small>CHOISIS TON JEU</small><h2>À quoi veux-tu jouer ?</h2></div></div>
-          {selectedGame && <span className="pnx-selected-label">Sélectionné · {selectedGame.platformName ?? "Plateforme inconnue"}</span>}</header>
-        <div className="pnx-games">
-          {userGames.map((game, index) => (
-            <button type="button" key={`${game.game_id}-${game.platform_id ?? "none"}`}
-              className={game.game_id === selectedGame?.game_id ? "active" : ""} onClick={() => changeGame(game.game_id)}>
-              <span className={`pnx-game-cover tone-${index % 4}`}><b>{game.gameName.slice(0, 2).toUpperCase()}</b>{game.is_primary && <i>PRINCIPAL</i>}</span>
-              <span><strong>{game.gameName}</strong><small>{game.platformName ?? "Plateforme inconnue"}</small></span>
-              <em>{game.game_id === selectedGame?.game_id ? <Icon name="check" size={15} /> : null}</em>
-            </button>
-          ))}
-          {userGames.length === 0 && <button className="pnx-add-game" type="button" onClick={onOpenSettings}><Icon name="plus" /><span><strong>Ajouter un jeu</strong><small>Configure ton profil</small></span></button>}
+      <div className="hb-layout">
+        <div className="hb-panel hbq-controls">
+          <section>
+            <div className="hbq-row">
+              <h2>À quoi veux-tu jouer ?</h2>
+              {userGames.length > 0 && onOpenSettings && (
+                <button
+                  type="button"
+                  className="hbq-manage"
+                  onClick={onOpenSettings}
+                >
+                  <Icon name="edit" size={15} />
+                  Gérer mes jeux
+                </button>
+              )}
+            </div>
+            <div className="hbq-games">
+              {userGames.map((game) => (
+                <button
+                  type="button"
+                  key={gameKey(game)}
+                  aria-pressed={gameKey(game) === key}
+                  onClick={() => {
+                    if (gameKey(game) !== key) {
+                      setPicked(gameKey(game));
+                      setPreferences(null);
+                      resetSearch();
+                    }
+                  }}
+                >
+                  <GameTile id={game.game_id} name={game.gameName} />
+                  <span>
+                    <strong>{game.gameName}</strong>
+                    <small>
+                      {[game.platformName, game.is_primary ? "Principal" : null]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                  </span>
+                  {key === gameKey(game) && (
+                    <i>
+                      <Icon name="check" size={14} />
+                    </i>
+                  )}
+                </button>
+              ))}
+              {userGames.length <= 1 && onOpenSettings && (
+                <button
+                  type="button"
+                  className="hbq-add"
+                  onClick={onOpenSettings}
+                >
+                  <Icon name="plus" size={17} />
+                  Ajouter un jeu
+                </button>
+              )}
+            </div>
+          </section>
+          <section className="hbq-session">
+            <div>
+              <h2>Ambiance</h2>
+              <div className="hbq-choices">
+                {lookingFor.map((o) => (
+                  <button
+                    type="button"
+                    key={o.id}
+                    aria-pressed={o.id === selectedIntent?.id}
+                    onClick={() => setIntentId(o.id)}
+                  >
+                    <Icon name={intentIcon(o.slug)} size={16} />
+                    {o.label}
+                  </button>
+                ))}
+                {!lookingFor.length && (
+                  <p>Session libre. Ajoute tes préférences dans ton profil.</p>
+                )}
+              </div>
+            </div>
+            <div>
+              <h2>Taille du groupe</h2>
+              <div className="hbq-choices hbq-size">
+                {[2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-label={n + " joueurs, toi compris"}
+                    aria-pressed={partySize === n}
+                    onClick={() => setPartySize(n)}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+          <section>
+            <h2>Mode de recherche</h2>
+            <div className="hbq-choices hbq-modes">
+              {searchModes.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setSearchMode(m.id)}
+                  aria-pressed={searchMode === m.id}
+                >
+                  <Icon name={m.icon} size={17} />
+                  {m.title}
+                </button>
+              ))}
+            </div>
+            <p aria-live="polite">{mode.description}</p>
+          </section>
         </div>
-      </section>
-
-      <div className="pnx-config-grid">
-        <section className="pnx-section">
-          <header><div><span className="pnx-number">02</span><div><small>TYPE DE SESSION</small><h2>Quelle ambiance ?</h2></div></div></header>
-          <div className="pnx-intents">
-            {lookingFor.map((option) => <button type="button" key={option.id} className={intentId === option.id ? "active" : ""}
-              onClick={() => setIntentId(option.id)}><span><Icon name={intentIcon(option.slug)} /></span>{option.label}</button>)}
-            {lookingFor.length === 0 && <p className="pnx-inline-empty">Ajoute ce que tu recherches depuis ton profil.</p>}
+        <aside className="hb-panel hbq-summary" aria-label="Ta session">
+          <div className="hbq-cover">
+            <span className="hb-label">Ta session</span>
+            <div>
+              <GameTile
+                id={selectedGame?.game_id ?? null}
+                name={selectedGame?.gameName ?? null}
+              />
+              <div>
+                <h2>{selectedGame?.gameName ?? "Choisis un jeu"}</h2>
+                <p>
+                  {[selectedGame?.platformName, selectedIntent?.label]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+            </div>
           </div>
-          <div className="pnx-party-size"><span><strong>Taille du groupe</strong><small>Nombre total de joueurs souhaité</small></span>
-            <div>{[2,3,4,5].map((size) => <button key={size} type="button" className={partySize === size ? "active" : ""} onClick={() => setPartySize(size)}>{size}</button>)}</div></div>
-        </section>
-
-        <section className="pnx-section">
-          <header><div><span className="pnx-number">03</span><div><small>PRÉCISION</small><h2>Comment chercher ?</h2></div></div></header>
-          <div className="pnx-modes">
-            {searchModes.map((mode) => <button type="button" key={mode.id} className={searchMode === mode.id ? "active" : ""} onClick={() => setSearchMode(mode.id)}>
-              <span><strong>{mode.title}</strong><small>{mode.time}</small></span><p>{mode.description}</p><i>{searchMode === mode.id ? <Icon name="check" size={15} /> : null}</i></button>)}
+          <div className="hbq-details">
+            <div className="hbq-row">
+              <div>
+                <strong>{partySize} joueurs</strong>
+                <small>Toi compris</small>
+              </div>
+              <PartySlots size={partySize} />
+            </div>
+            <div className="hbq-switches">
+              <Toggle
+                icon="mic"
+                label="Micro requis"
+                checked={micRequired}
+                onChange={() =>
+                  setPreferences({ ...filters, mic: !micRequired })
+                }
+              />
+              <Toggle
+                icon="globe"
+                label="Crossplay"
+                checked={crossplay}
+                onChange={() =>
+                  setPreferences({ ...filters, cross: !crossplay })
+                }
+              />
+            </div>
+            {status === "error" && <p role="alert">{error}</p>}
+            {selectedGame ? (
+              <button
+                type="button"
+                className="hb-action"
+                onClick={() => void startSearch()}
+              >
+                <Icon name="search" size={18} />
+                {status === "error" ? "Réessayer" : "Lancer la recherche"}
+              </button>
+            ) : (
+              <p>Ajoute un jeu à ton profil pour lancer la recherche.</p>
+            )}
           </div>
-        </section>
+        </aside>
       </div>
-
-      <section className="pnx-launch-card">
-        <div className="pnx-launch-summary">
-          <span className="pnx-launch-art">{selectedGame?.gameName.slice(0,2).toUpperCase() ?? "HB"}</span>
-          <div><small>TA RECHERCHE</small><strong>{selectedGame?.gameName ?? "Aucun jeu"} · {partySize} joueurs</strong>
-            <span>{selectedIntent?.label ?? "Session libre"} · {searchModeLabel(searchMode)}</span></div>
-        </div>
-        <div className="pnx-options">
-          <Toggle label="Micro requis" checked={micRequired} onChange={setMicRequired} />
-          <Toggle label="Crossplay" checked={crossplay} onChange={setCrossplay} />
-        </div>
-        <button className="pnx-launch-button" type="button" disabled={!selectedGame} onClick={() => void startSearch()}><span><Icon name="play" /></span><span><strong>Lancer la recherche</strong><small>Profils HUSHBACK réels</small></span><Icon name="arrow-right" /></button>
-      </section>
-      {status === "error" && error && <div className="pnx-error">{error}</div>}
     </div>
   );
 }
 
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
-  return <button type="button" className={`pnx-toggle ${checked ? "active" : ""}`} onClick={() => onChange(!checked)}><span>{label}</span><i><b /></i></button>;
-}
-
-function SearchingView({ game, intent, onCancel }: { game: UserGame | null; intent: string | null; onCancel: () => void }) {
-  return <section className="pnx-searching"><div className="pnx-search-orbit"><span /><i /><img src="/hushback/ghost.svg" alt="" /></div>
-    <small>RECHERCHE EN COURS</small><h1>{game?.gameName ?? "HUSHBACK"}</h1><p>{intent ? `${intent} · ` : ""}Recherche de profils compatibles.</p>
-    <div className="pnx-search-pills"><span>Profils réels</span><span>Filtres actifs</span><span>Matching sécurisé</span></div>
-    <button type="button" onClick={onCancel}>Annuler la recherche</button></section>;
-}
-
-function ResultsView({ game, results, onRetry, onEdit, onOpenProfile }: {
-  game: UserGame | null; results: MateResult[]; onRetry: () => void; onEdit: () => void; onOpenProfile?: (userId: string) => void;
+function Toggle({
+  icon,
+  label,
+  checked,
+  onChange,
+}: {
+  icon: IconName;
+  label: string;
+  checked: boolean;
+  onChange: () => void;
 }) {
-  return <div className="pnx pnx-result-page"><header className="pnx-result-head"><div><span className="pnx-eyebrow">PLAY NOW · RÉSULTATS</span>
-    <h1>{results.length ? `${results.length} mate${results.length > 1 ? "s" : ""} à découvrir` : "Aucun mate pour le moment"}</h1>
-    <p>{game?.gameName ?? "Recherche HUSHBACK"}</p></div><div><button type="button" onClick={onEdit}>Modifier</button><button type="button" className="primary" onClick={onRetry}>Relancer</button></div></header>
-    {results.length === 0 ? <section className="pnx-no-results"><span><Icon name="search" size={28} /></span><h2>Élargis légèrement la recherche.</h2><p>Passe en mode Rapide ou active le crossplay pour afficher davantage de profils.</p><button type="button" onClick={onEdit}>Modifier les paramètres</button></section> :
-      <div className="pnx-result-grid">{results.map((mate) => { const name = mate.display_name || mate.username || "Joueur HUSHBACK"; const reasons = buildReasons(mate, game);
-        return <article key={mate.user_id}><div className="pnx-result-top"><span className="pnx-result-avatar">{mate.avatar_url ? <img src={mate.avatar_url} alt={name} /> : name.slice(0,1).toUpperCase()}</span>
-          <div><strong>{name}</strong><small>{[mate.platform_name,mate.rank_text].filter(Boolean).join(" · ") || "Profil HUSHBACK"}</small></div></div>
-          <p>{mate.bio || "Aucune présentation pour le moment."}</p><div className="pnx-result-reasons">{reasons.map((reason) => <span key={reason}><Icon name="check" size={12} /> {reason}</span>)}</div>
-          {onOpenProfile && <button type="button" onClick={() => onOpenProfile(mate.user_id)}>Voir le profil <Icon name="arrow-right" size={14} /></button>}</article>; })}</div>}
-  </div>;
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={onChange}
+    >
+      <Icon name={icon} size={18} />
+      {label}
+      <i />
+    </button>
+  );
 }
 
-function matchSignals(candidate: MateResult, game: UserGame, micRequired: boolean) {
+function ResultsView({
+  game,
+  results,
+  onRetry,
+  onEdit,
+  onOpenProfile,
+}: {
+  game: UserGame | null;
+  results: MateResult[];
+  onRetry: () => void;
+  onEdit: () => void;
+  onOpenProfile?: (userId: string) => void;
+}) {
+  return (
+    <div className="hb-session hbq">
+      <header className="hb-heading">
+        <div>
+          <span className="hb-label">Résultats</span>
+          <h1>
+            {results.length
+              ? `${results.length} joueur${results.length > 1 ? "s" : ""} à découvrir`
+              : "Aucun profil trouvé"}
+          </h1>
+          <p>{game?.gameName ?? "Recherche HUSHBACK"}</p>
+        </div>
+        <div>
+          <button type="button" onClick={onEdit}>
+            Modifier
+          </button>
+          <button type="button" className="hbq-retry" onClick={onRetry}>
+            Relancer
+          </button>
+        </div>
+      </header>
+      {results.length === 0 ? (
+        <section className="hbq-center">
+          <span>
+            <Icon name="search" size={28} />
+          </span>
+          <h2>Essaie d’autres critères</h2>
+          <p>
+            Tu peux changer de jeu, activer le crossplay ou assouplir les
+            filtres.
+          </p>
+          <button type="button" onClick={onEdit}>
+            Modifier les paramètres
+          </button>
+        </section>
+      ) : (
+        <div className="hbq-result-grid">
+          {results.map((mate) => {
+            const name =
+              mate.display_name || mate.username || "Joueur HUSHBACK";
+            const reasons = buildReasons(mate, game);
+            return (
+              <article className="hb-panel" key={mate.user_id}>
+                <div className="hbq-result-top">
+                  <span className="hbq-result-avatar">
+                    {mate.avatar_url ? (
+                      <img src={mate.avatar_url} alt={name} />
+                    ) : (
+                      name.slice(0, 1).toUpperCase()
+                    )}
+                  </span>
+                  <div>
+                    <strong>{name}</strong>
+                    <small>
+                      {[mate.platform_name, mate.rank_text]
+                        .filter(Boolean)
+                        .join(" · ") || "Profil HUSHBACK"}
+                    </small>
+                  </div>
+                </div>
+                <p>{mate.bio || "Aucune présentation pour le moment."}</p>
+                <div className="hbq-result-reasons">
+                  {reasons.map((reason) => (
+                    <span key={reason}>
+                      <Icon name="check" size={12} /> {reason}
+                    </span>
+                  ))}
+                </div>
+                {onOpenProfile && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenProfile(mate.user_id)}
+                  >
+                    Voir le profil <Icon name="arrow-right" size={14} />
+                  </button>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function matchSignals(
+  candidate: MateResult,
+  game: UserGame,
+  micRequired: boolean,
+) {
   let value = 0;
   if (game.rank_text && candidate.rank_text === game.rank_text) value += 2;
   if (game.role_text && candidate.role_text === game.role_text) value += 2;
@@ -283,10 +586,18 @@ function matchSignals(candidate: MateResult, game: UserGame, micRequired: boolea
 }
 
 function buildReasons(candidate: MateResult, game: UserGame | null) {
-  return [game?.platformName && candidate.platform_name === game.platformName ? "Même plateforme" : null,
-    game?.rank_text && candidate.rank_text === game.rank_text ? "Même rang" : null,
-    game?.role_text && candidate.role_text === game.role_text ? "Même rôle" : null,
-    candidate.mic_enabled ? "Micro" : null].filter(Boolean) as string[];
+  return [
+    game?.platformName && candidate.platform_name === game.platformName
+      ? "Même plateforme"
+      : null,
+    game?.rank_text && candidate.rank_text === game.rank_text
+      ? "Même rang"
+      : null,
+    game?.role_text && candidate.role_text === game.role_text
+      ? "Même rôle"
+      : null,
+    candidate.mic_enabled ? "Micro" : null,
+  ].filter(Boolean) as string[];
 }
 
 function intentIcon(slug: string): IconName {
@@ -294,8 +605,4 @@ function intentIcon(slug: string): IconName {
   if (slug.includes("friend")) return "user-plus";
   if (slug.includes("team") || slug.includes("squad")) return "users";
   return "play";
-}
-
-function searchModeLabel(mode: SearchMode) {
-  return mode === "fast" ? "Rapide" : mode === "precise" ? "Précis" : "Équilibré";
 }

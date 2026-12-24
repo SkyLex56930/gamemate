@@ -1566,3 +1566,19 @@
 .team-presence.offline>i,.team-presence-dot.offline{background:#64738a;box-shadow:none}
 .team-friend-row small{display:flex;align-items:center;gap:5px}
 @media(max-width:900px){.team-members article{grid-template-columns:50px minmax(0,1fr) auto}.team-presence{grid-column:2}.team-role{grid-column:3;grid-row:1}.team-member-actions{grid-column:2/4}}
+
+.gm-content .team-page .squad-current-game{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.squad-current-game .hb-tile{width:24px;border-radius:6px}
+.squad-current-game .hb-tile svg{width:16px;height:16px}
+.team-page .team-notice{margin:0 0 15px;font-size:14px;padding:12px 16px;border-radius:12px}
+.team-page .team-incoming{padding:18px;border:1px solid #ffffff20;background:#16131f;border-radius:18px;margin-bottom:16px}
+.team-incoming .team-section-head h2{font-size:19px}
+.team-incoming .team-invite-list article{background:#ffffff05;border-color:#ffffff20;border-radius:12px;padding:12px;overflow-wrap:anywhere}
+.team-incoming .team-invite-list strong{font-size:14px}
+.team-incoming .team-invite-list small{font-size:13px;color:#c5bdd7}
+.team-incoming .team-invite-list button{font-size:13px;background:#282135;border:1px solid #ffffff18;min-height:38px;padding:0 13px;border-radius:10px}
+.team-incoming .team-invite-list button.primary{background:#7d2cce}
+@container(max-width:580px){
+ .team-incoming .team-invite-list article{grid-template-columns:42px minmax(0,1fr)}
+ .team-incoming .team-invite-list article>div:last-child{grid-column:1/-1;flex-wrap:wrap}
+}

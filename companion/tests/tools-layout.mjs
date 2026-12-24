@@ -29,8 +29,8 @@ try {
  writeFileSync(file,html);
  const dom=execFileSync(browser,["--headless","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-background-networking","--user-data-dir="+join(dir,"data"),"--window-size=1440,940","--dump-dom",pathToFileURL(file).href],{encoding:"utf8",timeout:60000,maxBuffer:16000000,stdio:["ignore","pipe","pipe"]});
  const status=dom.match(/<body[^>]*data-layout="([^"]+)"/)?.[1];
- if(status!=="passed-28")throw Error("Settings or support layout check failed: "+(status||"no result"));
- console.log("Verified six settings sections and the support welcome screen at four widths");
+ if(status!=="passed-40")throw Error("Companion layout check failed: "+(status||"no result"));
+ console.log("Verified six settings sections, support, play, squads and update panel at four widths");
 } finally{
  rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:300});
 }

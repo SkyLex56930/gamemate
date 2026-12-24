@@ -8,6 +8,8 @@ import SquadVoiceRoom, { type VoiceSessionSnapshot } from "../components/SquadVo
 import { Icon } from "../components/Icon";
 import { presenceActivity, presenceLabel, type PresenceSnapshot, type PresenceStatus } from "../lib/presence";
 import "./SquadsPage.css";
+import { CreateTeam, SquadsHeading } from "../components/SquadBuilder";
+import { GameTile } from "../components/SessionKit";
 
 type Props = {
   session: Session | null;
@@ -147,7 +149,7 @@ export default function SquadsPage({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const [createName, setCreateName] = useState("Ma team");
+  const [createName, setCreateName] = useState("");
   const [createGameId, setCreateGameId] = useState("");
   const [createMax, setCreateMax] = useState(6);
 
@@ -353,12 +355,13 @@ export default function SquadsPage({
   }, [friends, squad, state.outgoing_invites, friendQuery]);
 
   async function createSquad() {
+    if (!createName.trim() || working === "create") return;
     setWorking("create");
     setError("");
     setNotice("");
 
     const { error: createError } = await supabase.rpc("create_squad", {
-      p_name: createName.trim() || "Ma team",
+      p_name: createName.trim(),
       p_game_id: createGameId ? Number(createGameId) : null,
       p_max_members: createMax,
     });
@@ -366,11 +369,11 @@ export default function SquadsPage({
     if (createError) {
       setError(
         createError.message.includes("already_in_active_squad")
-          ? "Tu es déjà dans une team active."
-          : "Impossible de créer la team."
+          ? "Tu es déjà dans une squad active."
+          : "Impossible de créer la squad."
       );
     } else {
-      setNotice("Team créée.");
+      setNotice("Squad créée.");
       setTab("overview");
       await loadState();
     }
@@ -658,9 +661,9 @@ export default function SquadsPage({
     return (
       <section className="team-page locked">
         <div>
-          <span className="team-kicker">TEAM</span>
+          <span className="team-kicker">SQUADS</span>
           <h1>Crée ton équipe.</h1>
-          <p>Connecte-toi pour créer ou rejoindre une team HUSHBACK.</p>
+          <p>Connecte-toi pour créer ou rejoindre une squad HUSHBACK.</p>
           <button type="button" className="team-primary" onClick={onLogin}>
             Se connecter
           </button>
@@ -670,34 +673,22 @@ export default function SquadsPage({
   }
 
   if (loading) {
-    return <section className="team-page loading">Chargement de ta team...</section>;
+    return <section className="team-page loading">Chargement de ta squad…</section>;
   }
 
   return (
     <div className="team-page">
-      {!squad && <header className="team-head">
-        <div>
-          <span className="team-kicker">HUSHBACK</span>
-          <h1>Mes squads</h1>
-          <p>Retrouve tes coéquipiers, tes salons et ton planning.</p>
-        </div>
+      {!squad && <SquadsHeading count={state.incoming_invites.length} onFriends={onOpenFriends} />}
 
-        {state.incoming_invites.length > 0 && (
-          <span className="team-invite-count">
-            {state.incoming_invites.length} invitation{state.incoming_invites.length > 1 ? "s" : ""}
-          </span>
-        )}
-      </header>}
-
-      {error && <div className="team-notice error"><span>{error}</span><button type="button" onClick={() => void loadState()}>Réessayer</button></div>}
-      {notice && <div className="team-notice">{notice}</div>}
+      {error && <div className="team-notice error" role="alert"><span>{error}</span><button type="button" onClick={() => void loadState()}>Réessayer</button></div>}
+      {notice && <div className="team-notice" role="status">{notice}</div>}
 
       {state.incoming_invites.length > 0 && (
         <section className="team-incoming">
           <div className="team-section-head">
             <div>
               <span className="team-kicker">INVITATIONS</span>
-              <h2>Rejoindre une team</h2>
+              <h2>Rejoindre une squad</h2>
             </div>
           </div>
 
@@ -769,7 +760,7 @@ export default function SquadsPage({
             <div className="team-hero-meta">
               <strong>{squad.members.length}/{squad.max_members}</strong>
               <small>membres</small>
-              <span>{squad.game_name || "Multi-jeux"}</span>
+              <span className="squad-current-game"><GameTile name={squad.game_name} id={squad.game_id}/>{squad.game_name || "Tous les jeux"}</span>
             </div>
           </section>
 
@@ -923,80 +914,6 @@ export default function SquadsPage({
         />
       )}
     </div>
-  );
-}
-
-function CreateTeam({
-  games,
-  name,
-  gameId,
-  maxMembers,
-  working,
-  onNameChange,
-  onGameChange,
-  onMaxChange,
-  onCreate,
-}: {
-  games: Game[];
-  name: string;
-  gameId: string;
-  maxMembers: number;
-  working: boolean;
-  onNameChange: (value: string) => void;
-  onGameChange: (value: string) => void;
-  onMaxChange: (value: number) => void;
-  onCreate: () => void;
-}) {
-  return (
-    <section className="team-create">
-      <div>
-        <span className="team-kicker">NOUVELLE TEAM</span>
-        <h2>Crée ton équipe.</h2>
-        <p>Tu deviendras chef et pourras ensuite modifier les paramètres, inviter et gérer les membres.</p>
-      </div>
-
-      <div className="team-form">
-        <label>
-          <span>Nom</span>
-          <input
-            value={name}
-            maxLength={40}
-            onChange={(event) => onNameChange(event.target.value)}
-          />
-        </label>
-
-        <label>
-          <span>Jeu principal</span>
-          <select value={gameId} onChange={(event) => onGameChange(event.target.value)}>
-            <option value="">Aucun jeu spécifique</option>
-            {games.map((game) => (
-              <option key={game.id} value={game.id}>{game.name}</option>
-            ))}
-          </select>
-        </label>
-
-        <label>
-          <span>Taille maximale</span>
-          <select
-            value={maxMembers}
-            onChange={(event) => onMaxChange(Number(event.target.value))}
-          >
-            {[2,3,4,5,6,7,8,9,10,11,12].map((value) => (
-              <option key={value} value={value}>{value} membres</option>
-            ))}
-          </select>
-        </label>
-
-        <button
-          type="button"
-          className="team-primary"
-          disabled={working || !name.trim()}
-          onClick={onCreate}
-        >
-          {working ? "Création..." : "Créer la team"}
-        </button>
-      </div>
-    </section>
   );
 }
 

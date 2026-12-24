@@ -1,9 +1,8 @@
-## HUSHBACK · Nouvelle identité sonore
+## HUSHBACK · Prépare ta prochaine partie
 
-- Dans Paramètres → Audio et alertes → Identité sonore, écoute Prisme et Aurore. Choisis une sonnerie et, séparément, les effets pour les appels sortants, les messages, la navigation et les vocaux. Classique conserve les sons d’origine.
-- Distingue un appel entrant d’un message et reconnais à l’oreille si la personne appelée est en ligne ou hors ligne.
-- Règle le volume des appels et de la navigation séparément. Tes préférences précédentes sont conservées.
-- La sonnerie s’arrête dès que tu réponds, refuses ou annules un appel. Le mode Ne pas déranger coupe les alertes entrantes.
+- **Jouer maintenant** affiche les visuels des jeux, distingue les plateformes et regroupe le micro, le crossplay et le lancement de la recherche dans un récapitulatif.
+- **Mes squads** affiche ta future équipe pendant que tu choisis son nom, son jeu et sa taille. Le compteur inclut ta place et accepte de 2 à 12 membres.
+- **Mises à jour** indique la version installée et l’heure du dernier contrôle réussi. Tu peux fermer le panneau avec Échap ou en cliquant à côté.
 
 ### Installation Windows x64
 

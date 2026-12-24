@@ -1,0 +1,38 @@
+.hb-session.squad-builder .hb-layout{grid-template-columns:minmax(0,1.15fr) minmax(330px,1fr)}
+.squad-form{display:flex;flex-direction:column;justify-content:space-between;gap:21px}
+.squad-form label{display:grid;gap:8px;min-width:0}
+.squad-form label>span,.squad-limit,.squad-limit>div:last-child,.squad-info>div:not(.hb-party){display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:750}
+.squad-form label small{font-weight:500}
+.squad-limit{flex-wrap:wrap;gap:12px}
+.squad-limit small{display:block;font-weight:500;margin-top:3px}
+.squad-limit button{padding:0;width:38px;height:38px}
+.squad-limit output{text-align:center;width:34px;font-size:19px;font-weight:800}
+.squad-select{position:relative;min-width:0}
+.squad-select>.hb-tile,.squad-select>svg{position:absolute;pointer-events:none}
+.squad-select>.hb-tile{left:12px}
+.squad-select>svg{right:15px;color:var(--sub)}
+.squad-builder .hb-tile{width:26px;border-radius:6px}
+.squad-builder .hb-tile svg{width:18px;height:18px}
+.gm-content .team-page .squad-form :is(input,select){
+  appearance:none;border:1px solid #ffffff29;background:var(--well);color:#fff;font-size:14px;font-weight:600;min-width:0;
+  box-shadow:none;border-radius:11px;width:100%;height:48px;outline:none;padding:0 15px;cursor:text
+}
+.gm-content .team-page .squad-form select{padding-inline:48px 40px;cursor:pointer;text-overflow:ellipsis}
+.squad-form input::placeholder{color:#9991a9}
+.gm-content .team-page .squad-form :is(input,select):focus{border-color:var(--rim);box-shadow:0 0 0 3px var(--halo)}
+.squad-builder .squad-preview{padding:0;overflow:hidden;background:linear-gradient(130deg,var(--halo),transparent 80%),var(--card);border-color:rgba(var(--accent-light-rgb),.24)}
+.squad-poster{position:relative;height:clamp(150px,15cqw,208px);border-bottom:1px solid #ffffff30;background:linear-gradient(0deg,#170e25ac,transparent 42%),url(/hushback/squad.webp) right 28%/cover}
+.squad-poster .hb-label{position:absolute;left:var(--pad);top:20px;color:white;background:#100b1ec9;border:1px solid #ffffff26;padding:6px 11px;border-radius:8px}
+.squad-crest{
+ position:absolute;bottom:-27px;left:var(--pad);display:grid;place-items:center;
+ width:64px;height:64px;border:1px solid var(--rim);border-radius:19px;box-shadow:0 0 0 5px #20152e,0 6px 24px #0f0823aa;
+ background:linear-gradient(130deg,#7726c8,#2c1749);color:white;font:400 25px/1 Anton,sans-serif;letter-spacing:.04em;overflow:hidden
+}
+.squad-info{padding:46px var(--pad) var(--pad)}
+.squad-info h2{font-size:clamp(22px,2.4cqw,30px);margin-bottom:8px}
+.squad-info h2+div:not(.hb-party){justify-content:flex-start;font-weight:600;color:#d9d3e4}
+.squad-roster{border-top:1px solid var(--line);margin:18px 0 12px;padding-top:16px}
+.squad-roster span{color:var(--hb-accent)}
+.squad-info p{margin-top:14px}
+.squad-info .hb-party span{width:30px;height:30px}
+@container(max-width:720px){.hb-session.squad-builder .hb-layout{grid-template-columns:minmax(0,1fr)}}
