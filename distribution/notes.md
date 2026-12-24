@@ -1,9 +1,9 @@
-## HUSHBACK · Tes jeux et ton style
+## HUSHBACK · Collections et boutique de test
 
-- Le catalogue passe à 64 jeux multijoueurs. Cherche un titre ou son abréviation, puis filtre par genre et par plateforme.
-- Depuis l’accueil d’un compte sans jeu, choisis tes jeux ou passe cette étape. Tu peux toujours revenir dans Mon profil → Gérer mes jeux.
-- Chaque combinaison jeu et plateforme garde son mode, son niveau, son rôle et tes choix de micro et de crossplay. Les suggestions restent modifiables.
-- De nouveaux critères permettent de préciser tes activités et les partenaires que tu recherches.
+- Retrouve les visuels des 64 jeux dans Mon profil → Gérer mes jeux.
+- Ouvre Boutique pour essayer les cadres et bannières Brasier, Foudre, Dragon et le duo animé Éclipse de HUSHBACK+.
+- Connecte-toi avec ton compte HUSHBACK. Les essais sont synchronisés avec la boutique du site. Les récompenses gratuites et le profil public restent inchangés.
+- Stripe fonctionne en mode test, sans débit réel. Utilise uniquement la carte fictive affichée dans le Companion. Reviens dans la boutique après la simulation pour voir tes objets.
 
 ### Installation Windows x64
 

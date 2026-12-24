@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "stripe-test",
+  "description": "Ouverture des liens Stripe Test depuis la boutique du Companion",
+  "windows": ["main"],
+  "permissions": [{
+    "identifier": "opener:allow-open-url",
+    "allow": [
+      { "url": "https://buy.stripe.com/test_*" },
+      { "url": "https://billing.stripe.com/p/login/test_*" }
+    ]
+  }]
+}

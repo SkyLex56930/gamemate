@@ -387,3 +387,79 @@ test("PostgreSQL, droits, commandes simultanées, rattachement, anti-rejeu et is
     await pg.close();
   }
 });
+
+test("Boutique native • origine Windows, session mobile et même inventaire par joueur", async (t) => {
+  const { POST, OPTIONS } = require("../src/app/api/boutique/app/route.ts");
+  const origin = "http://tauri.localhost";
+  function req(headers, body = refresh) {
+    return new Request(site + "/api/boutique/app", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body: JSON.stringify(body),
+    });
+  }
+  const headers = { origin, authorization: "Bearer valid" };
+  assert.equal(OPTIONS(req(headers)).status, 204);
+  assert.equal(OPTIONS(req({ origin: site })).status, 403);
+  assert.equal((await POST(req({ cookie: "S=abc" }))).status, 401);
+  assert.equal(
+    (await POST(req({ ...headers, origin: "https://tauri.localhost.example" })))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await POST(req(headers, { ...refresh, uid: "autre" }))).status,
+    400,
+  );
+  const vars = {
+    NEXT_PUBLIC_SUPABASE_URL: "https://fixture.invalid",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fixture",
+    HB_SANDBOX_STORE_TOKEN: "fixture",
+  };
+  for (const key in vars) {
+    const was = process.env[key];
+    t.after(() => {
+      if (was === undefined) delete process.env[key];
+      else process.env[key] = was;
+    });
+    process.env[key] = vars[key];
+  }
+  const uid = crypto.randomUUID();
+  let reads = 0;
+  t.mock.method(globalThis, "fetch", async (input, params) => {
+    const u = new URL(input.url || input);
+    const auth = new Headers(params?.headers || input.headers).get(
+      "authorization",
+    );
+    if (u.pathname === "/auth/v1/user")
+      return auth === "Bearer valid"
+        ? Response.json({ id: uid })
+        : Response.json({ message: "expired" }, { status: 401 });
+    if (u.pathname === "/rest/v1/profiles") {
+      assert.equal(auth, "Bearer valid");
+      assert.equal(u.searchParams.get("id"), "eq." + uid);
+      return Response.json([{ display_name: "Testeur" }]);
+    }
+    assert.equal(u.pathname, "/rest/v1/rpc/hb_shop_test_v27");
+    const body = JSON.parse(params.body);
+    assert.equal(body.player, uid);
+    if (body.cmd === "load") {
+      reads++;
+      return Response.json({ rev: 1, facts: [] });
+    }
+    return Response.json(true);
+  });
+  assert.equal(
+    (await POST(req({ authorization: "Bearer expired" }))).status,
+    401,
+  );
+  assert.equal(reads, 0);
+  const pc = await POST(req(headers));
+  assert.equal(pc.headers.get("access-control-allow-origin"), origin);
+  assert.equal((await pc.json()).name, "Testeur");
+  const mobile = await POST(
+    req({ authorization: headers.authorization }, check(1, 299)),
+  );
+  assert.match((await mobile.json()).url, /^https:\/\/buy\.stripe\.com\/test_/);
+  assert.equal(reads, 2);
+});

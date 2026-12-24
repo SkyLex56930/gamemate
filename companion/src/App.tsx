@@ -1,3 +1,4 @@
+import Shop from "./pages/Shop";
 import FindMatesScreen from "./pages/FindMatesPage";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
@@ -32,7 +33,7 @@ import "./Hushback.css";
 import "./Interior.css";
 import "./Hub.css";
 
-type Section = "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "support" | "settings";
+type Section = "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings";
 type UiScale = "compact" | "normal" | "large" | "xlarge";
 type PerfPreset = "eco" | "balanced" | "high" | "ultra" | "custom";
 type NavigationMode = "full" | "compact";
@@ -942,6 +943,7 @@ function App() {
             <div className="gm-nav-group">
               <span className="gm-nav-label">COMPTE</span>
               <NavItem active={section === "profile"} icon="user" label="Mon profil" onClick={() => navigateTo("profile")} />
+              <NavItem active={section === "shop"} icon="sparkles" label="Boutique" onClick={() => navigateTo("shop")} />
               <NavItem active={section === "support"} icon="life-buoy" label="Support" badge={notificationBadges ? openSupportTickets : 0} onClick={() => navigateTo("support")} />
               <NavItem active={section === "settings"} icon="settings" label="Paramètres" onClick={() => navigateTo("settings")} />
             </div>
@@ -975,7 +977,7 @@ function App() {
             <strong className="hb-section">{publicProfileUserId ? "Profil" : ({
               home: "Accueil", play: "Jouer maintenant", mates: "Trouver des mates",
               squads: "Squads", friends: "Amis", messages: "Messages",
-              profile: "Mon profil", support: "Support", settings: "Paramètres",
+              profile: "Mon profil", shop: "Boutique", support: "Support", settings: "Paramètres",
             })[section]}</strong>
             <button
               type="button"
@@ -1186,6 +1188,9 @@ function App() {
                   />
                 )}
 
+                {section === "shop" && (
+                  <Shop key={session?.user.id ?? "guest"} userId={session?.user.id} onBack={() => navigateTo("profile")} onLogin={() => setShowLogin("login")} />
+                )}
                 {section === "profile" && (
                   <ProfilePage
                     key={session?.user.id}
@@ -1428,6 +1433,7 @@ function QuickAccessModal({
       { id: "squads", section: "squads", icon: "users", label: "Squads", description: "Groupe, chat, vocal et planning", keywords: "equipe groupe vocal planning", badge: squadNotifications },
       { id: "friends", section: "friends", icon: "user-check", label: "Amis", description: "Amis et demandes reçues", keywords: "amis demandes relations", badge: pendingFriendRequests },
       { id: "messages", section: "messages", icon: "message-circle", label: "Messages", description: "Conversations privées", keywords: "messages chat conversation", badge: unreadMessages },
+      { id: "shop", section: "shop", icon: "sparkles", label: "Boutique", description: "Cadres et bannières · Stripe Test", keywords: "boutique collection dragon soutien abonnement style" },
       { id: "profile", section: "profile", icon: "user", label: "Mon profil", description: "Identité, jeux et disponibilités", keywords: "profil compte jeux disponibilité" },
       { id: "support", section: "support", icon: "life-buoy", label: "Support", description: "Aide et tickets", keywords: "support aide ticket problème", badge: openSupportTickets },
       { id: "settings", section: "settings", icon: "settings", label: "Paramètres", description: "Audio, apparence et système", keywords: "réglages paramètres audio micro apparence" },

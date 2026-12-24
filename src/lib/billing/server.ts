@@ -74,10 +74,16 @@ export async function identity(req: Request) {
     error,
   } = await db.auth.getUser();
   if (!user || error) return null;
+  return playerProfile(db, user.id);
+}
+export async function playerProfile(
+  db: import("@supabase/supabase-js").SupabaseClient,
+  uid: string,
+) {
   const { data: p } = await db
     .from("profiles")
     .select("display_name,username,avatar_url")
-    .eq("id", user.id)
+    .eq("id", uid)
     .maybeSingle();
   const avatar =
     typeof p?.avatar_url === "string" &&
@@ -88,7 +94,7 @@ export async function identity(req: Request) {
       ? p.avatar_url
       : null;
   return {
-    uid: user.id,
+    uid,
     name: p?.display_name || p?.username || "Mon profil",
     avatar,
   };
