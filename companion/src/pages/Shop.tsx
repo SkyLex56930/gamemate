@@ -53,11 +53,13 @@ function Frame({
   );
 }
 export default function Shop({
+  motionAllowed = true,
   userId,
   onBack,
   onLogin,
 }: {
   userId?: string;
+  motionAllowed?: boolean;
   onBack: () => void;
   onLogin: () => void;
 }) {
@@ -67,7 +69,9 @@ export default function Shop({
     [message, setMessage] = useState("");
   const [choice, choose] = useState(4),
     [slot, place] = useState<Slot>("duo");
-  const [motion, play] = useState(false);
+  const [playing, play] = useState(true);
+  const [systemMotion, setSystemMotion] = useState(false);
+  const motion = playing && motionAllowed && systemMotion;
   const lastPending = useRef<number | null>(null);
   const gate = useRef(false),
     confirm = useRef<HTMLDialogElement>(null);
@@ -137,7 +141,7 @@ export default function Shop({
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     function preference() {
-      play(!media.matches);
+      setSystemMotion(!media.matches);
     }
     function verify() {
       if (!document.hidden) void request("refresh");
@@ -207,7 +211,7 @@ export default function Shop({
         <div className={"hb-store-panorama hb-tone" + banner}>
           {motion && banner === 4 && <Light kind="scene" />}
         </div>
-        {(frame === 4 || banner === 4) && (
+        {motionAllowed && systemMotion && (frame === 4 || banner === 4) && (
           <button className="hb-store-toggle" onClick={() => play(!motion)}>
             {motion ? "Ⅱ  Pause" : "▷  Animer"}
           </button>

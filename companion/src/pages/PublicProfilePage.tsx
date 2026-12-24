@@ -267,7 +267,9 @@ export default function PublicProfilePage({
   const primaryGame = data.games.find((game) => game.is_primary) ?? data.games[0] ?? null;
   const name = profile.display_name || profile.username || "Joueur HUSHBACK";
   const initial = name.slice(0, 1).toUpperCase();
-  const waveFrame=profile.frame?.style?.class==="wave-frame";
+  const frameClass=profile.frame?.style?.class || "";
+  const visibleFrame=["wave-frame","frame-first-steps","frame-synergy","frame-neon-pulse","frame-void-crown"].includes(frameClass)?frameClass:"";
+  const waveFrame=visibleFrame==="wave-frame";
   const waveBanner=profile.banner_cosmetic?.style?.class==="wave-banner";
   const founder=waveFrame||waveBanner;
   const accent = profile.frame?.style?.accent || "#7c5cff";
@@ -293,7 +295,7 @@ export default function PublicProfilePage({
         </div>
 
         <div className="pub6-hero-content">
-          <div className={"pub6-avatar-frame"+(waveFrame?" wave-frame":"")}>
+          <div className={"pub6-avatar-frame "+visibleFrame}>
             <div className="pub6-avatar">
               {profile.avatar_url ? <img src={profile.avatar_url} alt={name} /> : initial}
             </div>

@@ -1,9 +1,9 @@
-## HUSHBACK · Confidentialité et objets
+## HUSHBACK · Modération et cadres animés
 
-- Onze réglages regroupés par thème. Tu peux annuler les modifications avant d’enregistrer.
-- Dans « Mes objets », essaie un cadre ou une bannière en privé, équipe-les séparément et retrouve les récompenses dans « Objectifs ».
-- La boutique propose un retour direct à tes objets. Les achats Stripe Test restent dans l’inventaire de test.
-- Prise en charge du coffret « Première vague » et de son insigne sur les profils Windows. La distribution générale n’est pas encore ouverte.
+- Les membres de l’équipe retrouvent leurs signalements, notes internes, salons privés, réunions et journal dans Modération.
+- Depuis un téléphone, connecte-toi sur [l’espace de modération](https://gamemate-three.vercel.app/moderation) avec le même compte.
+- Les cinq cadres du profil ont chacun leur animation. Tu peux couper les effets dans Paramètres → Apparence → Cadres animés.
+- Le calendrier de distribution de Première vague reste fermé.
 
 ### Installation Windows x64
 

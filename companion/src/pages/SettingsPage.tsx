@@ -31,6 +31,7 @@ export type AppearanceSettings = {
   density: Density;
   highContrast: boolean;
   reduceMotion: boolean;
+  animatedFrames: boolean;
 };
 
 type PerformanceSettings = {
@@ -146,7 +147,7 @@ export default function SettingsPage({
   const [query, setQuery] = useState("");
   const terms: Record<Tab,string> = {
     overview: "démarrage badges notifications ouvrir accueil",
-    appearance: "palette couleurs contraste densité taille texte menu navigation thème",
+    appearance: "cadres animés effets profil animations palette couleurs contraste densité taille texte menu navigation thème",
     performance: "animations effets ressources économie énergie flou",
     audio: "micro casque sortie son volume notifications alertes appels haut-parleurs",
     social: "statut invisible en ligne activité présence confidentialité",
@@ -418,6 +419,7 @@ export default function SettingsPage({
                   <Choice active={appearance.density === "compact"} title="Densité pro" subtitle="Plus d’informations" onClick={() => onAppearanceChange({ ...appearance, density: "compact" })} />
                 </ChoiceGrid>
                 <Toggle title="Contraste renforcé" description="Accentue les textes, bordures et séparations." checked={appearance.highContrast} onChange={(highContrast) => onAppearanceChange({ ...appearance, highContrast })} />
+                <Toggle title="Cadres animés" description="Anime les contours d’avatar sur cet appareil. La réduction des animations reste prioritaire." checked={appearance.animatedFrames} onChange={(animatedFrames) => onAppearanceChange({ ...appearance, animatedFrames })} />
                 <Toggle title="Réduire les animations" description="Désactive les mouvements décoratifs et transitions longues." checked={appearance.reduceMotion} onChange={(reduceMotion) => onAppearanceChange({ ...appearance, reduceMotion })} />
               </SettingsPanel>
             </>

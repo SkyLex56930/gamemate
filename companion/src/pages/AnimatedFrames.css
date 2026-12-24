@@ -1,0 +1,148 @@
+/* Only the ornament moves, never the player's photo. */
+@media (prefers-reduced-motion: no-preference) {
+  .frames-on :is(.hb-player, .pub6) .wave-frame::before {
+    content: "";
+    position: absolute;
+    inset: -1%;
+    z-index: 2;
+    pointer-events: none;
+    mask: url(/collections/wave-frame.webp) center / contain no-repeat;
+    background: linear-gradient(
+        112deg,
+        transparent 36%,
+        #95fff584 46%,
+        #fffee9f2 50%,
+        #ffdb777a 54%,
+        transparent 64%
+      )
+      135% 0 / 310% 100% no-repeat;
+    animation: hb-tide-sheen 5.2s ease-in-out infinite;
+  }
+  .frames-on :is(.hb-player, .pub6) .wave-frame::after {
+    animation: hb-tide-glow 3.8s ease-in-out infinite alternate;
+  }
+  .frames-on
+    :is(.prc-avatar-frame, .pub6-avatar-frame, .id-mini):is(
+      .frame-first-steps,
+      .frame-synergy,
+      .frame-neon-pulse,
+      .frame-void-crown
+    ) {
+    position: relative;
+    animation: hb-frame-light 4s ease-in-out infinite alternate;
+    --ring-glow: #6594ff;
+  }
+  .frames-on :is(.hb-player, .pub6) .frame-synergy {
+    --ring-glow: #af74ff;
+    animation-duration: 3.4s;
+  }
+  .frames-on :is(.hb-player, .pub6) .frame-neon-pulse {
+    --ring-glow: #32f3ff;
+    animation-duration: 1.75s;
+  }
+  .frames-on :is(.hb-player, .pub6) .frame-void-crown {
+    --ring-glow: #ff57bc;
+    animation-duration: 2.9s;
+  }
+  .frames-on
+    :is(.prc-avatar-frame, .pub6-avatar-frame, .id-mini).frame-synergy::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border: 1px dashed #ca9cffb5;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: hb-ring-orbit 26s linear infinite;
+  }
+  .frames-on
+    :is(
+      .prc-avatar-frame,
+      .pub6-avatar-frame,
+      .id-mini
+    ).frame-void-crown::after {
+    content: "◆";
+    color: #ff95e3;
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    font-size: 14px;
+    line-height: 1;
+    text-shadow: 0 0 8px #f251c2;
+    pointer-events: none;
+    animation: hb-crown-hover 2.5s ease-in-out infinite alternate;
+  }
+  .frames-on
+    :is(
+      .prc-avatar-frame,
+      .pub6-avatar-frame,
+      .id-mini
+    ).frame-neon-pulse::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    border: 1px solid #6ff7ff;
+    border-radius: inherit;
+    animation: hb-ring-pulse 3.5s ease-out infinite;
+  }
+}
+@keyframes hb-tide-sheen {
+  0%,
+  22% {
+    background-position: 135% 0;
+  }
+  66%,
+  100% {
+    background-position: -35% 0;
+  }
+}
+@keyframes hb-tide-glow {
+  0% {
+    filter: drop-shadow(0 1px 3px #30d9db48);
+  }
+  100% {
+    filter: drop-shadow(-2px 2px 6px #30d9db94)
+      drop-shadow(2px -2px 4px #f9cb6866);
+  }
+}
+@keyframes hb-frame-light {
+  0% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--ring-glow) 15%, transparent),
+      0 0 10px color-mix(in srgb, var(--ring-glow) 18%, transparent);
+  }
+  100% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--ring-glow) 42%, transparent),
+      0 0 24px color-mix(in srgb, var(--ring-glow) 56%, transparent);
+  }
+}
+@keyframes hb-ring-orbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes hb-crown-hover {
+  from {
+    transform: translate(-50%, 1px);
+  }
+  to {
+    transform: translate(-50%, -4px);
+    text-shadow: 0 0 12px #ffd0f6;
+  }
+}
+@keyframes hb-ring-pulse {
+  0%,
+  20% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  32% {
+    opacity: 0.8;
+  }
+  86%,
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}

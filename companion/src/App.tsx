@@ -1,4 +1,6 @@
 import Shop from "./pages/Shop";
+import { StaffDesk } from "./staff/Desk";
+import "./pages/AnimatedFrames.css";
 import FindMatesScreen from "./pages/FindMatesPage";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
@@ -36,7 +38,7 @@ import "./pages/PlayerProfile.css";
 import "./pages/ProfileEditor.css";
 import "./pages/ProfileCollection.css";
 
-type Section = "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings";
+type Section = "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings" | "moderation";
 type UiScale = "compact" | "normal" | "large" | "xlarge";
 type PerfPreset = "eco" | "balanced" | "high" | "ultra" | "custom";
 type NavigationMode = "full" | "compact";
@@ -133,6 +135,7 @@ const DEFAULT_APPEARANCE: AppearanceSettings = {
   density: "comfortable",
   highContrast: false,
   reduceMotion: false,
+  animatedFrames: true,
 };
 
 function readUiScale(): UiScale {
@@ -164,6 +167,7 @@ function readAppearanceSettings(): AppearanceSettings {
       density: parsed.density === "compact" ? "compact" : "comfortable",
       highContrast: Boolean(parsed.highContrast),
       reduceMotion: Boolean(parsed.reduceMotion),
+      animatedFrames: parsed.animatedFrames !== false,
     };
   } catch {
     return DEFAULT_APPEARANCE;
@@ -184,6 +188,34 @@ function readPerformanceSettings(): PerformanceSettings {
 function App() {
   const [section, setSection] = useState<Section>(readStartupSection);
   const [session, setSession] = useState<Session | null>(null);
+  const [staffId, setStaffId] = useState("");
+  const accountId = session?.user.id;
+  const isStaff = !!accountId && staffId === accountId;
+  useEffect(() => {
+    let alive = true, seq = 0;
+    if (!accountId) {
+      setStaffId("");
+      setSection(s => s === "moderation" ? "home" : s);
+      return;
+    }
+    function checkAccess() {
+      const current = ++seq;
+      void supabase.rpc("get_my_admin_access").then(({data, error}) => {
+        if (!alive || current !== seq) return;
+        const id = !error && data?.allowed ? accountId : "";
+        setStaffId(id || "");
+        if (!id) setSection(s => s === "moderation" ? "home" : s);
+      });
+    }
+    checkAccess();
+    const timer = window.setInterval(checkAccess, 90000);
+    window.addEventListener("focus", checkAccess);
+    return () => {
+      alive=false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", checkAccess);
+    }
+  }, [accountId]);
   const currentUserId = useRef<string | null>(null);
   const leaving = useRef(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
@@ -865,6 +897,7 @@ function App() {
   } as CSSProperties;
 
   const shouldThrottleEffects = performance.reduceWhenInactive && !windowActive;
+  const frameMotion = appearance.animatedFrames && !appearance.reduceMotion && performance.motion > 0 && !shouldThrottleEffects;
 
   const blockingSanction = moderationState.active_sanctions.find(
     (sanction) => sanction.type === "ban" || sanction.type === "suspension"
@@ -882,7 +915,7 @@ function App() {
 
   return (
     <div
-      className={`gm-shell ui-scale-${uiScale} nav-mode-${navigationMode} accent-${appearance.accent} density-${appearance.density} ${appearance.highContrast ? "contrast-high" : ""} ${appearance.reduceMotion ? "reduced-motion" : ""} ${shouldThrottleEffects ? "is-paused" : ""}`}
+      className={`gm-shell ${frameMotion ? "frames-on" : ""} ui-scale-${uiScale} nav-mode-${navigationMode} accent-${appearance.accent} density-${appearance.density} ${appearance.highContrast ? "contrast-high" : ""} ${appearance.reduceMotion ? "reduced-motion" : ""} ${shouldThrottleEffects ? "is-paused" : ""}`}
       style={performanceStyle}
     >
       <header
@@ -949,6 +982,7 @@ function App() {
               <span className="gm-nav-label">COMPTE</span>
               <NavItem active={section === "profile"} icon="user" label="Mon profil" onClick={() => navigateTo("profile")} />
               <NavItem active={section === "shop"} icon="sparkles" label="Boutique" onClick={() => navigateTo("shop")} />
+              {isStaff && <NavItem active={section === "moderation"} icon="shield" label="Modération" onClick={() => navigateTo("moderation")} />}
               <NavItem active={section === "support"} icon="life-buoy" label="Support" badge={notificationBadges ? openSupportTickets : 0} onClick={() => navigateTo("support")} />
               <NavItem active={section === "settings"} icon="settings" label="Paramètres" onClick={() => navigateTo("settings")} />
             </div>
@@ -982,7 +1016,7 @@ function App() {
             <strong className="hb-section">{publicProfileUserId ? "Profil" : ({
               home: "Accueil", play: "Jouer maintenant", mates: "Trouver des mates",
               squads: "Squads", friends: "Amis", messages: "Messages",
-              profile: "Mon profil", shop: "Boutique", support: "Support", settings: "Paramètres",
+              profile: "Mon profil", moderation: "Modération", shop: "Boutique", support: "Support", settings: "Paramètres",
             })[section]}</strong>
             <button
               type="button"
@@ -1193,8 +1227,11 @@ function App() {
                   />
                 )}
 
+                {section === "moderation" && isStaff && accountId && (
+                  <StaffDesk key={accountId} client={supabase} userId={accountId} desktop />
+                )}
                 {section === "shop" && (
-                  <Shop key={session?.user.id ?? "guest"} userId={session?.user.id} onBack={() => {navigateTo("profile");setStartInCollection(true)}} onLogin={() => setShowLogin("login")} />
+                  <Shop motionAllowed={frameMotion} key={session?.user.id ?? "guest"} userId={session?.user.id} onBack={() => {navigateTo("profile");setStartInCollection(true)}} onLogin={() => setShowLogin("login")} />
                 )}
                 {section === "profile" && (
                   <ProfilePage

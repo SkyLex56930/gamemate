@@ -27,6 +27,7 @@ export function useMember(
   );
   const [start, setStart] = useState<Tab | null>(null);
   const [startGroup, setStartGroup] = useState<keyof Preferences>("games");
+  const [staffId, setStaffId] = useState("");
   const [needsGames, setNeedsGames] = useState(false);
   const [quick, setQuick] = useState(false);
   const [error, setError] = useState(false);
@@ -47,6 +48,7 @@ export function useMember(
       window.clearTimeout(timer);
       if (active !== id || !id) {
         active = id;
+        setStaffId("");
         setNeedsGames(false);
         setStart(null);
         setQuick(false);
@@ -61,6 +63,9 @@ export function useMember(
           if (error || data.user?.id !== id) throw Error();
           const profile = await readProfile(id).catch(() => null);
           if (!alive || version !== generation) return;
+          void db.rpc("get_my_admin_access").then(({data,error}) => {
+            if (alive && version === generation) setStaffId(!error && data?.allowed ? id : "");
+          });
           setAccount({ id, email: data.user.email ?? "", profile });
           const url = new URL(window.location.href);
           const target = url.searchParams.get("profil");
@@ -235,6 +240,11 @@ export function useMember(
             </a>
           )}
           <div className="mb-links">
+            {staffId === account.id && (
+              <a className="mb-finish" href="/moderation">
+                {fr ? "Modération" : "Moderation"} <I n="next" />
+              </a>
+            )}
             {
               <a className="mb-finish" href="/boutique">
                 {fr ? "Boutique · Stripe Test" : "Shop · Stripe Test"}
@@ -269,6 +279,7 @@ export function useMember(
     mobile: (
       <>
         <button onClick={() => open("settings")}>{title}</button>
+        {staffId === account.id && <a href="/moderation">{fr ? "Modération" : "Moderation"}</a>}
       </>
     ),
     controls: (
@@ -305,6 +316,7 @@ export function useMember(
     footer: (
       <>
         <button onClick={() => open("settings")}>{title}</button>
+        {staffId === account.id && <a href="/moderation">{fr ? "Modération" : "Moderation"}</a>}
         {<a href="/boutique">{fr ? "Boutique" : "Shop"}</a>}
         <button onClick={() => open("privacy")}>
           {fr ? "Confidentialité" : "Privacy"}

@@ -30,7 +30,8 @@ export default function LoginPage() {
         return;
       }
 
-      window.location.replace(new URLSearchParams(location.search).get("retour")==="boutique"?"/boutique":"/");
+      const retour = new URLSearchParams(location.search).get("retour");
+      window.location.replace(retour === "moderation" ? "/moderation" : retour === "boutique" ? "/boutique" : "/");
     } catch {
       setLoading(false);
       setMessage("Connexion au service impossible. Réessaie dans un instant.");
