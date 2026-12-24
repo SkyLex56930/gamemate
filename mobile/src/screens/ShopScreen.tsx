@@ -1,3 +1,4 @@
+import { ShopCollections } from "../components/ShopCollections";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { Session } from "@supabase/supabase-js";
@@ -28,6 +29,7 @@ export function ShopScreen({ session, onBack }: { session: Session; onBack: () =
   const insets = useSafeAreaInsets();
   const [data, setData] = useState<ShopData | null>(null);
   const [avatar, setAvatar] = useState<{ name: string; url: string | null }>({ name: "Joueur", url: null });
+  const [collections, showCollections] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<string | null>(null);
@@ -55,7 +57,7 @@ export function ShopScreen({ session, onBack }: { session: Session; onBack: () =
     }
   }, [session.user.id]);
 
-  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
+  useFocusEffect(useCallback(() => { if (!collections) void reload(); }, [reload, collections]));
 
   async function runAction(key: string, action: () => Promise<void>, success: string) {
     if (working) return;
@@ -87,7 +89,18 @@ export function ShopScreen({ session, onBack }: { session: Session; onBack: () =
         <Text style={styles.title}>Boutique HUSHBACK</Text>
       </View>
     </View>
-    <Text style={styles.subtitle}>Découvre des cadres et des bannières pour ton profil.</Text>
+    <View style={styles.tabs}>
+      {["Collections", "Récompenses"].map((label, index) => {
+        const active = collections === (index === 0);
+        return <Pressable key={label} onPress={() => showCollections(index === 0)}
+          accessibilityRole="tab" accessibilityState={{ selected: active }}
+          style={[styles.tab, active && { backgroundColor: palette.primary }]}>
+          <Text style={[styles.filterText, active && styles.filterTextActive]}>{label}</Text>
+        </Pressable>;
+      })}
+    </View>
+    {collections ? <ShopCollections key={session.user.id} userId={session.user.id} /> : <>
+    <Text style={styles.subtitle}>Débloque des récompenses gratuites pour ton profil public.</Text>
 
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters}
       contentContainerStyle={styles.filterContent}>
@@ -166,10 +179,13 @@ export function ShopScreen({ session, onBack }: { session: Session; onBack: () =
         </View>;
       })}
     </View>}
+    </>}
   </ScrollView>;
 }
 
 const styles = StyleSheet.create({
+  tabs: { backgroundColor: theme.colors.surface, borderRadius: 16, padding: 4, flexDirection: "row" },
+  tab: { flex: 1, minHeight: 44, padding: 6, alignItems: "center", justifyContent: "center", borderRadius: 12 },
   root: { flex: 1, backgroundColor: theme.colors.background },
   page: { paddingTop: 14, paddingHorizontal: 18, gap: 13 },
   heading: { flexDirection: "row", alignItems: "center", gap: 12 },

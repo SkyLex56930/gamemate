@@ -1,3 +1,4 @@
+import { GameLogo } from "./CollectionArt";
 import { useState, useEffect } from "react";
 import {
   ActivityIndicator,
@@ -490,9 +491,12 @@ export function MatchPreferencesEditor({
               </ScrollView>
               {candidate ? (
                 <>
-                  <Text style={styles.label}>
-                    {candidate.name} · Choisis ta plateforme
-                  </Text>
+                  <View style={styles.result}>
+                    <GameLogo game={candidate} />
+                    <Text style={[styles.label, { flex: 1 }]}>
+                      {candidate.name} · Choisis ta plateforme
+                    </Text>
+                  </View>
                   <View style={styles.chips}>
                     {devices
                       .filter(
@@ -540,6 +544,7 @@ export function MatchPreferencesEditor({
                         style={[styles.result, full && styles.disabled]}
                         onPress={() => (device ? add(g, device) : choose(g))}
                       >
+                        <GameLogo game={g} />
                         <View style={{ flex: 1 }}>
                           <Text style={styles.game}>{g.name}</Text>
                           <Text style={styles.hint}>{g.genre}</Text>
@@ -595,6 +600,12 @@ export function MatchPreferencesEditor({
                     />
                   ))}
                 </View>
+                {title && (
+                  <View style={styles.result}>
+                    <GameLogo game={title} />
+                    <Text style={[styles.game, { flex: 1 }]}>{title.name}</Text>
+                  </View>
+                )}
                 <Text style={styles.label}>Plateforme</Text>
                 <View style={styles.chips}>
                   {platforms
