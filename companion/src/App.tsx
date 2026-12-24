@@ -32,6 +32,7 @@ import Startup from "./components/Startup";
 import "./Hushback.css";
 import "./Interior.css";
 import "./Hub.css";
+import "./pages/PlayerProfile.css";
 
 type Section = "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings";
 type UiScale = "compact" | "normal" | "large" | "xlarge";
@@ -1193,6 +1194,7 @@ function App() {
                 )}
                 {section === "profile" && (
                   <ProfilePage
+                    onShop={() => navigateTo("shop")}
                     key={session?.user.id}
                     gamesReady={session?.user.id===loadedGamesFor}
                     startWithGames={startWithGames}

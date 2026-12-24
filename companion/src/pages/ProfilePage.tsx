@@ -1,3 +1,4 @@
+import { gameArt } from "../components/gameArt";
 import { GamePicker, StylePicker } from "../components/GamePicker";
 import type { Title, Device, Choice } from "../components/gameCatalog";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -83,6 +84,7 @@ type Props = {
   lookingFor: LookingForOption[];
   loading: boolean;
   onLogin: () => void;
+  onShop: () => void;
 };
 
 type SetupSection = "identity" | "games" | "preferences" | "availability";
@@ -99,8 +101,9 @@ export default function ProfilePage({
   availability,
   lookingFor,
   loading,
-  onLogin,
+  onLogin, onShop,
 }: Props) {
+  const profileRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"profile" | "setup" | "privacy" | "library">(startWithGames ? "setup" : "profile");
   const [setupSection, setSetupSection] = useState<SetupSection>(startWithGames ? "games" : "identity");
   const [localProfile, setLocalProfile] = useState<Profile | null>(profile);
@@ -511,192 +514,152 @@ export default function ProfilePage({
       ? { backgroundImage: `linear-gradient(90deg,rgba(3,10,20,.42),rgba(12,8,31,.34)),url("${localProfile.banner_url}")` }
       : { backgroundImage: "linear-gradient(90deg, #0b0819c9, #24113433), url(/hushback/horizon.webp)" };
 
+  const title = localProfile?.display_name || localProfile?.username || displayName;
+  const games = [...userGames].sort((a, b) => Number(b.is_primary) - Number(a.is_primary));
+  const schedule = new Map<string, number[]>();
+  for (const slot of availability) {
+    const time = slot.start_time.slice(0,5) + " – " + slot.end_time.slice(0,5);
+    schedule.set(time, [...(schedule.get(time) ?? []), slot.day_of_week]);
+  }
+  const jump = (next:typeof tab, section?:SetupSection) => {
+    if(section) openSetup(section);
+    else setTab(next);
+    profileRef.current?.closest(".gm-content")?.scrollTo({top:0});
+  };
+  const upload = (kind:"avatar"|"banner") => {
+    (kind==="avatar" ? avatarInputRef : bannerInputRef).current?.click();
+  };
+  const entries = [
+    ["profile","user","Vue d’ensemble"],
+    ["setup","edit","Modifier"],
+    ["privacy","shield","Confidentialité"],
+    ["library","palette","Mes objets"],
+  ] as const;
+  const editButton=(section:SetupSection,label:string)=>(
+    <button type="button" className="id-icon" aria-label={label} title={label} onClick={()=>jump("setup",section)}>
+      <Icon name="edit" size={16}/>
+    </button>
+  );
   return (
-    <div className="prc">
-      <section className={`prc-banner ${equippedBanner?.style?.class ?? ""}`} style={bannerStyle}>
-        <div className="prc-banner-overlay" />
-
-        <div className="prc-identity">
-          <div className={`prc-avatar-frame ${equippedFrame?.style?.class ?? ""}`}>
-            <div className="prc-avatar">
-              {localProfile?.avatar_url ? <img src={localProfile.avatar_url} alt={displayName} /> : avatarLetter}
+    <div ref={profileRef} className="prc hb-player">
+      <section className="id-cover">
+        <div className={`id-landscape ${equippedBanner?.style?.class ?? ""}`} style={bannerStyle} />
+        <button type="button" className="id-cover-edit" disabled={busy==="banner"} onClick={()=>upload("banner")}>
+          <Icon name="edit" size={14}/>{busy==="banner"?"Envoi…":"Changer la bannière"}
+        </button>
+        <div className="id-row">
+          <div className="id-face">
+            <div className={`prc-avatar-frame ${equippedFrame?.style?.class ?? ""}`} style={equippedFrame?.style?.accent ? {borderColor:equippedFrame.style.accent}:undefined}>
+              <div className="prc-avatar">
+                {localProfile?.avatar_url?<img src={localProfile.avatar_url} alt={title}/>:avatarLetter}
+              </div>
+            </div>
+            <button type="button" disabled={busy==="avatar"} aria-label="Changer l’avatar" title="Changer l’avatar" onClick={()=>upload("avatar")}>
+              <Icon name={busy==="avatar"?"clock":"edit"} size={16}/>
+            </button>
+          </div>
+          <div className="id-name">
+            <h1 title={title}>{title}</h1>
+            <div className="id-meta">
+              {localProfile?.username && <b>@{localProfile.username}</b>}
+              {localProfile?.region && <span><Icon name="map-pin" size={14}/>{localProfile.region}</span>}
+              {localProfile?.language && <span><Icon name="globe" size={14}/>{localProfile.language}</span>}
             </div>
           </div>
-
-          <div className="prc-name">
-            <span className="prc-eyebrow">PROFIL HUSHBACK</span>
-            <h1>{displayName}</h1>
-            <p>
-              {localProfile?.username ? `@${localProfile.username}` : "Compte HUSHBACK"}
-              {localProfile?.region ? ` · ${localProfile.region}` : ""}
-            </p>
+          <div className="id-actions">
+            <button className="id-outline" type="button" onClick={onShop}><Icon name="sparkles" size={17}/>Boutique</button>
+            <button className="id-cta" type="button" onClick={()=>jump("setup","identity")}><Icon name="edit" size={16}/>Modifier mon profil</button>
           </div>
         </div>
-
-        <div className="prc-media-actions">
-          <button type="button" className="hub-primary" onClick={() => openSetup("identity")}><Icon name="edit" size={16}/> Modifier mon profil</button>
-          <input
-            ref={avatarInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            hidden
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void uploadProfileImage("avatar", file);
-              event.currentTarget.value = "";
-            }}
-          />
-          <input
-            ref={bannerInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            hidden
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void uploadProfileImage("banner", file);
-              event.currentTarget.value = "";
-            }}
-          />
-
-          <button type="button" disabled={busy === "avatar"} onClick={() => avatarInputRef.current?.click()}>
-            {busy === "avatar" ? "Envoi..." : "Avatar"}
-          </button>
-          <button type="button" disabled={busy === "banner"} onClick={() => bannerInputRef.current?.click()}>
-            {busy === "banner" ? "Envoi..." : "Bannière"}
-          </button>
-        </div>
+        {(["avatar","banner"] as const).map(kind=><input key={kind} ref={kind==="avatar"?avatarInputRef:bannerInputRef}
+          type="file" accept="image/png,image/jpeg,image/webp" hidden
+          onChange={event=>{
+            const file=event.target.files?.[0];
+            if(file) void uploadProfileImage(kind,file);
+            event.currentTarget.value="";
+          }}/>)}
       </section>
-
-      <nav className="prc-tabs">
-        <button type="button" className={tab === "profile" ? "active" : ""} onClick={() => setTab("profile")}>
-          Profil
-        </button>
-        <button type="button" className={tab === "setup" ? "active" : ""} onClick={() => setTab("setup")}>
-          Modifier
-          {completion.percent < 100 && <span>{completion.percent}%</span>}
-        </button>
-        <button type="button" className={tab === "privacy" ? "active" : ""} onClick={() => setTab("privacy")}>
-          Confidentialité
-        </button>
-        <button type="button" className={tab === "library" ? "active" : ""} onClick={() => setTab("library")}>
-          Cosmétiques
-          {ownedIds.size > 0 && <span>{ownedIds.size}</span>}
-        </button>
+      <nav className="id-tabs" aria-label="Mon profil">
+        {entries.map(([key,icon,label])=><button type="button" key={key} aria-current={tab===key?"page":undefined} onClick={()=>jump(key)}>
+          <Icon name={icon} size={17}/>{label}
+          {key==="library" && ownedIds.size>0 && <span>{ownedIds.size}</span>}
+        </button>)}
       </nav>
-
-      {(notice || error) && (
-        <div className={`prc-notice ${error ? "error" : ""}`}>
-          {error || notice}
-          {error && <button type="button" onClick={() => void loadCustomization()}>Réessayer</button>}
-        </div>
-      )}
-
-      {tab === "profile" ? (
-        <div className="prc-profile-view">
-          <main>
-            <section className="prc-card">
+      {(notice||error) && <div role={error?"alert":"status"} className={`prc-notice ${error?"error":""}`}>
+        {error||notice}{error && <button type="button" onClick={()=>void loadCustomization()}>Actualiser</button>}
+      </div>}
+      {tab==="profile"? (
+        <div className="id-grid">
+          <div className="id-column">
+            <section className="id-panel">
               <header>
-                <div>
-                  <h2>À propos</h2>
-                </div>
+                <h2><Icon name="gamepad"/>Mes jeux <small>{games.length}</small></h2>
+                <button className="id-link" onClick={()=>jump("setup","games")}><Icon name="plus" size={16}/>Gérer mes jeux</button>
               </header>
-              <p className="prc-bio">
-                {localProfile?.bio || "Ajoute une bio pour te présenter aux autres joueurs."}
-              </p>
-              <div className="prc-tags">
-                {localProfile?.language && <span><Icon name="globe" size={14}/>{localProfile.language}</span>}
-                {gamingDna.slice(0, 8).map((tag) => <span key={tag.id}>{tag.name}</span>)}
-              </div>
-              <div className="hub-wants"><button className="hub-more" onClick={()=>openSetup("preferences")}><Icon name="target" size={16}/> Je recherche <Icon name="edit" size={13}/></button>
-                <p>{lookingFor.map(item=>item.label).join(" · ") || "Indique le type de partie que tu recherches."}</p>
-              </div>
-            </section>
-
-            <section className="prc-card">
-              <header>
-                <div>
-                  <h2>Mes jeux <small>{userGames.length}</small></h2>
-                </div>
-                <button className="hub-more" onClick={()=>openSetup("games")}><Icon name="plus" size={15}/> Gérer mes jeux</button>
-              </header>
-
-              {userGames.length > 0 ? (
-                <div className="prc-games">
-                  {userGames.slice(0, allGames ? userGames.length : 4).map((game) => (
-                    <div key={`${game.game_id}-${game.platform_id ?? "none"}`}>
-                      <span>{game.gameName.slice(0, 2).toUpperCase()}</span>
-                      <div>
-                        <strong>{game.gameName}</strong>
-                        <small>{[game.platformName,game.rank_text,game.role_text,game.mode_text].filter(Boolean).join(" · ") || "Plateforme non renseignée"}</small>
-                      </div>
-                      {game.is_primary && <i>Principal</i>}
+              {!gamesReady?<p>Chargement des jeux…</p>:games.length?(
+              <div className="id-games">
+                {games.slice(0,allGames?games.length:4).map(game=>{
+                  const tile=gameArt[Number(game.game_id)];
+                  const logo=tile?.[0]===game.gameName ? tile[1] : undefined;
+                  const details=[game.platformName,game.rank_text,game.role_text,game.mode_text].filter(Boolean).join(" · ");
+                  return <article className={game.is_primary?"id-main-game":""} key={game.game_id+"-"+game.platform_id}>
+                    <span aria-hidden className="id-art" style={logo!==undefined ? {backgroundImage:"url(/collections/games.webp)",backgroundPosition:(logo%8)*100/7+"% "+Math.floor(logo/8)*100/7+"%"}:undefined}>
+                      {logo===undefined&&<Icon name="gamepad"/>}
+                    </span>
+                    <div className="id-details">
+                      {game.is_primary&&<em><Icon name="star" size={12}/>Jeu principal</em>}
+                      <strong>{game.gameName}</strong>
+                      <span>{details||"Plateforme à préciser"}</span>
+                      {(game.mic_enabled||game.crossplay_enabled)&&<div className="id-tools">
+                        {game.mic_enabled&&<span><Icon name="mic" size={13}/>Micro</span>}
+                        {game.crossplay_enabled&&<span><Icon name="globe" size={13}/>Crossplay</span>}
+                      </div>}
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="prc-empty">Aucun jeu configuré.</div>
-              )}
-              {userGames.length>4 && <button className="hub-more" onClick={()=>setAllGames(v=>!v)}>{allGames ? "Réduire" : "Voir tous mes jeux"}</button>}
+                  </article>
+                })}
+              </div>):<button type="button" className="id-empty" onClick={()=>jump("setup","games")}><Icon name="plus"/>Choisir mon premier jeu</button>}
+              {games.length>4 && <button className="id-expand" aria-expanded={allGames} onClick={()=>setAllGames(v=>!v)}>{allGames?"Réduire":"Voir tous mes jeux ("+games.length+")"} <Icon name="chevron-down" size={15}/></button>}
             </section>
-          </main>
-
-          <aside>
-            <section className="prc-card hub-progress">
-              <header><h2>Mon profil</h2><strong>{completion.percent}%</strong></header>
-              <progress max={100} value={completion.percent} aria-label="Profil complété" />
-              <p>{completion.nextTask?.description ?? "Ton profil est complet."}</p>
-              {completion.nextTask && <button className="hub-more" onClick={() => {
-                const task = completion.nextTask;
-                if(task?.id==="avatar") avatarInputRef.current?.click();
-                else if(task?.id==="banner") setTab("library");
-                else if(task) openSetup(task.section);
-              }}>{completion.nextTask.label} <Icon name="arrow-right" size={15}/></button>}
+            <section className="id-panel">
+              <header><h2><Icon name="target"/>Mon style de jeu</h2>{editButton("preferences","Modifier mon style de jeu")}</header>
+              <div className="id-tags">{gamingDna.length?gamingDna.map(tag=><span key={tag.id}>{tag.name}</span>):<button className="id-link" onClick={()=>jump("setup","preferences")}>Choisir mes préférences</button>}</div>
+              <div className="id-wants"><strong>Je recherche</strong><p>{lookingFor.map(item=>item.label).join(" · ") || "Indique le type de partie que tu recherches."}</p></div>
             </section>
-            <section className="prc-card">
-              <header>
-                <div>
-                  <span className="prc-eyebrow">PERSONNALISATION</span>
-                  <h2>Mon apparence</h2>
-                </div>
-              </header>
-
-              <div className="prc-equipped">
-                <div>
-                  <span>Cadre</span>
-                  <strong>{equippedFrame?.name ?? "Aucun"}</strong>
-                  {equippedFrame && <button type="button" disabled={busy === "equip-frame"} onClick={() => void equipCosmetic(null, "frame")}>{busy === "equip-frame" ? "Mise à jour..." : "Déséquiper"}</button>}
-                </div>
-                <div>
-                  <span>Bannière</span>
-                  <strong>{equippedBanner?.name ?? (localProfile?.banner_url ? "Image personnelle" : "Horizon")}</strong>
-                  {equippedBanner && <button type="button" disabled={busy === "equip-banner"} onClick={() => void equipCosmetic(null, "banner")}>{busy === "equip-banner" ? "Mise à jour..." : "Déséquiper"}</button>}
-                </div>
-              </div>
-
-              <button className="prc-btn full" type="button" onClick={() => setTab("library")}>
-                Ouvrir la bibliothèque
-              </button>
+          </div>
+          <div className="id-column">
+            <section className="id-panel">
+              <header><h2><Icon name="user"/>À propos</h2>{editButton("identity","Modifier ma présentation")}</header>
+              <p>{localProfile?.bio || "Ajoute une bio pour te présenter aux autres joueurs."}</p>
+              {completion.nextTask && <div className="id-progress">
+                <div><strong>Profil complété</strong><b>{completion.percent}%</b></div>
+                <progress max={100} value={completion.percent} aria-label="Profil complété" />
+                <button type="button" className="id-link" onClick={()=>{
+                  const task=completion.nextTask;
+                  if(task?.id==="avatar"||task?.id==="banner") upload(task.id);
+                  else if(task)jump("setup",task.section);
+                }}>{completion.nextTask.label} <Icon name="arrow-right" size={14}/></button>
+              </div>}
             </section>
-
-            {availability.length > 0 && (
-              <section className="prc-card">
-                <header>
-                  <div>
-                    <span className="prc-eyebrow">DISPONIBILITÉS</span>
-                    <h2>Mes créneaux</h2>
-                  </div>
-                </header>
-                <div className="prc-slots">
-                  {availability.map((slot, index) => (
-                    <div key={`${slot.day_of_week}-${slot.start_time}-${index}`}>
-                      <strong>{days[slot.day_of_week]}</strong>
-                      <span>{slot.start_time.slice(0,5)} – {slot.end_time.slice(0,5)}</span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-          </aside>
+            <section className="id-panel">
+              <header><h2><Icon name="calendar"/>Disponibilités</h2>{editButton("availability","Modifier mes disponibilités")}</header>
+              {schedule.size ? Array.from(schedule,([time,week])=><div className="id-time" key={time}>
+                <div>{[1,2,3,4,5,6,0].map(d=><span key={d} className={week.includes(d)?"id-day":""} aria-label={days[d]+(week.includes(d)?", disponible":", indisponible")}>{days[d]}</span>)}</div>
+                <strong><Icon name="clock" size={15}/>{time}</strong>
+              </div>):<button className="id-link" onClick={()=>jump("setup","availability")}><Icon name="plus" size={15}/>Ajouter un créneau</button>}
+            </section>
+            <section className="id-panel">
+              <header><h2><Icon name="palette"/>Apparence</h2><button className="id-link" onClick={()=>jump("library")}>Mes objets <Icon name="chevron-right" size={15}/></button></header>
+              {(["frame","banner"] as const).map(kind=>{
+                const item=kind==="frame"?equippedFrame:equippedBanner;
+                return <div key={kind} className="id-equipped">
+                  {kind==="frame"?<span className="id-mini" style={{borderColor:item?.style?.accent||"var(--hb-accent)"}}>{localProfile?.avatar_url?<img src={localProfile.avatar_url} alt=""/>:avatarLetter}</span>:<span className="id-mini-cover" style={bannerStyle}/>}
+                  <div><small>{kind==="frame"?"Cadre":"Bannière"}</small><strong>{item?.name??(kind==="frame"?"Classique":localProfile?.banner_url?"Image personnelle":"Horizon")}</strong></div>
+                  {item&&<button className="id-icon" type="button" aria-label={"Déséquiper "+item.name} title={"Déséquiper "+item.name} disabled={busy==="equip-"+kind} onClick={()=>void equipCosmetic(null,kind)}><Icon name="close" size={15}/></button>}
+                </div>;
+              })}
+              {equippedBanner && <p className="id-hint">Retire la bannière équipée pour afficher ton image personnelle.</p>}
+            </section>
+          </div>
         </div>
       ) : tab === "setup" ? (
         <ProfileSetup
@@ -731,10 +694,11 @@ export default function ProfilePage({
           <section className="prc-library-top">
             <div>
               <span className="prc-eyebrow">COSMÉTIQUES</span>
-              <h2>Ma bibliothèque</h2>
+              <h2>Mes objets</h2>
               <p>Équipe les éléments obtenus et découvre ceux à débloquer.</p>
             </div>
             <div className="prc-library-filters">
+              <button type="button" onClick={onShop}>Boutique ↗</button>
               {(["all","owned","frames","banners"] as const).map((filter) => (
                 <button key={filter} type="button" className={libraryFilter === filter ? "active" : ""} onClick={() => setLibraryFilter(filter)}>
                   {filter === "all" ? "Tout" : filter === "owned" ? "Possédés" : filter === "frames" ? "Cadres" : "Bannières"}
@@ -932,8 +896,8 @@ function ProfileSetup({
       <aside className="prc-setup-nav">
         <div className="prc-setup-title">
           <span className="prc-eyebrow">CONFIGURATION</span>
-          <h2>Construis ton profil</h2>
-          <p>Chaque information aide HUSHBACK à proposer de meilleurs joueurs.</p>
+          <h2>Modifier mon profil</h2>
+          <p>Choisis la rubrique à mettre à jour.</p>
         </div>
         {groups.map((group) => (
           <button type="button" key={group.id} className={section === group.id ? "active" : ""} onClick={() => onSectionChange(group.id)}>
@@ -942,13 +906,13 @@ function ProfileSetup({
             <i className={isGroupDone(group.id) ? "done" : ""}><Icon name={isGroupDone(group.id) ? "check" : "chevron-right"} size={15} /></i>
           </button>
         ))}
-        <div className="prc-setup-hint"><span><Icon name="shield" /></span><p>Les champs privés ne sont jamais affichés sur ton profil public sans raison.</p></div>
+        <div className="prc-setup-hint"><span><Icon name="shield" /></span><p>Choisis les informations à partager dans Confidentialité.</p></div>
       </aside>
 
       <main className="prc-setup-main">
         {section === "identity" && (
           <section className="prc-editor">
-            <EditorHeader step="01" title="Ton identité HUSHBACK" description="Ces informations apparaissent sur ton profil public et dans les résultats de recherche." />
+            <EditorHeader step="01" title="Identité" description="Présente-toi aux joueurs qui consultent ton profil." />
             <div className="prc-form-grid two">
               <Field label="Pseudo" hint="Identifiant unique affiché avec @">
                 <input value={basicDraft.username} onChange={(event) => onBasicDraftChange({ ...basicDraft, username: event.target.value })} placeholder="Ton pseudo" />

@@ -1,9 +1,8 @@
-## HUSHBACK · Collections et boutique de test
+## HUSHBACK · Mon profil
 
-- Retrouve les visuels des 64 jeux dans Mon profil → Gérer mes jeux.
-- Ouvre Boutique pour essayer les cadres et bannières Brasier, Foudre, Dragon et le duo animé Éclipse de HUSHBACK+.
-- Connecte-toi avec ton compte HUSHBACK. Les essais sont synchronisés avec la boutique du site. Les récompenses gratuites et le profil public restent inchangés.
-- Stripe fonctionne en mode test, sans débit réel. Utilise uniquement la carte fictive affichée dans le Companion. Reviens dans la boutique après la simulation pour voir tes objets.
+- Retrouve ton jeu principal, les logos, les plateformes et tes préférences de jeu dès l’ouverture du profil.
+- Consulte tes créneaux sur la semaine et modifie directement ta présentation, tes jeux, ton style et tes disponibilités.
+- Personnalise ton avatar et ta bannière depuis la couverture. Accède à tes objets et à la boutique Stripe Test. Aucun débit réel.
 
 ### Installation Windows x64
 
