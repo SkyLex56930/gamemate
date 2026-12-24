@@ -33,6 +33,7 @@ import "./Hushback.css";
 import "./Interior.css";
 import "./Hub.css";
 import "./pages/PlayerProfile.css";
+import "./pages/ProfileEditor.css";
 
 type Section = "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings";
 type UiScale = "compact" | "normal" | "large" | "xlarge";

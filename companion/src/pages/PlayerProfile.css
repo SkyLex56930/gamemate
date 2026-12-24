@@ -79,17 +79,11 @@
 .id-equipped .id-mini,.id-mini-cover{height:39px;width:39px;border-radius:50%;border:2px solid;overflow:hidden}
 .id-mini-cover{border:none;background-size:cover;background-position:65% 40%;border-radius:10px}
 .hb-player .id-panel .id-hint{margin-top:10px;font-size:12px;color:var(--id-quiet)}
-.gm-content .prc.hb-player .prc-setup{gap:18px;grid-template-columns:252px minmax(0,1fr)}
-.gm-content .prc.hb-player :is(.prc-setup-nav,.prc-editor,.prc-objectives,.privacy6-card,.privacy6-hero,.privacy6-savebar){background:var(--id-fill);border:var(--id-border);border-radius:18px;box-shadow:none;padding:20px}
-.gm-content .prc.hb-player .prc-setup-nav{gap:10px;padding:14px}
-.gm-content .prc.hb-player :is(.prc-editor-head,.prc-library-top,.prc-setup-nav button,.prc-cosmetic,.prc-objective,.prc-field input,.prc-field textarea,.privacy6-row){background:#211c2c;border:var(--id-border);border-radius:13px;box-shadow:none}
-.gm-content .prc.hb-player .prc-setup-nav button.active{border-color:var(--hb-accent);background:var(--hub-tint)}
-.gm-content .prc.hb-player .prc-setup-nav button strong,.gm-content .hb-player .prc-field input,.gm-content .hb-player .prc-field textarea{font-size:14px;color:white}
-.gm-content .prc.hb-player :is(.prc-editor-head h2,.prc-library-top h2,.prc-setup-title h2,.privacy6-hero h2){font-size:21px;color:white;margin:3px 0}
-.gm-content .prc.hb-player :is(.prc-editor-head p,.prc-setup-title p,.prc-editor-save span,.privacy6-row-copy small,.prc-cosmetic-copy p,.prc-objective-copy p){color:var(--id-quiet);font-size:13px;line-height:1.55}
-.gm-content .hb-player :is(.prc-field input,.prc-field textarea){padding:12px 14px;min-height:44px}
-.gm-content .hb-player :is(.prc-field input,.prc-field textarea):focus{outline:2px solid var(--hb-accent);outline-offset:1px}
-.gm-content .hb-player :is(.prc-editor-save button,.prc-cosmetic-action button:not(.secondary),.privacy6-savebar button.primary){min-height:40px;border-radius:11px;background:var(--hb-bg);font-size:13px;color:white}
+.gm-content .prc.hb-player :is(.prc-objectives,.privacy6-card,.privacy6-hero,.privacy6-savebar){background:var(--id-fill);border:var(--id-border);border-radius:18px;box-shadow:none;padding:20px}
+.gm-content .prc.hb-player :is(.prc-library-top,.prc-cosmetic,.prc-objective,.privacy6-row){background:#211c2c;border:var(--id-border);border-radius:13px;box-shadow:none}
+.gm-content .prc.hb-player :is(.prc-library-top h2,.privacy6-hero h2){font-size:21px;color:white;margin:3px 0}
+.gm-content .prc.hb-player :is(.privacy6-row-copy small,.prc-cosmetic-copy p,.prc-objective-copy p){color:var(--id-quiet);font-size:13px;line-height:1.55}
+.gm-content .hb-player :is(.prc-cosmetic-action button:not(.secondary),.privacy6-savebar button.primary){min-height:40px;border-radius:11px;background:var(--hb-bg);font-size:13px;color:white}
 @container(max-width:980px){
   .id-grid{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:14px}
   .id-games article{flex-direction:column;align-items:flex-start;gap:9px;padding:12px}
@@ -97,10 +91,9 @@
   .hb-player .id-row{padding:18px;gap:14px}
   .id-actions{flex-direction:column-reverse;align-items:stretch!important;gap:6px!important}
   .hb-player .id-actions button{min-height:36px;font-size:12px}
-  .gm-content .prc.hb-player .prc-setup{grid-template-columns:212px minmax(0,1fr);gap:12px}
 }
 @container(max-width:740px){
-  .id-grid,.gm-content .prc.hb-player .prc-setup{grid-template-columns:minmax(0,1fr)}
+  .id-grid{grid-template-columns:minmax(0,1fr)}
   .id-tabs{gap:10px;overflow-x:auto}
   .id-tabs button{white-space:nowrap}
   .hb-player .id-row{flex-wrap:wrap;padding-top:60px}

@@ -1,12 +1,12 @@
 import { gameArt } from "../components/gameArt";
-import { GamePicker, StylePicker } from "../components/GamePicker";
-import type { Title, Device, Choice } from "../components/gameCatalog";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import ProfileEditor, {languageLabel, type Section as SetupSection, type Fields} from "./ProfileEditor";
+import type { Title, Device } from "../components/gameCatalog";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
-import { getProfileCompletion, type ProfileCompletionTask } from "../lib/profileCompletion";
+import { getProfileCompletion } from "../lib/profileCompletion";
 import ProfilePrivacyPanel from "../components/ProfilePrivacyPanel";
-import { Icon, type IconName } from "../components/Icon";
+import { Icon } from "../components/Icon";
 import "./ProfilePage.css";
 
 type Profile = {
@@ -87,7 +87,7 @@ type Props = {
   onShop: () => void;
 };
 
-type SetupSection = "identity" | "games" | "preferences" | "availability";
+
 const days = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
 
 export default function ProfilePage({
@@ -117,53 +117,45 @@ export default function ProfilePage({
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [savingSetup, setSavingSetup] = useState(false);
-  const [basicDraft, setBasicDraft] = useState({ username: "", display_name: "", bio: "", region: "", language: "" });
-  const [gameDrafts, setGameDrafts] = useState<Choice[]>([]);
+  // Keep edits local to each tab until that tab is saved or reset.
+  const [edits, setEdits] = useState<Partial<Fields>>({});
   const [gameCatalog, setGameCatalog] = useState<Title[]>([]);
   const [platformCatalog, setPlatformCatalog] = useState<Device[]>([]);
   const [dnaOptions, setDnaOptions] = useState<GamingDnaTag[]>([]);
   const [lookingOptions, setLookingOptions] = useState<LookingForOption[]>([]);
-  const [selectedDnaIds, setSelectedDnaIds] = useState<string[]>([]);
-  const [selectedLookingIds, setSelectedLookingIds] = useState<string[]>([]);
-  const [availabilityDraft, setAvailabilityDraft] = useState({
-    days: [] as number[],
-    start: "18:00",
-    end: "22:00",
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris",
-  });
+  const initial:Fields = {
+    identity:{
+      username: localProfile?.username ?? "", display_name:localProfile?.display_name ?? "",
+      bio:localProfile?.bio ?? "", region:localProfile?.region ?? "", language:languageLabel(localProfile?.language ?? "")
+    },
+    games:userGames.map(({game_id,platform_id,is_primary,rank_text,role_text,mode_text,mic_enabled,crossplay_enabled})=>({
+      game_id:Number(game_id), platform_id:platform_id ? Number(platform_id) : null,
+      is_primary, rank_text,role_text,mode_text,mic_enabled,crossplay_enabled
+    })),
+    preferences:{dna:gamingDna.map(t=>t.id),goals:lookingFor.map(t=>t.id)},
+    availability:availability.map(row=>({day_of_week:row.day_of_week,start_time:row.start_time.slice(0,5),end_time:row.end_time.slice(0,5),timezone:row.timezone || "Europe/Paris"}))
+  };
+  const values:Fields={...initial,...edits};
+  const {identity:basicDraft, games:gameDrafts, preferences:{dna:selectedDnaIds,goals:selectedLookingIds}, availability:availabilityDraft}=values;
+  const differ=(a:unknown,b:unknown)=>JSON.stringify(a)!==JSON.stringify(b);
+  const dirty={
+    identity:differ(basicDraft,initial.identity),
+    games:differ(gameDrafts,initial.games),
+    preferences:differ([...selectedDnaIds].sort(),[...initial.preferences.dna].sort())||differ([...selectedLookingIds].sort(),[...initial.preferences.goals].sort()),
+    availability:differ(availabilityDraft,initial.availability),
+  };
+  function resetSection(key:SetupSection) {
+    setEdits(current=>{const next={...current};delete next[key];return next});
+  }
+  function change<K extends SetupSection>(key:K,value:Fields[K]){
+    setNotice("");setError("");
+    setEdits(current=>({...current,[key]:value}));
+  }
 
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const bannerInputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    setLocalProfile(profile);
-    setBasicDraft({
-      username: profile?.username ?? "",
-      display_name: profile?.display_name ?? "",
-      bio: profile?.bio ?? "",
-      region: profile?.region ?? "",
-      language: profile?.language ?? "",
-    });
-  }, [profile]);
-
-  useEffect(() => {
-    setGameDrafts(userGames.map(({game_id,platform_id,is_primary,rank_text,role_text,mode_text,mic_enabled,crossplay_enabled}) => ({
-      game_id:Number(game_id), platform_id:platform_id ? Number(platform_id) : null,
-      is_primary, rank_text,role_text,mode_text,mic_enabled,crossplay_enabled
-    })));
-  }, [userGames]);
-
-  useEffect(() => setSelectedDnaIds(gamingDna.map((tag) => tag.id)), [gamingDna]);
-  useEffect(() => setSelectedLookingIds(lookingFor.map((option) => option.id)), [lookingFor]);
-  useEffect(() => {
-    if (!availability.length) return;
-    setAvailabilityDraft({
-      days: availability.map((slot) => slot.day_of_week),
-      start: availability[0].start_time.slice(0, 5),
-      end: availability[0].end_time.slice(0, 5),
-      timezone: availability[0].timezone || "Europe/Paris",
-    });
-  }, [availability]);
+  useEffect(()=>setLocalProfile(profile),[profile]);
 
   useEffect(() => {
     if (!session?.user?.id) return;
@@ -350,6 +342,7 @@ export default function ProfilePage({
     setNotice(message);
     window.dispatchEvent(new Event("gamemate-profile-updated"));
     await loadCustomization();
+    resetSection(setupSection);
   }
 
   async function saveIdentity() {
@@ -366,7 +359,7 @@ export default function ProfilePage({
       display_name: basicDraft.display_name.trim(),
       bio: basicDraft.bio.trim() || null,
       region: basicDraft.region.trim() || null,
-      language: basicDraft.language.trim() || null,
+      language: basicDraft.language.trim()===initial.identity.language ? (localProfile?.language || null) : basicDraft.language.trim() || null,
       updated_at: new Date().toISOString(),
     }).eq("id", session.user.id);
     if (updateError) setError(updateError.message);
@@ -400,7 +393,7 @@ export default function ProfilePage({
   async function savePreferences() {
     if (!session?.user?.id) return;
     if (selectedDnaIds.length > 8) {
-      setError("Tu peux sélectionner jusqu'à 8 traits Gaming DNA.");
+      setError("Choisis jusqu’à huit traits de jeu.");
       return;
     }
     setSavingSetup(true);
@@ -436,7 +429,7 @@ export default function ProfilePage({
           .eq("user_id", session.user.id).in("option_id", lookingToRemove);
         if (deleteLookingError) throw deleteLookingError;
       }
-      await finishSetup("Gaming DNA et intentions enregistrés.");
+      await finishSetup("Style de jeu enregistré.");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Impossible d'enregistrer les préférences.");
     }
@@ -445,40 +438,26 @@ export default function ProfilePage({
 
   async function saveAvailability() {
     if (!session?.user?.id) return;
-    if (!availabilityDraft.days.length) {
-      setError("Sélectionne au moins un jour.");
-      return;
-    }
-    if (availabilityDraft.start >= availabilityDraft.end) {
-      setError("L'heure de fin doit être après l'heure de début.");
+    if (!availabilityDraft.length || availabilityDraft.some(row=>!row.start_time || !row.end_time || row.start_time>=row.end_time || !row.timezone.trim())) {
+      setError("Vérifie les jours, les horaires et le fuseau sélectionnés.");
       return;
     }
     setSavingSetup(true);
     setError("");
     setNotice("");
     try {
-      const currentDays = new Set(availability.map((slot) => slot.day_of_week));
-      for (const day of availabilityDraft.days) {
-        const values = {
-          start_time: availabilityDraft.start,
-          end_time: availabilityDraft.end,
-          timezone: availabilityDraft.timezone,
-        };
-        if (currentDays.has(day)) {
-          const { error: updateError } = await supabase.from("user_availability").update(values)
-            .eq("user_id", session.user.id).eq("day_of_week", day);
-          if (updateError) throw updateError;
-        } else {
-          const { error: insertError } = await supabase.from("user_availability").insert({
-            user_id: session.user.id,
-            day_of_week: day,
-            ...values,
-          });
-          if (insertError) throw insertError;
-        }
+      // Only write days that changed. Other days can have completely different times.
+      for (const row of availabilityDraft) {
+        const day=row.day_of_week;
+        const before=initial.availability.find(item=>item.day_of_week===day);
+        if (!differ(before,row))continue;
+        const hours={start_time:row.start_time,end_time:row.end_time,timezone:row.timezone.trim()};
+        const {error:writeError}=before
+          ? await supabase.from("user_availability").update(hours).eq("user_id",session.user.id).eq("day_of_week",day)
+          : await supabase.from("user_availability").insert({user_id:session.user.id,day_of_week:day,...hours});
+        if(writeError)throw writeError;
       }
-      const removedDays = availability.map((slot) => slot.day_of_week)
-        .filter((day) => !availabilityDraft.days.includes(day));
+      const removedDays=availability.filter(row=>!availabilityDraft.some(item=>item.day_of_week===row.day_of_week)).map(row=>row.day_of_week);
       if (removedDays.length) {
         const { error: deleteError } = await supabase.from("user_availability").delete()
           .eq("user_id", session.user.id).in("day_of_week", removedDays);
@@ -522,8 +501,12 @@ export default function ProfilePage({
     schedule.set(time, [...(schedule.get(time) ?? []), slot.day_of_week]);
   }
   const jump = (next:typeof tab, section?:SetupSection) => {
+    if(savingSetup)return;
     if(section) openSetup(section);
-    else setTab(next);
+    else {
+      if(tab==="setup"||next==="setup"){setNotice("");setError("");}
+      setTab(next);
+    }
     profileRef.current?.closest(".gm-content")?.scrollTo({top:0});
   };
   const upload = (kind:"avatar"|"banner") => {
@@ -541,7 +524,7 @@ export default function ProfilePage({
     </button>
   );
   return (
-    <div ref={profileRef} className="prc hb-player">
+    <div ref={profileRef} className="prc hb-player" data-view={tab}>
       <section className="id-cover">
         <div className={`id-landscape ${equippedBanner?.style?.class ?? ""}`} style={bannerStyle} />
         <button type="button" className="id-cover-edit" disabled={busy==="banner"} onClick={()=>upload("banner")}>
@@ -563,7 +546,7 @@ export default function ProfilePage({
             <div className="id-meta">
               {localProfile?.username && <b>@{localProfile.username}</b>}
               {localProfile?.region && <span><Icon name="map-pin" size={14}/>{localProfile.region}</span>}
-              {localProfile?.language && <span><Icon name="globe" size={14}/>{localProfile.language}</span>}
+              {localProfile?.language && <span><Icon name="globe" size={14}/>{languageLabel(localProfile.language)}</span>}
             </div>
           </div>
           <div className="id-actions">
@@ -582,10 +565,11 @@ export default function ProfilePage({
       <nav className="id-tabs" aria-label="Mon profil">
         {entries.map(([key,icon,label])=><button type="button" key={key} aria-current={tab===key?"page":undefined} onClick={()=>jump(key)}>
           <Icon name={icon} size={17}/>{label}
+          {key==="setup" && Object.values(dirty).some(Boolean) && <i className="he-changed" aria-label="Modifications en attente"/>}
           {key==="library" && ownedIds.size>0 && <span>{ownedIds.size}</span>}
         </button>)}
       </nav>
-      {(notice||error) && <div role={error?"alert":"status"} className={`prc-notice ${error?"error":""}`}>
+      {tab!=="setup" && (notice||error) && <div role={error?"alert":"status"} className={`prc-notice ${error?"error":""}`}>
         {error||notice}{error && <button type="button" onClick={()=>void loadCustomization()}>Actualiser</button>}
       </div>}
       {tab==="profile"? (
@@ -662,30 +646,20 @@ export default function ProfilePage({
           </div>
         </div>
       ) : tab === "setup" ? (
-        <ProfileSetup
-          section={setupSection}
-          onSectionChange={setSetupSection}
-          completionTasks={completion.tasks}
-          basicDraft={basicDraft}
-          onBasicDraftChange={setBasicDraft}
-          gamesReady={gamesReady}
-          gameDrafts={gameDrafts}
-          onGameDraftsChange={setGameDrafts}
-          gameCatalog={gameCatalog}
-          platformCatalog={platformCatalog}
-          dnaOptions={dnaOptions}
-          selectedDnaIds={selectedDnaIds}
-          onSelectedDnaIdsChange={setSelectedDnaIds}
-          lookingOptions={lookingOptions}
-          selectedLookingIds={selectedLookingIds}
-          onSelectedLookingIdsChange={setSelectedLookingIds}
-          availabilityDraft={availabilityDraft}
-          onAvailabilityDraftChange={setAvailabilityDraft}
-          saving={savingSetup}
-          onSaveIdentity={() => void saveIdentity()}
-          onSaveGames={() => void saveGames()}
-          onSavePreferences={() => void savePreferences()}
-          onSaveAvailability={() => void saveAvailability()}
+        <ProfileEditor section={setupSection} select={id=>{
+          if(id!==setupSection) { setNotice("");setError("");setSetupSection(id); }
+        }}
+          values={values} change={change} dirty={dirty}
+          reset={()=>{resetSection(setupSection);setNotice("");setError("");}}
+          save={()=>{if(!savingSetup && dirty[setupSection]){
+            const action={identity:saveIdentity,games:saveGames,preferences:savePreferences,availability:saveAvailability}[setupSection];
+            void action().catch(()=>{setSavingSetup(false);setError("Vérifie ta connexion puis réessaie.")});
+          }}}
+          avatar={localProfile?.avatar_url} accent={equippedFrame?.style?.accent} frame={equippedFrame?.style?.class}
+          banner={bannerStyle} bannerClass={equippedBanner?.style?.class} media={upload}
+          gamesReady={gamesReady} titles={gameCatalog} platforms={platformCatalog}
+          traits={dnaOptions} goals={lookingOptions} saving={savingSetup || !!busy}
+          retry={()=>void loadCustomization()} notice={notice} error={error}
         />
       ) : tab === "privacy" ? (
         <ProfilePrivacyPanel />
@@ -813,181 +787,4 @@ export default function ProfilePage({
       )}
     </div>
   );
-}
-
-function ProfileSetup({
-  section,
-  onSectionChange,
-  completionTasks,
-  basicDraft,
-  onBasicDraftChange,
-  gamesReady,
-  gameDrafts,
-  onGameDraftsChange,
-  gameCatalog,
-  platformCatalog,
-  dnaOptions,
-  selectedDnaIds,
-  onSelectedDnaIdsChange,
-  lookingOptions,
-  selectedLookingIds,
-  onSelectedLookingIdsChange,
-  availabilityDraft,
-  onAvailabilityDraftChange,
-  saving,
-  onSaveIdentity,
-  onSaveGames,
-  onSavePreferences,
-  onSaveAvailability,
-}: {
-  section: SetupSection;
-  onSectionChange: (section: SetupSection) => void;
-  completionTasks: ProfileCompletionTask[];
-  basicDraft: { username: string; display_name: string; bio: string; region: string; language: string };
-  onBasicDraftChange: (value: { username: string; display_name: string; bio: string; region: string; language: string }) => void;
-  gamesReady: boolean;
-  gameDrafts: Choice[];
-  onGameDraftsChange: (value: Choice[]) => void;
-  gameCatalog: Title[];
-  platformCatalog: Device[];
-  dnaOptions: GamingDnaTag[];
-  selectedDnaIds: string[];
-  onSelectedDnaIdsChange: (value: string[]) => void;
-  lookingOptions: LookingForOption[];
-  selectedLookingIds: string[];
-  onSelectedLookingIdsChange: (value: string[]) => void;
-  availabilityDraft: { days: number[]; start: string; end: string; timezone: string };
-  onAvailabilityDraftChange: (value: { days: number[]; start: string; end: string; timezone: string }) => void;
-  saving: boolean;
-  onSaveIdentity: () => void;
-  onSaveGames: () => void;
-  onSavePreferences: () => void;
-  onSaveAvailability: () => void;
-}) {
-  const groups: Array<{ id: SetupSection; label: string; icon: IconName; subtitle: string }> = [
-    { id: "identity", label: "Identité", icon: "user", subtitle: "Pseudo, bio et localisation" },
-    { id: "games", label: "Jeux", icon: "gamepad", subtitle: "Rang, rôle et plateforme" },
-    { id: "preferences", label: "Style de jeu", icon: "sparkles", subtitle: "Gaming DNA et intentions" },
-    { id: "availability", label: "Disponibilités", icon: "calendar-clock", subtitle: "Jours et horaires" },
-  ];
-
-  const isGroupDone = (id: SetupSection) =>
-    completionTasks.filter((task) => task.section === id).every((task) => task.done);
-
-  function toggleLooking(id: string) {
-    onSelectedLookingIdsChange(
-      selectedLookingIds.includes(id)
-        ? selectedLookingIds.filter((value) => value !== id)
-        : [...selectedLookingIds, id]
-    );
-  }
-
-  function toggleDay(day: number) {
-    onAvailabilityDraftChange({
-      ...availabilityDraft,
-      days: availabilityDraft.days.includes(day)
-        ? availabilityDraft.days.filter((value) => value !== day)
-        : [...availabilityDraft.days, day].sort(),
-    });
-  }
-
-  return (
-    <div className="prc-setup">
-      <aside className="prc-setup-nav">
-        <div className="prc-setup-title">
-          <span className="prc-eyebrow">CONFIGURATION</span>
-          <h2>Modifier mon profil</h2>
-          <p>Choisis la rubrique à mettre à jour.</p>
-        </div>
-        {groups.map((group) => (
-          <button type="button" key={group.id} className={section === group.id ? "active" : ""} onClick={() => onSectionChange(group.id)}>
-            <span><Icon name={group.icon} /></span>
-            <span><strong>{group.label}</strong><small>{group.subtitle}</small></span>
-            <i className={isGroupDone(group.id) ? "done" : ""}><Icon name={isGroupDone(group.id) ? "check" : "chevron-right"} size={15} /></i>
-          </button>
-        ))}
-        <div className="prc-setup-hint"><span><Icon name="shield" /></span><p>Choisis les informations à partager dans Confidentialité.</p></div>
-      </aside>
-
-      <main className="prc-setup-main">
-        {section === "identity" && (
-          <section className="prc-editor">
-            <EditorHeader step="01" title="Identité" description="Présente-toi aux joueurs qui consultent ton profil." />
-            <div className="prc-form-grid two">
-              <Field label="Pseudo" hint="Identifiant unique affiché avec @">
-                <input value={basicDraft.username} onChange={(event) => onBasicDraftChange({ ...basicDraft, username: event.target.value })} placeholder="Ton pseudo" />
-              </Field>
-              <Field label="Nom affiché" hint="Le nom visible par les autres joueurs">
-                <input value={basicDraft.display_name} onChange={(event) => onBasicDraftChange({ ...basicDraft, display_name: event.target.value })} placeholder="Ton nom HUSHBACK" />
-              </Field>
-            </div>
-            <Field label="Présentation" hint={`${basicDraft.bio.length}/240 caractères · 20 minimum recommandés`}>
-              <textarea maxLength={240} value={basicDraft.bio} onChange={(event) => onBasicDraftChange({ ...basicDraft, bio: event.target.value })} placeholder="Ton style de jeu, ce que tu recherches, ton ambiance..." />
-            </Field>
-            <div className="prc-form-grid two">
-              <Field label="Région" hint="Pays ou grande région, jamais ta position précise">
-                <input value={basicDraft.region} onChange={(event) => onBasicDraftChange({ ...basicDraft, region: event.target.value })} placeholder="France · Ouest" />
-              </Field>
-              <Field label="Langue principale" hint="Langue utilisée en vocal">
-                <input value={basicDraft.language} onChange={(event) => onBasicDraftChange({ ...basicDraft, language: event.target.value })} placeholder="Français" />
-              </Field>
-            </div>
-            <EditorSave saving={saving} onSave={onSaveIdentity} />
-          </section>
-        )}
-
-        {section === "games" && (
-          <section className="prc-editor">
-            <EditorHeader step="02" title="Tes jeux" description="Choisis tes jeux et tes plateformes. Tu peux préciser ton rôle, ton niveau et ton mode de jeu à tout moment." />
-            {gamesReady && gameCatalog.length && platformCatalog.length ? <>
-              <fieldset disabled={saving} style={{border:0,minWidth:0,padding:0,margin:0}}>
-                <GamePicker titles={gameCatalog} platforms={platformCatalog} value={gameDrafts} onChange={onGameDraftsChange}/>
-              </fieldset>
-              <EditorSave saving={saving} onSave={onSaveGames} />
-            </> : <p role="status">Catalogue en attente. Si le problème persiste, rouvre ton profil.</p>}
-          </section>
-        )}
-
-        {section === "preferences" && (
-          <section className="prc-editor">
-            <EditorHeader step="03" title="Ton style de jeu" description="Choisis jusqu’à huit critères pour aider les autres joueurs à comprendre ce que tu aimes." />
-            <div className="prc-choice-head"><h3>Comment tu joues</h3><b>{selectedDnaIds.length} / 8</b></div>
-            <StylePicker options={dnaOptions.map(t=>({...t,id:Number(t.id)}))} value={selectedDnaIds.map(Number)}
-             onChange={ids=>onSelectedDnaIdsChange(dnaOptions.filter(t=>ids.includes(Number(t.id))).map(t=>t.id))}/>
-            <div className="prc-choice-head spaced"><div><span className="prc-eyebrow">INTENTIONS</span><h3>Ce que tu recherches</h3></div><b>{selectedLookingIds.length}</b></div>
-            <div className="prc-looking-grid">{lookingOptions.map((option) => <button type="button" key={option.id} className={selectedLookingIds.includes(option.id) ? "active" : ""} onClick={() => toggleLooking(option.id)}>
-              <span><Icon name={selectedLookingIds.includes(option.id) ? "check" : "target"} size={14} /></span>{option.label}</button>)}</div>
-            <EditorSave saving={saving} onSave={onSavePreferences} />
-          </section>
-        )}
-
-        {section === "availability" && (
-          <section className="prc-editor">
-            <EditorHeader step="04" title="Tes disponibilités" description="Indique quand tu joues généralement. Tu pourras ajouter plusieurs créneaux par jour dans une future version." />
-            <div className="prc-day-picker">{days.map((day, index) => <button type="button" key={day} className={availabilityDraft.days.includes(index) ? "active" : ""} onClick={() => toggleDay(index)}><span>{day.slice(0,1)}</span><strong>{day}</strong></button>)}</div>
-            <div className="prc-form-grid three availability">
-              <Field label="Début"><input type="time" value={availabilityDraft.start} onChange={(event) => onAvailabilityDraftChange({ ...availabilityDraft, start: event.target.value })} /></Field>
-              <Field label="Fin"><input type="time" value={availabilityDraft.end} onChange={(event) => onAvailabilityDraftChange({ ...availabilityDraft, end: event.target.value })} /></Field>
-              <Field label="Fuseau horaire"><input value={availabilityDraft.timezone} onChange={(event) => onAvailabilityDraftChange({ ...availabilityDraft, timezone: event.target.value })} /></Field>
-            </div>
-            <div className="prc-availability-preview"><span><Icon name="clock" /></span><div><small>APERÇU</small><strong>{availabilityDraft.days.length ? availabilityDraft.days.map((day) => days[day]).join(" · ") : "Aucun jour"}</strong>
-              <p>{availabilityDraft.start} – {availabilityDraft.end} · {availabilityDraft.timezone}</p></div></div>
-            <EditorSave saving={saving} onSave={onSaveAvailability} />
-          </section>
-        )}
-      </main>
-    </div>
-  );
-}
-
-function EditorHeader({ step, title, description }: { step: string; title: string; description: string }) {
-  return <header className="prc-editor-head"><span>{step}</span><div><small>PARAMÉTRAGE DU PROFIL</small><h2>{title}</h2><p>{description}</p></div></header>;
-}
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return <label className="prc-field"><span><strong>{label}</strong>{hint && <small>{hint}</small>}</span>{children}</label>;
-}
-
-function EditorSave({ saving, onSave }: { saving: boolean; onSave: () => void }) {
-  return <footer className="prc-editor-save"><span>Les modifications sont synchronisées avec ton compte HUSHBACK.</span><button type="button" disabled={saving} onClick={onSave}>{saving ? "Enregistrement..." : "Enregistrer les modifications"}</button></footer>;
 }

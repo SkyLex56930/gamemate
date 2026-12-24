@@ -1,8 +1,9 @@
-## HUSHBACK · Mon profil
+## HUSHBACK · Modifier mon profil
 
-- Retrouve ton jeu principal, les logos, les plateformes et tes préférences de jeu dès l’ouverture du profil.
-- Consulte tes créneaux sur la semaine et modifie directement ta présentation, tes jeux, ton style et tes disponibilités.
-- Personnalise ton avatar et ta bannière depuis la couverture. Accède à tes objets et à la boutique Stripe Test. Aucun débit réel.
+- Quatre onglets ouvrent directement l’identité, les jeux, le style de jeu et les disponibilités.
+- L’aperçu évolue pendant la saisie. Les rubriques modifiées sont marquées et s’enregistrent séparément.
+- Les horaires sont réglables jour par jour. Pour utiliser le même créneau toute la semaine, sélectionne les jours puis choisis « Appliquer à tous ».
+- Les réglages de confidentialité et les objets déjà obtenus sont conservés.
 
 ### Installation Windows x64
 
