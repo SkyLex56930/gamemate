@@ -68,9 +68,10 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium" htmlFor="password">
-                Mot de passe
-              </label>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
+                <label htmlFor="password">Mot de passe</label>
+                <a className="hover:underline" href="/recuperation">Mot de passe oublié ?</a>
+              </div>
 
               <input
                 type="password"
