@@ -196,6 +196,7 @@ export default function Shop({
     : "";
   return (
     <div className="hb-store-shop">
+      {userId&&<button type="button" className="hc-back" onClick={onBack}><Icon name="arrow-left" size={16}/>Mes objets</button>}
       <header>
         <span aria-label="HUSHBACK" className="hb-store-brand" />
         <div>
@@ -377,7 +378,7 @@ export default function Shop({
             Actualiser mes droits
           </button>
         )}
-        <button onClick={onBack}>Mon profil</button>
+        <button onClick={onBack}>{userId?"Mes objets":"Mon profil"}</button>
         <button disabled={!view || busy} onClick={() => change(0)}>
           Style gratuit
         </button>

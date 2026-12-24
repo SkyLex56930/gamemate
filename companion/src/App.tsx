@@ -34,6 +34,7 @@ import "./Interior.css";
 import "./Hub.css";
 import "./pages/PlayerProfile.css";
 import "./pages/ProfileEditor.css";
+import "./pages/ProfileCollection.css";
 
 type Section = "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings";
 type UiScale = "compact" | "normal" | "large" | "xlarge";
@@ -188,6 +189,7 @@ function App() {
   const [logoutFailed, setLogoutFailed] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loadedGamesFor, setLoadedGamesFor] = useState("");
+  const [startInCollection, setStartInCollection] = useState(false);
   const [startWithGames, setStartWithGames] = useState(false);
   const [skippedGamesFor, skipGamesFor] = useState("");
   const [userGames, setUserGames] = useState<UserGame[]>([]);
@@ -830,6 +832,7 @@ function App() {
     if (nextSection !== section) playNavigationSound();
     setPublicProfileUserId(null);
     setStartWithGames(false);
+    setStartInCollection(false);
     setSection(nextSection);
     setNavOpen(false);
   }
@@ -1191,13 +1194,14 @@ function App() {
                 )}
 
                 {section === "shop" && (
-                  <Shop key={session?.user.id ?? "guest"} userId={session?.user.id} onBack={() => navigateTo("profile")} onLogin={() => setShowLogin("login")} />
+                  <Shop key={session?.user.id ?? "guest"} userId={session?.user.id} onBack={() => {navigateTo("profile");setStartInCollection(true)}} onLogin={() => setShowLogin("login")} />
                 )}
                 {section === "profile" && (
                   <ProfilePage
                     onShop={() => navigateTo("shop")}
                     key={session?.user.id}
                     gamesReady={session?.user.id===loadedGamesFor}
+                    startInCollection={startInCollection}
                     startWithGames={startWithGames}
                     session={session}
                     profile={profile}

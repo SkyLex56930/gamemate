@@ -25,8 +25,8 @@ try {
  writeFileSync(file,html);
  const dom=execFileSync(browser,["--headless","--disable-gpu","--no-first-run","--no-default-browser-check","--disable-background-networking","--user-data-dir="+join(dir,"data"),"--window-size=1440,940","--dump-dom",pathToFileURL(file).href],{encoding:"utf8",timeout:60000,maxBuffer:16000000,stdio:["ignore","pipe","pipe"]});
  const status=dom.match(/<body[^>]*data-layout="([^"]+)"/)?.[1];
- if(status!=="passed-12")throw Error("Profile layout check failed: "+(status||"no result"));
- console.log("Verified all four profile sections at 1155, 930 and 770px");
+ if(status!=="passed-18")throw Error("Profile layout check failed: "+(status||"no result"));
+ console.log("Verified editor, privacy and inventory at 1155, 930 and 770px");
 } finally{
  rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:300});
 }

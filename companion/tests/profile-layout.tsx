@@ -14,6 +14,45 @@ import "../src/Interior.css";
 import "../src/Hub.css";
 import "../src/pages/PlayerProfile.css";
 import "../src/pages/ProfileEditor.css";
+import {
+  PrivacyView,
+  keys,
+  readPrivacy,
+} from "../src/components/ProfilePrivacyView";
+import ProfileCollection from "../src/pages/ProfileCollection";
+import "../src/pages/ProfileCollection.css";
+const modes = readPrivacy(
+  Object.fromEntries(keys.map((k, i) => [k, i % 2 === 0])),
+);
+const stuff = [
+  {
+    id: "1",
+    name: "Diadème des marées",
+    slug: "hb_wave_frame",
+    cosmetic_type: "frame" as const,
+    style: { class: "wave-frame" },
+  },
+  {
+    id: "2",
+    name: "Leviathan des origines",
+    slug: "hb_wave_banner",
+    cosmetic_type: "banner" as const,
+    style: { class: "wave-banner" },
+  },
+  {
+    id: "3",
+    name: "Synergie",
+    slug: "frame_synergy",
+    cosmetic_type: "frame" as const,
+    style: { class: "frame-synergy" },
+  },
+].map((item) => ({
+  ...item,
+  rarity: "legendary" as const,
+  unlock_method: "granted" as const,
+  unlock_label: null,
+  price_eur_cents: null,
+}));
 
 const panel = document.getElementById("panel")!;
 const root = createRoot(panel);
@@ -137,6 +176,66 @@ function run() {
       }
       count++;
     }
+    for (const mode of ["privacy", "library"]) {
+      panel.dataset.view = mode;
+      flushSync(() =>
+        root.render(
+          mode === "privacy" ? (
+            <PrivacyView
+              value={modes}
+              original={modes}
+              busy={false}
+              feedback=""
+              error=""
+              toggle={noop}
+              cancel={noop}
+              save={noop}
+            />
+          ) : (
+            <ProfileCollection
+              name="Alex"
+              frame={stuff[0]}
+              banner={stuff[1]}
+              items={stuff}
+              owned={new Set(["1", "2", "3"])}
+              objectives={[]}
+              progress={[]}
+              busy={null}
+              loading={false}
+              shop={noop}
+              equip={async () => {}}
+              claim={async () => {}}
+            />
+          ),
+        ),
+      );
+      if (
+        mode === "privacy" &&
+        panel.querySelectorAll(".hpv [role=switch]").length !== 11
+      )
+        throw Error("Missing privacy switches");
+      if (
+        mode === "library" &&
+        (!panel.querySelector(".hc-stage .wave-frame") ||
+          !panel.querySelector(".wave-badge") ||
+          panel.querySelectorAll(".hc-items article").length !== 3)
+      )
+        throw Error("Missing case contents");
+      for (const el of panel.querySelectorAll<HTMLElement>(
+        ".hpv,.hpv-grid,.hpv-panel,.hpv-row,.hpv footer,.hc,.hc-items,.hc-items article,.hc-slots,.hc-bar,.hc-stage,.hc-actions,.hc-shop",
+      )) {
+        if (!el.clientWidth || el.scrollWidth > el.clientWidth + 2)
+          throw Error(mode + " overflow " + el.className + " at " + width);
+      }
+      for (const el of panel.querySelectorAll<HTMLElement>(
+        "button,small,.hpv-row b",
+      )) {
+        if (parseFloat(getComputedStyle(el).fontSize) < 12)
+          throw Error(mode + " text size " + el.className);
+      }
+      count++;
+    }
+    panel.dataset.view = "setup";
   }
   return "passed-" + count;
 }

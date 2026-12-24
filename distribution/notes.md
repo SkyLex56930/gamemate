@@ -1,10 +1,9 @@
-## HUSHBACK · Modifier mon profil
+## HUSHBACK · Confidentialité et objets
 
-- Quatre onglets ouvrent directement l’identité, les jeux, le style de jeu et les disponibilités.
-- L’aperçu évolue pendant la saisie. Les rubriques modifiées sont marquées et s’enregistrent séparément.
-- Tu peux ajouter plusieurs créneaux par jour. Utilise « + Créneau » sous le nom du jour pour en créer un autre. Chaque horaire se modifie séparément.
-- « Appliquer à tous » copie un horaire sur les jours sélectionnés quand chacun a un seul créneau.
-- Les réglages de confidentialité et les objets déjà obtenus sont conservés.
+- Onze réglages regroupés par thème. Tu peux annuler les modifications avant d’enregistrer.
+- Dans « Mes objets », essaie un cadre ou une bannière en privé, équipe-les séparément et retrouve les récompenses dans « Objectifs ».
+- La boutique propose un retour direct à tes objets. Les achats Stripe Test restent dans l’inventaire de test.
+- Prise en charge du coffret « Première vague » et de son insigne sur les profils Windows. La distribution générale n’est pas encore ouverte.
 
 ### Installation Windows x64
 

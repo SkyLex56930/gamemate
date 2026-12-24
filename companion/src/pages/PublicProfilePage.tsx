@@ -1,3 +1,4 @@
+import { WaveBadge } from "./ProfileCollection";
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { supabase } from "../lib/supabase";
 import { Icon } from "../components/Icon";
@@ -266,6 +267,9 @@ export default function PublicProfilePage({
   const primaryGame = data.games.find((game) => game.is_primary) ?? data.games[0] ?? null;
   const name = profile.display_name || profile.username || "Joueur HUSHBACK";
   const initial = name.slice(0, 1).toUpperCase();
+  const waveFrame=profile.frame?.style?.class==="wave-frame";
+  const waveBanner=profile.banner_cosmetic?.style?.class==="wave-banner";
+  const founder=waveFrame||waveBanner;
   const accent = profile.frame?.style?.accent || "#7c5cff";
   const frameGradient = profile.frame?.style?.gradient || `linear-gradient(135deg, ${accent}, #23c7ff)`;
   const bannerGradient = profile.banner_cosmetic?.style?.gradient || "url(/hushback/horizon.webp) center 42% / cover";
@@ -280,7 +284,7 @@ export default function PublicProfilePage({
       <button type="button" className="pub6-back" onClick={onBack}>← Retour</button>
 
       <section className="pub6-hero">
-        <div className="pub6-banner">
+        <div className={"pub6-banner"+(waveBanner?" wave-banner":"")}>
           {profile.banner_url && !profile.banner_cosmetic && (
             <img src={profile.banner_url} alt="" />
           )}
@@ -289,7 +293,7 @@ export default function PublicProfilePage({
         </div>
 
         <div className="pub6-hero-content">
-          <div className="pub6-avatar-frame">
+          <div className={"pub6-avatar-frame"+(waveFrame?" wave-frame":"")}>
             <div className="pub6-avatar">
               {profile.avatar_url ? <img src={profile.avatar_url} alt={name} /> : initial}
             </div>
@@ -297,7 +301,8 @@ export default function PublicProfilePage({
 
           <div className="pub6-identity">
             <div className="pub6-name-row">
-              <h1>{name}</h1>
+              <h1 className={founder?"wave-name":""}>{name}</h1>
+              {founder&&<WaveBadge/>}
               {primaryGame && (
                 <span className="pub6-playing">JEU PRINCIPAL · {primaryGame.name}</span>
               )}

@@ -1,3 +1,4 @@
+import ProfileCollection,{WaveBadge,waveStyle} from "./ProfileCollection";
 import { gameArt } from "../components/gameArt";
 import ProfileEditor, {languageLabel, type Section as SetupSection, type Fields} from "./ProfileEditor";
 import type { Title, Device } from "../components/gameCatalog";
@@ -39,7 +40,7 @@ type AvailabilityRow = { id: string; day_of_week: number; start_time: string; en
 type LookingForOption = { id: string; label: string; slug: string };
 
 
-type Cosmetic = {
+export type Cosmetic = {
   id: string;
   slug: string;
   name: string;
@@ -55,7 +56,7 @@ type Cosmetic = {
   } | null;
 };
 
-type Objective = {
+export type Objective = {
   id: string;
   key: string;
   title: string;
@@ -65,7 +66,7 @@ type Objective = {
   sort_order: number;
 };
 
-type ObjectiveProgress = {
+export type ObjectiveProgress = {
   objective_id: string;
   progress: number;
   completed_at: string | null;
@@ -73,7 +74,7 @@ type ObjectiveProgress = {
 };
 
 type Props = {
-  startWithGames:boolean; gamesReady:boolean;
+  startInCollection?:boolean; startWithGames:boolean; gamesReady:boolean;
   session: Session | null;
   profile: Profile | null;
   displayName: string;
@@ -91,7 +92,7 @@ type Props = {
 const days = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
 
 export default function ProfilePage({
-  startWithGames, gamesReady,
+  startInCollection,startWithGames, gamesReady,
   session,
   profile,
   displayName,
@@ -104,7 +105,7 @@ export default function ProfilePage({
   onLogin, onShop,
 }: Props) {
   const profileRef = useRef<HTMLDivElement>(null);
-  const [tab, setTab] = useState<"profile" | "setup" | "privacy" | "library">(startWithGames ? "setup" : "profile");
+  const [tab, setTab] = useState<"profile" | "setup" | "privacy" | "library">(startInCollection ? "library" : startWithGames ? "setup" : "profile");
   const [setupSection, setSetupSection] = useState<SetupSection>(startWithGames ? "games" : "identity");
   const [localProfile, setLocalProfile] = useState<Profile | null>(profile);
   const [cosmetics, setCosmetics] = useState<Cosmetic[]>([]);
@@ -112,7 +113,8 @@ export default function ProfilePage({
   const [objectives, setObjectives] = useState<Objective[]>([]);
   const [progress, setProgress] = useState<ObjectiveProgress[]>([]);
   const [allGames, setAllGames] = useState(false);
-  const [libraryFilter, setLibraryFilter] = useState<"all" | "owned" | "frames" | "banners">("all");
+  const [privacyChanged, setPrivacyChanged] = useState(false);
+  const [inventoryLoading, setInventoryLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -159,7 +161,7 @@ export default function ProfilePage({
 
   useEffect(() => {
     if (!session?.user?.id) return;
-    void loadCustomization();
+    void loadCustomization().catch(()=>setError("Impossible de charger le profil.")).finally(()=>setInventoryLoading(false));
   }, [session?.user?.id]);
 
   const equippedFrame = useMemo(
@@ -172,14 +174,7 @@ export default function ProfilePage({
     [cosmetics, localProfile?.equipped_banner_cosmetic_id]
   );
 
-  const filteredCosmetics = useMemo(() => {
-    return cosmetics.filter((item) => {
-      if (libraryFilter === "owned") return ownedIds.has(item.id);
-      if (libraryFilter === "frames") return item.cosmetic_type === "frame";
-      if (libraryFilter === "banners") return item.cosmetic_type === "banner";
-      return true;
-    });
-  }, [cosmetics, ownedIds, libraryFilter]);
+  const founder = waveStyle(equippedFrame,equippedBanner);
 
   const completion = useMemo(
     () => getProfileCompletion({ profile: localProfile, userGames, gamingDna, availability, lookingFor }),
@@ -296,39 +291,30 @@ export default function ProfilePage({
     }
   }
 
-  async function equipCosmetic(cosmetic: Cosmetic | null, slot: "frame" | "banner") {
-    setBusy(`equip-${slot}`);
-    setError("");
-    setNotice("");
-    const { error: rpcError } = await supabase.rpc("equip_profile_cosmetic", {
-      p_cosmetic_id: cosmetic?.id ?? null,
-      p_slot: slot,
-    });
-
-    if (rpcError) setError(rpcError.message);
-    else {
-      setNotice(cosmetic ? `${cosmetic.name} équipé.` : `${slot === "frame" ? "Cadre" : "Bannière"} retiré.`);
-      await loadCustomization();
+  async function equipCosmetic(item: Cosmetic | null, slot: "frame" | "banner") {
+    if (busy || (item && (!ownedIds.has(item.id)||item.cosmetic_type!==slot))) return;
+    setBusy("equip-"+slot); setNotice(""); setError("");
+    try {
+      const {error} = await supabase.rpc("equip_profile_cosmetic",{p_cosmetic_id:item?.id??null,p_slot:slot});
+      if (error) throw error;
+      const column = slot==="frame"?"equipped_frame_id":"equipped_banner_cosmetic_id";
+      setLocalProfile(previous=>previous?{...previous,[column]:item?.id??null}:previous);
+      setNotice(item ? "Sur ton profil · "+item.name : slot==="frame"?"Cadre retiré.":"Bannière retirée.");
       window.dispatchEvent(new Event("gamemate-profile-updated"));
-    }
-    setBusy(null);
+    } catch {setError("Impossible de changer cet objet. Actualise ta collection puis réessaie.")}
+    finally {setBusy(null)}
   }
 
   async function claimObjective(objective: Objective) {
-    setBusy(`claim-${objective.id}`);
-    setError("");
-    setNotice("");
-
-    const { error: claimError } = await supabase.rpc("claim_objective_reward", {
-      p_objective_id: objective.id,
-    });
-
-    if (claimError) setError(claimError.message);
-    else {
-      setNotice("Récompense ajoutée à ta bibliothèque.");
+    if (busy) return;
+    setBusy("claim-"+objective.id);setError("");setNotice("");
+    try{
+      const {error}=await supabase.rpc("claim_objective_reward",{p_objective_id:objective.id});
+      if(error)throw error;
       await loadCustomization();
-    }
-    setBusy(null);
+      setNotice("Récompense ajoutée à tes objets.");
+    } catch {setError("Récompense non confirmée. Actualise ta collection puis réessaie.")}
+    finally{setBusy(null)}
   }
 
   function openSetup(section: SetupSection) {
@@ -510,10 +496,10 @@ export default function ProfilePage({
     schedule.set(time, [...(schedule.get(time) ?? []), slot.day_of_week]);
   }
   const jump = (next:typeof tab, section?:SetupSection) => {
-    if(savingSetup)return;
+    if(savingSetup||busy)return;
     if(section) openSetup(section);
     else {
-      if(tab==="setup"||next==="setup"){setNotice("");setError("");}
+      setNotice("");if(tab==="setup")setError("");
       setTab(next);
     }
     profileRef.current?.closest(".gm-content")?.scrollTo({top:0});
@@ -551,7 +537,7 @@ export default function ProfilePage({
             </button>
           </div>
           <div className="id-name">
-            <h1 title={title}>{title}</h1>
+            {founder&&<WaveBadge/>}<h1 className={founder?"wave-name":""} title={title}>{title}</h1>
             <div className="id-meta">
               {localProfile?.username && <b>@{localProfile.username}</b>}
               {localProfile?.region && <span><Icon name="map-pin" size={14}/>{localProfile.region}</span>}
@@ -575,10 +561,12 @@ export default function ProfilePage({
         {entries.map(([key,icon,label])=><button type="button" key={key} aria-current={tab===key?"page":undefined} onClick={()=>jump(key)}>
           <Icon name={icon} size={17}/>{label}
           {key==="setup" && Object.values(dirty).some(Boolean) && <i className="he-changed" aria-label="Modifications en attente"/>}
+          {key==="privacy" && privacyChanged && <i className="hc-changed" aria-label="Modifications en attente"/>}
           {key==="library" && ownedIds.size>0 && <span>{ownedIds.size}</span>}
         </button>)}
       </nav>
-      {tab!=="setup" && (notice||error) && <div role={error?"alert":"status"} className={`prc-notice ${error?"error":""}`}>
+      {(tab==="privacy"||privacyChanged)&&<div hidden={tab!=="privacy"}><ProfilePrivacyPanel onDirty={setPrivacyChanged}/></div>}
+      {tab!=="setup" && tab!=="privacy" && (notice||error) && <div role={error?"alert":"status"} className={`prc-notice ${error?"error":""}`}>
         {error||notice}{error && <button type="button" onClick={()=>void loadCustomization()}>Actualiser</button>}
       </div>}
       {tab==="profile"? (
@@ -645,7 +633,7 @@ export default function ProfilePage({
               {(["frame","banner"] as const).map(kind=>{
                 const item=kind==="frame"?equippedFrame:equippedBanner;
                 return <div key={kind} className="id-equipped">
-                  {kind==="frame"?<span className="id-mini" style={{borderColor:item?.style?.accent||"var(--hb-accent)"}}>{localProfile?.avatar_url?<img src={localProfile.avatar_url} alt=""/>:avatarLetter}</span>:<span className="id-mini-cover" style={bannerStyle}/>}
+                  {kind==="frame"?<span className={"id-mini "+(item?.style?.class??"")} style={{borderColor:item?.style?.accent||"var(--hb-accent)"}}>{localProfile?.avatar_url?<img src={localProfile.avatar_url} alt=""/>:avatarLetter}</span>:<span className={"id-mini-cover "+(item?.style?.class??"")} style={bannerStyle}/>}
                   <div><small>{kind==="frame"?"Cadre":"Bannière"}</small><strong>{item?.name??(kind==="frame"?"Classique":localProfile?.banner_url?"Image personnelle":"Horizon")}</strong></div>
                   {item&&<button className="id-icon" type="button" aria-label={"Déséquiper "+item.name} title={"Déséquiper "+item.name} disabled={busy==="equip-"+kind} onClick={()=>void equipCosmetic(null,kind)}><Icon name="close" size={15}/></button>}
                 </div>;
@@ -670,130 +658,12 @@ export default function ProfilePage({
           traits={dnaOptions} goals={lookingOptions} saving={savingSetup || !!busy}
           retry={()=>void loadCustomization()} notice={notice} error={error}
         />
-      ) : tab === "privacy" ? (
-        <ProfilePrivacyPanel />
-      ) : (
-        <div className="prc-library">
-          <section className="prc-library-top">
-            <div>
-              <span className="prc-eyebrow">COSMÉTIQUES</span>
-              <h2>Mes objets</h2>
-              <p>Équipe les éléments obtenus et découvre ceux à débloquer.</p>
-            </div>
-            <div className="prc-library-filters">
-              <button type="button" onClick={onShop}>Boutique ↗</button>
-              {(["all","owned","frames","banners"] as const).map((filter) => (
-                <button key={filter} type="button" className={libraryFilter === filter ? "active" : ""} onClick={() => setLibraryFilter(filter)}>
-                  {filter === "all" ? "Tout" : filter === "owned" ? "Possédés" : filter === "frames" ? "Cadres" : "Bannières"}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section className="prc-cosmetic-grid">
-            {filteredCosmetics.map((item) => {
-              const owned = ownedIds.has(item.id);
-              const equipped = item.cosmetic_type === "frame"
-                ? localProfile?.equipped_frame_id === item.id
-                : localProfile?.equipped_banner_cosmetic_id === item.id;
-
-              return (
-                <article className={`prc-cosmetic ${item.rarity}`} key={item.id}>
-                  <div className={`prc-cosmetic-preview ${item.style?.class ?? ""}`}>
-                    {item.cosmetic_type === "frame" ? (
-                      <div className={`prc-preview-frame ${item.style?.class ?? ""}`}>
-                        <span>{avatarLetter}</span>
-                      </div>
-                    ) : (
-                      <div className="prc-preview-banner" style={{ backgroundImage: item.style?.gradient ?? undefined }}>
-                        <span>HUSHBACK</span>
-                      </div>
-                    )}
-                    <b>{item.rarity}</b>
-                  </div>
-
-                  <div className="prc-cosmetic-copy">
-                    <span>{item.cosmetic_type === "frame" ? "CADRE" : "BANNIÈRE"}</span>
-                    <h3>{item.name}</h3>
-                    <p>{item.unlock_label ?? "Cosmétique HUSHBACK"}</p>
-                  </div>
-
-                  <div className="prc-cosmetic-action">
-                    {owned ? (
-                      <button
-                        type="button"
-                        className={equipped ? "equipped" : ""}
-                        disabled={busy === `equip-${item.cosmetic_type}`}
-                        onClick={() =>
-                          void equipCosmetic(
-                            equipped ? null : item,
-                            item.cosmetic_type
-                          )
-                        }
-                      >
-                        {busy === `equip-${item.cosmetic_type}`
-                          ? "Mise à jour..."
-                          : equipped
-                            ? "Déséquiper"
-                            : "Équiper"}
-                      </button>
-                    ) : item.unlock_method === "purchase" ? (
-                      <button type="button" disabled>
-                        {item.price_eur_cents != null ? `${(item.price_eur_cents / 100).toFixed(2).replace(".", ",")} € · bientôt` : "Boutique bientôt"}
-                      </button>
-                    ) : (
-                      <span className="locked-label">À débloquer</span>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </section>
-
-          <section className="prc-objectives">
-            <header>
-              <span className="prc-eyebrow">OBJECTIFS</span>
-              <h2>Récompenses à obtenir</h2>
-            </header>
-
-            <div className="prc-objective-list">
-              {objectives.map((objective) => {
-                const current = progress.find((item) => item.objective_id === objective.id);
-                const value = current?.progress ?? 0;
-                const complete = Boolean(current?.completed_at) || value >= objective.target_value;
-                const claimed = Boolean(current?.claimed_at) || Boolean(objective.reward_cosmetic_id && ownedIds.has(objective.reward_cosmetic_id));
-                const reward = cosmetics.find((item) => item.id === objective.reward_cosmetic_id);
-
-                return (
-                  <div className="prc-objective" key={objective.id}>
-                    <div className="prc-objective-copy">
-                      <strong>{objective.title}</strong>
-                      <p>{objective.description}</p>
-                      <div className="prc-progress">
-                        <i style={{ width: `${Math.min(100, Math.round((value / objective.target_value) * 100))}%` }} />
-                      </div>
-                      <small>{value} / {objective.target_value}</small>
-                    </div>
-
-                    <div className="prc-objective-reward">
-                      <span>Récompense</span>
-                      <strong>{reward?.name ?? "Cosmétique"}</strong>
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled={!complete || claimed || busy === `claim-${objective.id}`}
-                      onClick={() => void claimObjective(objective)}
-                    >
-                      {claimed ? "Obtenu" : complete ? "Récupérer" : "Verrouillé"}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        </div>
-      )}
+      ) : tab === "library" ? (
+        <ProfileCollection name={title} avatar={localProfile?.avatar_url} photo={localProfile?.banner_url}
+          frame={equippedFrame} banner={equippedBanner} owned={ownedIds} items={cosmetics}
+          objectives={objectives} progress={progress} busy={busy} loading={inventoryLoading}
+          shop={onShop} equip={equipCosmetic} claim={claimObjective}/>
+      ) : null}
     </div>
   );
 }
