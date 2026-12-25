@@ -9,6 +9,9 @@ import { execFileSync } from "node:child_process";
 
 const result = await build({
   configFile: false,
+  // WebRTC reads import.meta.env as an object. Keep all app environment values out of this offline build.
+  envPrefix: "SQUAD_FIXTURE_ONLY_",
+  envDir: false,
   logLevel: "error",
   plugins: [
     react(),
