@@ -60,10 +60,24 @@ export async function store(
   if (!result.ok) throw new Error("Test inventory unavailable");
   return result.json();
 }
+// Keep installed clients and old bookmarks working during the domain change.
+// Never infer a trusted origin from a request header alone.
+function isStorefront(origin: string) {
+  if (origin === "https://gamemate-three.vercel.app") return true;
+  const site = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!site) return false;
+  const url = new URL(site);
+  return (
+    url.protocol === "https:" &&
+    (origin === url.origin || origin === "https://www." + url.host)
+  );
+}
+
 export async function identity(req: Request) {
-  const origin = "https://gamemate-three.vercel.app";
+  const origin = req.headers.get("origin");
   if (
-    req.headers.get("origin") !== origin ||
+    !origin ||
+    !isStorefront(origin) ||
     new URL(origin).host !== req.headers.get("host") ||
     !req.headers.get("content-type")?.startsWith("application/json")
   )
@@ -98,6 +112,18 @@ export async function playerProfile(
     name: p?.display_name || p?.username || "Mon profil",
     avatar,
   };
+}
+// Shared by the website and existing installations of the native apps.
+// Only the isolated ledger tests use the full sandbox transaction engine.
+export async function previewChange(uid: string, body: Input) {
+  if (!["refresh", "equip", "cancel"].includes(body.action))
+    throw new Trouble(
+      403,
+      "Les collections sont en aperçu. Les achats sont fermés.",
+    );
+  const result = await change(uid, body);
+  if ("url" in result) throw new Trouble(403, "Action indisponible.");
+  return result;
 }
 export async function change(uid: string, body: Input, access = store) {
   for (let attempt = 0; attempt < 5; attempt++) {

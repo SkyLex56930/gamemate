@@ -72,8 +72,7 @@
   margin-right: 8px;
 }
 .hb-store-stage,
-.hb-store-offer,
-.hb-store-shop dialog {
+.hb-store-offer {
   overflow: hidden;
   position: relative;
   border-radius: 20px;
@@ -352,56 +351,25 @@
   color: #f0d7ff;
   margin: 8px 0;
 }
-.hb-store-shop dialog {
-  padding: 0;
-  width: min(456px, 93%);
-  margin: auto;
-  color: white;
-  max-height: 90dvh;
-  overflow-y: auto;
-}
-.hb-store-shop dialog::backdrop {
-  background: #080511cd;
-  backdrop-filter: blur(9px);
-}
-.hb-store-shop dialog .close {
+.hb-store-compare {
   position: absolute;
-  z-index: 3;
-  top: 12px;
-  right: 12px;
-  background: #141121dd;
-  padding: 10px;
-  border-radius: 50%;
+  top: 14px;
+  left: 14px;
+  z-index: 1;
+  background: #100b1ad9;
+  color: #fff;
+  border: 1px solid #ffffff47;
+  padding: 9px 14px;
+  border-radius: 11px;
+  font-size: 0.82rem;
 }
-.hb-store-shop article {
-  padding: 24px;
-}
-.hb-store-shop article h2 {
-  margin-bottom: 13px;
-}
-.hb-store-shop article small {
-  color: #cba8ff;
-  letter-spacing: 0.12em;
-  font-size: 0.765rem;
-}
-.hb-store-shop article ul {
-  margin: 14px 0 16px;
-  color: #cbffea;
-  font-size: 0.9rem;
-}
-.hb-store-shop article li:before {
-  content: "✓";
-  margin-right: 8px;
-}
-.hb-store-shop article h3 {
-  margin-top: 13px;
-}
-.hb-store-shop dialog .cta {
-  margin-top: 18px;
-  width: 100%;
+.hb-store-compare[aria-pressed="true"],
+.hb-store-compare:hover {
+  background: #57288a;
+  border-color: #daacff;
 }
 @container (max-width: 1020px) {
-  .hb-store-shop .hb-store-text {
+  .hb-store-shop .hb-store-offer .hb-store-text {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
@@ -440,9 +408,14 @@
     --size: 155%;
     --focus: 68%;
   }
-  .hb-store-toggle {
-    right: auto;
+  .hb-store-compare {
+    top: 8px;
     left: 8px;
+    padding: 7px 10px;
+    font-size: 0.75rem;
+  }
+  .hb-store-toggle {
+    right: 8px;
     top: 8px;
     padding: 7px 10px;
   }
@@ -454,7 +427,7 @@
     width: 139px;
     left: 7px;
   }
-  .hb-store-shop .hb-store-text {
+  .hb-store-shop .hb-store-offer .hb-store-text {
     flex-direction: row;
     align-items: center;
   }
@@ -492,7 +465,7 @@
   .hb-store-shop h1 {
     font-size: 1.61rem;
   }
-  .hb-store-shop .hb-store-text {
+  .hb-store-shop .hb-store-offer .hb-store-text {
     flex-direction: column;
     align-items: flex-start;
     padding: 11px 11px 0;
@@ -543,14 +516,4 @@
 }
 .hb-store-shop .hb-store-about > div {
   min-width: 0;
-}
-.hb-store-shop dialog strong {
-  color: #fff;
-  white-space: nowrap;
-}
-.hb-store-shop dialog {
-  position: fixed;
-}
-.hb-store-shop dialog:not([open]) {
-  display: none;
 }

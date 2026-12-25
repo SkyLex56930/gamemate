@@ -1,4 +1,4 @@
-import { change, identity, json, failure } from "@/lib/billing/server";
+import { previewChange, identity, json, failure } from "@/lib/billing/server";
 import { empty, snapshot, Trouble } from "@/lib/billing/engine";
 export const runtime = "nodejs";
 export async function POST(req: Request) {
@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     const who = await identity(req);
     if (!who) {
       if (body.action !== "refresh")
-        throw new Trouble(401, "Connecte-toi pour tester la boutique.");
+        throw new Trouble(401, "Connecte-toi pour accéder à tes objets.");
       return json({
         ...snapshot(empty()),
         guest: true,
@@ -19,12 +19,8 @@ export async function POST(req: Request) {
         avatar: null,
       });
     }
-    const result = await change(who.uid, body);
-    return json(
-      "url" in result
-        ? result
-        : { name: who.name, avatar: who.avatar, ...result },
-    );
+    const result = await previewChange(who.uid, body);
+    return json({ name: who.name, avatar: who.avatar, ...result });
   } catch (e) {
     return failure(e);
   }

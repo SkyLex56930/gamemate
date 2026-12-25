@@ -389,8 +389,7 @@ export default function ProfileCollection({
         <div>
           <h3>Explorer la boutique</h3>
           <p>
-            Les essais Stripe sont séparés de ta collection publique. Aucun
-            débit réel.
+            Essaie les cadres et les bannières de la boutique sans modifier ton profil public.
           </p>
         </div>
         <button type="button" disabled={!!busy} onClick={shop}>

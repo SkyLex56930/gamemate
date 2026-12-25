@@ -1,9 +1,9 @@
 export const collection = [
   { name: "Classique", cents: 0, detail: "Profil gratuit" },
-  { name: "Brasier", cents: 299, detail: "Le phénix · 1 duo à vie" },
-  { name: "Foudre", cents: 599, detail: "Le loup et Brasier · 2 duos à vie" },
-  { name: "Dragon", cents: 999, detail: "Les 3 duos à vie" },
-  { name: "Éclipse", cents: 499, detail: "HUSHBACK+ · Duo animé" },
+  { name: "Brasier", cents: 299, detail: "Phénix de feu" },
+  { name: "Foudre", cents: 599, detail: "Loup de foudre" },
+  { name: "Dragon", cents: 999, detail: "Dragon de jade" },
+  { name: "Éclipse", cents: 499, detail: "Duo animé" },
 ] as const;
 export const money = (n: number) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(

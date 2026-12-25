@@ -33,6 +33,13 @@ require.cache[dbfile] = {
   exports: {
     createClient: async () => ({
       auth: { getUser: async () => ({ data: { user } }) },
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({ data: { display_name: "Testeur" } }),
+          }),
+        }),
+      }),
     }),
   },
 };
@@ -163,6 +170,51 @@ test("seuls les joueurs connectés peuvent commencer, même avec un faux retour"
     await post({ ...refresh, success: true, tier: 3, plus: true })
   ).json();
   assert(data.guest && !data.plus && data.tier === 0);
+});
+test("Aperçu web • domaines autorisés, même origine et aucune sortie vers un paiement", async (t) => {
+  function post(host, origin, body = refresh) {
+    return action(
+      new Request(host + "/api/boutique", {
+        method: "POST",
+        headers: {
+          host: new URL(host).host,
+          origin,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+  }
+  const branded = "https://site.example";
+  const previous = process.env.NEXT_PUBLIC_SITE_URL;
+  t.after(() => {
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+    else process.env.NEXT_PUBLIC_SITE_URL = previous;
+  });
+  delete process.env.NEXT_PUBLIC_SITE_URL;
+  assert.equal((await post(branded, branded)).status, 403);
+  process.env.NEXT_PUBLIC_SITE_URL = branded;
+  const addresses = [site, branded, "https://www.site.example"];
+  for (const [host, origin] of [
+    [site, branded],
+    [branded, site],
+    ["https://site.example.invalid", "https://site.example.invalid"],
+  ])
+    assert.equal((await post(host, origin)).status, 403);
+  for (const address of addresses) {
+    const guest = await post(address, address);
+    assert.equal((await guest.json()).guest, true);
+  }
+  user = { id: crypto.randomUUID() };
+  t.after(() => {
+    user = null;
+  });
+  for (const address of addresses)
+    for (const body of [check(1, 299), check(4, 499), { action: "portal" }]) {
+      const res = await post(address, address, body);
+      assert.equal(res.status, 403);
+      assert.equal("url" in (await res.json()), false);
+    }
 });
 test("prix forgé, cadeau indu et double clic", () => {
   const l = empty();
@@ -457,9 +509,16 @@ test("Boutique native • origine Windows, session mobile et même inventaire pa
   const pc = await POST(req(headers));
   assert.equal(pc.headers.get("access-control-allow-origin"), origin);
   assert.equal((await pc.json()).name, "Testeur");
-  const mobile = await POST(
-    req({ authorization: headers.authorization }, check(1, 299)),
-  );
-  assert.match((await mobile.json()).url, /^https:\/\/buy\.stripe\.com\/test_/);
+  const mobile = { authorization: headers.authorization };
+  assert.equal((await (await POST(req(mobile))).json()).tier, 0);
+  for (const client of [headers, mobile]) {
+    for (const body of [check(1, 299), check(4, 499), { action: "portal" }]) {
+      const result = await POST(req(client, body));
+      assert.equal(result.status, 403);
+      assert.equal("url" in (await result.json()), false);
+    }
+  }
   assert.equal(reads, 2);
+  assert.equal((await POST(req(mobile, equip(1)))).status, 409);
+  assert.equal((await POST(req(headers, equip(0)))).status, 200);
 });

@@ -169,8 +169,8 @@ function Help({ onSettings }: { onSettings: () => void }) {
         </summary>
         <p>
           Va dans Mon profil → Mes objets. Sélectionne un cadre ou une bannière
-          pour l’essayer, puis équipe-le. Les objets de la boutique de test ont
-          leur propre inventaire.
+          pour l’essayer, puis équipe-le. Les styles en aperçu dans la boutique
+          ne modifient pas ton profil public.
         </p>
       </details>
       <details>

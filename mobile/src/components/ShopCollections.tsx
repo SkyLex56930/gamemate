@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
-  Alert,
   Animated,
   AppState,
-  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -14,12 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useIsFocused } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { theme } from "../theme/theme";
-import {
-  collection,
-  money,
-  type Slot,
-  type Snapshot,
-} from "../lib/shopCatalog";
+import { collection, type Slot, type Snapshot } from "../lib/shopCatalog";
 import { shopRequest, type Action } from "../lib/testShop";
 import { Portrait, Scene } from "./CollectionArt";
 
@@ -66,61 +59,27 @@ export function ShopCollections({ userId }: { userId: string }) {
   const focused = useIsFocused();
   const active = focused && foreground;
   const gate = useRef(false);
-  const pending = useRef<number | null>(null);
+  const [classic, compare] = useState(false);
   const [glow] = useState(() => new Animated.Value(0));
   const tier = view?.tier ?? 0;
   const selected = collection[choice];
-  const recurring = choice === 4;
   const owns = (n: number) => (n === 4 ? !!view?.plus : n <= tier);
-  const cost = (n: number) =>
-    collection[n].cents - (n === 4 ? 0 : collection[tier].cents);
-  const locked =
-    !!view?.pending || (recurring ? view?.portal && !view.plus : view?.review);
-  const banner = slot === "frame" ? (view?.banner ?? 0) : choice;
-  const frame = slot === "banner" ? (view?.frame ?? 0) : choice;
+  const banner = classic ? 0 : slot === "frame" ? (view?.banner ?? 0) : choice;
+  const frame = classic ? 0 : slot === "banner" ? (view?.frame ?? 0) : choice;
   const worn = view?.frame === frame && view?.banner === banner;
   const eclipse = frame === 4 || banner === 4;
 
   const request = useCallback(
-    async (action: Action, target?: number, cents?: number, part?: Slot) => {
+    async (action: Action, target?: number, part?: Slot) => {
       if (gate.current) return;
       gate.current = true;
       working(true);
       tell("");
       try {
-        let result = await shopRequest(userId, action, target, cents, part);
-        if ("url" in result) {
-          if (action === "checkout") pending.current = target ?? null;
-          try {
-            await Linking.openURL(result.url);
-          } catch {
-            throw new Error(
-              "Impossible d’ouvrir Stripe. Actualise la boutique pour reprendre la tentative.",
-            );
-          }
-          result = await shopRequest(userId, "refresh");
-          if ("url" in result) throw new Error("Inventaire indisponible.");
-        }
+        const result = await shopRequest(userId, action, target, part);
         setView(result);
-        const n = pending.current;
-        if (
-          n !== null &&
-          !result.pending &&
-          (n === 4 ? result.plus : result.tier >= n)
-        ) {
-          choose(n);
-          tell(
-            collection[n].name + " est disponible dans ta collection de test.",
-          );
-        }
-        pending.current = result.pending?.target ?? null;
-        if (action === "equip") tell("Style équipé sur ton profil de test.");
-        if (action === "cancel")
-          tell(
-            result.pending
-              ? "Vérification en cours."
-              : "Tentative annulée. Ferme aussi l’onglet Stripe.",
-          );
+        if (action === "equip") tell("Style enregistré dans la boutique.");
+        if (action === "cancel") tell("Ancien essai fermé.");
       } catch (e) {
         tell(
           e instanceof Error ? e.message : "Boutique indisponible. Réessaie.",
@@ -191,40 +150,11 @@ export function ShopCollections({ userId }: { userId: string }) {
     };
   }, [active, motion, eclipse, glow]);
 
-  function checkout(n: number) {
-    const amount = cost(n);
-    const description =
-      n === 4
-        ? "Abonnement mensuel simulé. Éclipse reste disponible jusqu’à la fin de la période payée. Résiliation dans le portail Stripe."
-        : "Paiement unique simulé. Inclus à vie dans la collection de test — " +
-          collection
-            .slice(1, n + 1)
-            .map((p) => p.name)
-            .join(", ") +
-          ".";
-    Alert.alert(
-      "Stripe Test · " +
-        collection[n].name +
-        " · " +
-        money(amount) +
-        (n === 4 ? "/mois" : ""),
-      description +
-        "\n\nAucun débit réel. Utilise uniquement la carte fictive 4242 4242 4242 4242, une date future et trois chiffres fictifs.\n\nReviens dans l’appli après le test pour vérifier tes objets.",
-      [
-        { text: "Retour", style: "cancel" },
-        {
-          text: "Ouvrir Stripe",
-          onPress: () => void request("checkout", n, amount),
-        },
-      ],
-    );
-  }
-
   return (
     <>
       <View style={s.status}>
-        <Ionicons name="flask-outline" size={16} color={theme.colors.success} />
-        <Text style={s.statusText}>Stripe Test · Aucun débit réel</Text>
+        <Ionicons name="eye-outline" size={16} color={theme.colors.success} />
+        <Text style={s.statusText}>Aperçu libre</Text>
       </View>
       <View style={s.feature}>
         <View style={s.panorama}>
@@ -272,19 +202,31 @@ export function ShopCollections({ userId }: { userId: string }) {
               {view?.name || "Mon profil"}
             </Text>
             <Text style={s.micro}>
-              {worn ? "Équipé" : "Aperçu"} · {collection[frame].name}
+              {classic ? "Comparaison" : worn ? "Enregistré" : "Aperçu"} ·{" "}
+              {collection[frame].name}
               {frame === banner ? "" : " / " + collection[banner].name}
             </Text>
           </View>
         </View>
       </View>
+      {choice > 0 && (
+        <ShopButton
+          label={
+            classic ? "Revoir " + selected.name : "Voir le style classique"
+          }
+          press={() => compare(!classic)}
+        />
+      )}
       <View style={s.selector}>
         {slots.map((part, i) => (
           <Pressable
             key={part}
             accessibilityRole="button"
             accessibilityState={{ selected: part === slot }}
-            onPress={() => place(part)}
+            onPress={() => {
+              place(part);
+              compare(false);
+            }}
             style={[s.segment, slot === part && s.segmentSelected]}
           >
             <Text style={s.buttonText}>{["Duo", "Cadre", "Bannière"][i]}</Text>
@@ -298,12 +240,16 @@ export function ShopCollections({ userId }: { userId: string }) {
             <Pressable
               key={n}
               accessibilityRole="button"
-              accessibilityState={{ selected: choice === n }}
+              accessibilityState={{ selected: !classic && choice === n }}
               style={[
                 s.tile,
-                { borderColor: choice === n ? colors[n] : theme.colors.border },
+                {
+                  borderColor:
+                    !classic && choice === n ? colors[n] : theme.colors.border,
+                },
               ]}
               onPress={() => {
+                compare(false);
                 choose(n);
                 tell("");
               }}
@@ -316,7 +262,7 @@ export function ShopCollections({ userId }: { userId: string }) {
                   url={view?.avatar}
                   size={60}
                 />
-                {choice === n && (
+                {!classic && choice === n && (
                   <View style={s.tick}>
                     <Ionicons
                       name="checkmark-circle"
@@ -331,7 +277,9 @@ export function ShopCollections({ userId }: { userId: string }) {
                 <Text style={[s.price, { color: colors[n] }]}>
                   {owns(n)
                     ? "Débloqué"
-                    : money(cost(n)) + (n === 4 ? "/mois" : "")}
+                    : choice === n && !classic
+                      ? "En aperçu"
+                      : "Essayer"}
                 </Text>
                 <Text style={s.micro}>{offer.detail}</Text>
               </View>
@@ -341,40 +289,23 @@ export function ShopCollections({ userId }: { userId: string }) {
       </View>
       <View style={s.panel}>
         <Text style={s.title}>
-          {recurring ? "HUSHBACK+ · " : ""}
-          {selected.name}
+          {classic ? "Style classique" : selected.name}
         </Text>
         <Text style={s.body}>
-          {owns(choice)
-            ? worn
-              ? "Ce style est équipé sur ton profil de test."
-              : "Équipe le cadre, la bannière ou les deux sur ton profil de test."
-            : recurring
-              ? "Cadre et bannière animés pendant l’abonnement. Renouvellement chaque mois."
-              : tier > 0
-                ? money(selected.cents) +
-                  " − " +
-                  money(collection[tier].cents) +
-                  " déjà payés. Tu testes uniquement la différence."
-                : "Paiement unique pour ce duo et tous les paliers précédents."}
+          {classic
+            ? "Compare avec ton avatar sans cadre ni bannière."
+            : owns(choice) && view
+              ? worn
+                ? "Ce style est enregistré dans ta boutique."
+                : "Tu peux garder ce style dans la boutique. Ton profil public reste inchangé."
+              : "Essaie le cadre, la bannière ou le duo sur ton avatar. Ton profil public reste inchangé."}
         </Text>
-        {owns(choice) ? (
+        {!classic && owns(choice) && view && (
           <ShopButton
             primary
-            label={worn ? "Équipé" : "Équiper"}
-            press={() => void request("equip", choice, undefined, slot)}
-            disabled={busy || worn || !view}
-          />
-        ) : (
-          <ShopButton
-            primary
-            label={
-              recurring
-                ? "Tester l’abonnement"
-                : "Tester pour " + money(cost(choice))
-            }
-            press={() => checkout(choice)}
-            disabled={busy || !view || !!locked}
+            label={worn ? "Enregistré" : "Garder ce style"}
+            press={() => void request("equip", choice, slot)}
+            disabled={busy || worn}
           />
         )}
       </View>
@@ -383,66 +314,34 @@ export function ShopCollections({ userId }: { userId: string }) {
           {busy ? "Vérification…" : message}
         </Text>
       )}
-      {view?.pending && (
+      {view?.pending && !view.pending.processing && (
         <View style={s.panel}>
           <Text style={s.body}>
-            {collection[view.pending.target].name} ·{" "}
-            {view.pending.processing
-              ? "Confirmation en cours. Les objets resteront verrouillés jusqu’à validation."
-              : "Tentative de test ouverte. La confirmation peut prendre quelques secondes."}
-          </Text>
-          {!view.pending.processing && (
-            <>
-              <ShopButton
-                label="Reprendre"
-                press={() => view.pending && checkout(view.pending.target)}
-                disabled={busy}
-              />
-              <ShopButton
-                label="Annuler la tentative"
-                press={() => void request("cancel")}
-                disabled={busy}
-              />
-            </>
-          )}
-        </View>
-      )}
-      {view?.review && (
-        <Text style={s.body}>
-          Palier remboursé. Les nouveaux soutiens sont suspendus pour
-          vérification.
-        </Text>
-      )}
-      {view?.portal && (
-        <View style={s.panel}>
-          <Text style={s.body}>
-            {view.plus
-              ? (view.renewal
-                  ? "Renouvellement prévu le "
-                  : "Éclipse reste accessible jusqu’au ") +
-                new Date(view.ends * 1000).toLocaleDateString("fr-FR")
-              : "Accès HUSHBACK+ suspendu. Vérifie ton abonnement sur Stripe."}
+            Un ancien essai est en attente. Tu peux le fermer sans perdre tes
+            objets.
           </Text>
           <ShopButton
-            label="Gérer mon abonnement"
-            press={() => void request("portal")}
+            label="Fermer l’essai"
+            press={() => void request("cancel")}
             disabled={busy}
           />
         </View>
       )}
       <ShopButton
-        label="Actualiser mes droits"
+        label="Actualiser"
         press={() => void request("refresh")}
         disabled={busy}
       />
       <ShopButton
-        label="Style classique"
-        press={() => choose(0)}
-        disabled={busy || !view}
+        label="Réinitialiser l’aperçu"
+        press={() => {
+          compare(false);
+          choose(0);
+          tell("");
+        }}
       />
       <Text style={s.micro}>
-        Inventaire de test partagé avec le site et le Companion. Ton profil
-        public et tes récompenses gratuites restent inchangés.
+        Retrouve tes objets gratuits dans l’onglet Récompenses.
       </Text>
     </>
   );

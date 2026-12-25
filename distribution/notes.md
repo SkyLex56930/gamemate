@@ -1,9 +1,8 @@
-## HUSHBACK · Annonces en direct
+## HUSHBACK · Collections en aperçu
 
-- Dans Trouver des joueurs, ouvre Annonces en direct puis Créer une annonce. L’aperçu affiche le jeu, la plateforme, les critères et les places à pourvoir pendant la saisie.
-- Choisis Maintenant ou Planifier pour le début de la partie. L’annonce est visible dès sa publication et son heure de fin s’affiche dans l’aperçu.
-- Si tu es chef de squad, le formulaire tient compte des membres déjà présents et te prévient que la publication met à jour le jeu et la taille de l’équipe.
-- Retrouve tes annonces et tes candidatures sur les nouvelles cartes. Ton titre personnalisé reste en place si tu changes de jeu.
+- Dans la boutique, essaie les cadres et les bannières Brasier, Foudre, Dragon et Éclipse. Compare le résultat avec le style classique.
+- Les prix et les boutons de paiement ont été retirés. Tu peux toujours retrouver tes récompenses gratuites dans Mon profil → Mes objets.
+- Les styles débloqués lors des anciens essais restent dans la boutique. Leur utilisation en aperçu ne modifie pas ton profil public.
 
 ### Installation Windows x64
 

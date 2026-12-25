@@ -1,12 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  collection,
-  money,
-  type Slot,
-  type Snapshot,
-} from "@/lib/billing/catalog";
+import { collection, type Slot, type Snapshot } from "@/lib/billing/catalog";
 import { I } from "../member/shared";
 
 function Light({ kind }: { kind: "scene" | "frame" }) {
@@ -51,7 +46,7 @@ function Frame({
     </span>
   );
 }
-type Action = "refresh" | "checkout" | "equip" | "cancel" | "portal";
+type Action = "refresh" | "equip" | "cancel";
 export default function Shop() {
   const [view, setView] = useState<Snapshot | null>(null);
   const [busy, setBusy] = useState(true),
@@ -60,11 +55,10 @@ export default function Shop() {
   const [choice, choose] = useState(4),
     [slot, place] = useState<Slot>("duo");
   const [motion, play] = useState(false);
-  const lastPending = useRef<number | null>(null);
-  const gate = useRef(false),
-    confirm = useRef<HTMLDialogElement>(null);
+  const [classic, compare] = useState(false);
+  const gate = useRef(false);
   const request = useCallback(
-    async (action: Action, target?: number, cents?: number, slot?: Slot) => {
+    async (action: Action, target?: number, slot?: Slot) => {
       if (gate.current) return;
       gate.current = true;
       setBusy(true);
@@ -74,55 +68,17 @@ export default function Shop() {
         const r = await fetch("/api/boutique", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action, target, cents, slot }),
+          body: JSON.stringify({ action, target, slot }),
           cache: "no-store",
         });
         const data = await r.json();
         if (!r.ok) throw new Error(data.error || "Vérification impossible.");
-        if (data.url) {
-          window.location.assign(data.url);
-          return;
-        }
-        const s: Snapshot = data;
-        setView(s);
-        if (
-          action === "refresh" &&
-          !s.pending &&
-          lastPending.current !== null
-        ) {
-          const n = lastPending.current;
-          if (n === 4 ? s.plus : s.tier >= n) {
-            choose(n);
-            setMessage(
-              collection[n].name +
-                " est disponible dans ta collection de test.",
-            );
-          }
-        }
-        lastPending.current = s.pending?.target ?? null;
+        if (!data || typeof data !== "object" || "url" in data)
+          throw new Error("Inventaire indisponible.");
+        setView(data);
         if (action === "equip")
-          setMessage("Style équipé sur ton profil de test.");
-        if (action === "cancel")
-          setMessage(
-            s.pending
-              ? "La confirmation est toujours en cours."
-              : "Tentative annulée. Ferme aussi l’onglet Stripe si tu l’as gardé ouvert.",
-          );
-        const ret = new URL(location.href).searchParams.get("retour");
-        if (ret && action === "refresh") {
-          if (s.pending) {
-            choose(s.pending.target);
-            setMessage(
-              ret === "annule"
-                ? "Retour de Stripe. Reprends ou ferme la session en attente."
-                : "Vérification auprès de Stripe en cours.",
-            );
-          } else {
-            if (s.plus || s.tier) choose(s.plus ? 4 : s.tier);
-            setMessage("Ta collection de test est à jour.");
-          }
-          history.replaceState(null, "", "/boutique");
-        }
+          setMessage("Style enregistré dans la boutique.");
+        if (action === "cancel") setMessage("Ancien essai fermé.");
       } catch (e) {
         setError(
           e instanceof Error
@@ -170,37 +126,22 @@ export default function Shop() {
   }, [view, request]);
   const tier = view?.tier || 0;
   const owns = (n: number) => (n === 4 ? !!view?.plus : n <= tier);
-  const selected = collection[choice],
-    cost = (n: number) =>
-      collection[n].cents - (n === 4 ? 0 : collection[tier].cents);
-  const due = cost(choice),
-    recurring = choice === 4,
-    owned = owns(choice);
-  const frame = slot === "banner" ? view?.frame || 0 : choice;
-  const banner = slot === "frame" ? view?.banner || 0 : choice;
+  const selected = collection[choice];
+  const frame = classic ? 0 : slot === "banner" ? view?.frame || 0 : choice;
+  const banner = classic ? 0 : slot === "frame" ? view?.banner || 0 : choice;
   const isWorn =
     !view?.guest && frame === view?.frame && banner === view?.banner;
-  const locked =
-    !!view?.pending ||
-    (!recurring && view?.review) ||
-    (recurring && view?.portal && !view.plus);
   const change = (n: number) => {
     choose(n);
+    compare(false);
     setMessage("");
   };
-  const date = view?.ends
-    ? new Date(view.ends * 1000).toLocaleDateString("fr-FR", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : "";
   return (
     <main className="hb-shop">
       <header>
         <Link href="/" aria-label="HUSHBACK" className="hb-brand" />
         <div>
-          <i /> Stripe Test · Aucun débit réel
+          <i /> Aperçu libre
         </div>
       </header>
       <section className="hb-stage">
@@ -212,23 +153,33 @@ export default function Shop() {
             {motion ? "Ⅱ  Pause" : "▷  Animer"}
           </button>
         )}
+        {choice > 0 && (
+          <button
+            type="button"
+            aria-pressed={classic}
+            className="hb-compare"
+            onClick={() => compare(!classic)}
+          >
+            {classic ? "Revoir " + selected.name : "Voir le style classique"}
+          </button>
+        )}
         <div className="hb-about">
           <Frame n={frame} avatar={view?.avatar} animate={motion} />
           <div>
             <h2>{view?.name || "Mon profil"}</h2>
             <p>
-              {isWorn ? "Style équipé" : "Aperçu"} · {collection[frame].name}
+              {classic ? "Comparaison" : isWorn ? "Style enregistré" : "Aperçu"}{" "}
+              · {collection[frame].name}
               {frame !== banner ? " / " + collection[banner].name : ""}
             </p>
           </div>
           <div className="hb-count">
-            {view?.guest ? (
-              "Aperçu libre"
-            ) : (
+            {tier || view?.plus ? (
               <>
-                <b>{tier * 2 + (view?.plus ? 2 : 0)}</b> objets de test
-                débloqués
+                <b>{tier * 2 + (view?.plus ? 2 : 0)}</b> objets débloqués
               </>
+            ) : (
+              "4 collections"
             )}
           </div>
         </div>
@@ -237,7 +188,14 @@ export default function Shop() {
         <h1>Collections</h1>
         <div role="group" aria-label="Personnalisation">
           {(["duo", "frame", "banner"] as const).map((s, i) => (
-            <button key={s} onClick={() => place(s)} aria-pressed={slot === s}>
+            <button
+              key={s}
+              onClick={() => {
+                place(s);
+                compare(false);
+              }}
+              aria-pressed={slot === s}
+            >
               {["Duo", "Cadre", "Bannière"][i]}
             </button>
           ))}
@@ -249,13 +207,13 @@ export default function Shop() {
           return (
             <button
               className={"hb-offer tone" + n}
-              aria-pressed={choice === n}
+              aria-pressed={choice === n && !classic}
               onClick={() => change(n)}
               key={p.name}
             >
               <span className="hb-mini">
                 <Frame n={n} />
-                {choice === n && (
+                {choice === n && !classic && (
                   <b>
                     <I n="check" />
                   </b>
@@ -266,7 +224,9 @@ export default function Shop() {
                 <b>
                   {owns(n)
                     ? "Débloqué"
-                    : money(cost(n)) + (n === 4 ? "/mois" : "")}
+                    : choice === n && !classic
+                      ? "En aperçu"
+                      : "Essayer"}
                 </b>
               </span>
               <span className="hb-note">{p.detail}</span>
@@ -276,161 +236,59 @@ export default function Shop() {
       </div>
       <section className="hb-buy">
         <div>
-          <h3>
-            {recurring ? "HUSHBACK+ · " : ""}
-            {selected.name}
-          </h3>
+          <h3>{classic ? "Style classique" : selected.name}</h3>
           <p>
-            {owned
-              ? isWorn
-                ? "Ce style est équipé sur ton profil de test."
-                : "Tu peux équiper ce style dans la boutique de test."
-              : recurring
-                ? "Cadre et bannière animés pendant la période payée. Renouvellement mensuel."
-                : tier > 0
-                  ? "Prix du palier " +
-                    money(selected.cents) +
-                    " − " +
-                    money(collection[tier].cents) +
-                    " déjà payés. Paiement unique."
-                  : "Paiement unique pour le cadre, la bannière et tous les paliers précédents."}
+            {classic
+              ? "Compare avec ton avatar sans cadre ni bannière."
+              : owns(choice) && !!view && !view.guest
+                ? isWorn
+                  ? "Ce style est enregistré dans ta boutique."
+                  : "Tu peux garder ce style dans la boutique. Ton profil public reste inchangé."
+                : "Essaie le cadre, la bannière ou le duo sur ton avatar. Ton profil public reste inchangé."}
           </p>
         </div>
-        {view?.guest ? (
+        {classic ? (
+          <button className="cta" onClick={() => compare(false)}>
+            Revoir {selected.name}
+          </button>
+        ) : view?.guest ? (
           <a className="cta" href="/login?retour=boutique">
-            Se connecter pour tester <I n="next" />
+            Se connecter <I n="next" />
           </a>
-        ) : owned ? (
+        ) : owns(choice) && view ? (
           <button
             className="cta"
-            disabled={busy || !view || isWorn}
-            onClick={() => request("equip", choice, undefined, slot)}
+            disabled={busy || isWorn}
+            onClick={() => request("equip", choice, slot)}
           >
-            {isWorn ? "Équipé" : "Équiper"}
+            {isWorn ? "Enregistré" : "Garder ce style"}
           </button>
-        ) : (
-          <button
-            className="cta"
-            disabled={busy || !view || locked}
-            onClick={() => confirm.current?.showModal()}
-          >
-            {recurring ? "Tester l’abonnement" : "Tester pour " + money(due)}{" "}
-            <I n="next" />
-          </button>
-        )}
+        ) : null}
       </section>
       <div className="hb-alert" role="status">
         {busy ? "Vérification…" : error || message}
       </div>
-      {view?.pending && (
+      {view?.pending && !view.pending.processing && (
         <div className="hb-box">
           <p>
-            {collection[view.pending.target].name} ·{" "}
-            {view.pending.processing
-              ? "Paiement en cours de traitement. Les objets resteront verrouillés jusqu’à confirmation."
-              : "Tentative de test ouverte. La confirmation peut prendre quelques secondes."}
+            Un ancien essai est en attente. Tu peux le fermer sans perdre tes
+            objets.
           </p>
-          {!view.pending.processing && (
-            <div>
-              <button
-                disabled={busy}
-                onClick={() =>
-                  view?.pending &&
-                  request(
-                    "checkout",
-                    view.pending.target,
-                    cost(view.pending.target),
-                  )
-                }
-              >
-                Reprendre
-              </button>{" "}
-              <button disabled={busy} onClick={() => request("cancel")}>
-                Annuler la tentative
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-      {view?.review && (
-        <p role="alert">
-          Un palier antérieur a été remboursé. Les nouveaux soutiens sont
-          suspendus pour vérification.
-        </p>
-      )}
-      {view?.portal && (
-        <div className="hb-box">
-          <p>
-            {view.plus
-              ? (view.renewal
-                  ? "Renouvellement prévu le "
-                  : "Éclipse reste accessible jusqu’au ") + date
-              : "Accès HUSHBACK+ suspendu. Vérifie ton abonnement sur Stripe."}
-          </p>
-          <button disabled={busy} onClick={() => request("portal")}>
-            Gérer mon abonnement
+          <button disabled={busy} onClick={() => request("cancel")}>
+            Fermer l’essai
           </button>
         </div>
       )}
       <footer>
-        {!view?.guest && (
+        {view && !view.guest && (
           <button disabled={busy} onClick={() => request("refresh")}>
-            Actualiser mes droits
+            Actualiser
           </button>
         )}
         <Link href="/">Retour à l’accueil</Link>
-        <button disabled={!view || busy} onClick={() => change(0)}>
-          Style gratuit
-        </button>
-        <span>Inventaire de test séparé du profil public</span>
+        <button onClick={() => change(0)}>Réinitialiser l’aperçu</button>
+        <span>Aperçus privés</span>
       </footer>
-      <dialog ref={confirm}>
-        <form method="dialog">
-          <button className="close" aria-label="Fermer">
-            <I n="close" />
-          </button>
-        </form>
-        <div className={"hb-mini tone" + choice}>
-          <Frame n={choice} />
-        </div>
-        <article>
-          <small>STRIPE TEST</small>
-          <h2>{recurring ? "HUSHBACK+ · Éclipse" : selected.name}</h2>
-          <p>
-            {recurring
-              ? "L’abonnement se renouvelle tous les mois. Résilie dans le portail Stripe pour arrêter le renouvellement et conserver Éclipse jusqu’à la fin de la période payée."
-              : "Tu débloques à vie les cadres et bannières des collections suivantes."}
-          </p>
-          {!recurring && (
-            <ul>
-              {collection.slice(1, choice + 1).map((p, i) => (
-                <li key={p.name}>
-                  {p.name}
-                  {i < tier ? " · déjà inclus" : ""}
-                </li>
-              ))}
-            </ul>
-          )}
-          <h3>
-            {money(due)} {recurring ? "par mois" : "en une fois"}
-          </h3>
-          <p>
-            Utilise la carte fictive <strong>4242 4242 4242 4242</strong>, une
-            date future et trois chiffres fictifs. Aucun débit réel. N’entre
-            jamais tes coordonnées bancaires.
-          </p>
-          <button
-            className="cta"
-            disabled={busy || !view || locked || owned}
-            onClick={() => {
-              confirm.current?.close();
-              void request("checkout", choice, due);
-            }}
-          >
-            Continuer sur Stripe <I n="next" />
-          </button>
-        </article>
-      </dialog>
     </main>
   );
 }

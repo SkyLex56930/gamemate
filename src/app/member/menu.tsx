@@ -247,7 +247,7 @@ export function useMember(
             )}
             {
               <a className="mb-finish" href="/boutique">
-                {fr ? "Boutique · Stripe Test" : "Shop · Stripe Test"}
+                {fr ? "Boutique · Aperçu" : "Shop · Preview"}
                 <I n="next" />
               </a>
             }

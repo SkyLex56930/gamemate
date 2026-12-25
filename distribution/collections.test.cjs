@@ -54,34 +54,9 @@ for (const app of ["mobile", "companion"]) {
       },
     },
   };
-  const { checkedLink, shopRequest } = require(
-    "../" + app + "/src/lib/testShop.ts",
-  );
-  const checkout =
-    "https://buy.stripe.com/test_abc?client_reference_id=56fbef49-2024-4d3e-80db-24933b0191c1&locale=fr";
-  const portal = "https://billing.stripe.com/p/login/test_abc";
+  const { shopRequest } = require("../" + app + "/src/lib/testShop.ts");
   test(
-    app +
-      " • seuls les liens de test de l’action demandée peuvent quitter l’application",
-    () => {
-      assert.equal(checkedLink("checkout", checkout), checkout);
-      assert.equal(checkedLink("portal", portal), portal);
-      for (const url of [
-        portal,
-        checkout.replace("test_", ""),
-        checkout.replace("stripe.com", "stripe.com.example"),
-        checkout + "&next=https://example.com",
-        checkout.replace("https:", "http:"),
-      ]) {
-        assert.throws(() => checkedLink("checkout", url));
-      }
-      assert.throws(() => checkedLink("refresh", checkout));
-      assert.throws(() => checkedLink("portal", portal.replace("test_", "")));
-    },
-  );
-  test(
-    app +
-      " • session vérifiée avant tout envoi et montant contrôlé par le serveur",
+    app + " • aperçu sans lien de paiement, inventaire et session conservés",
     async (t) => {
       let calls = 0;
       t.mock.method(globalThis, "fetch", async (url, options) => {
@@ -91,28 +66,40 @@ for (const app of ["mobile", "companion"]) {
         assert.equal(options.credentials, "omit");
         assert.equal(options.redirect, "error");
         const data = JSON.parse(options.body);
-        if (data.action === "refresh") return Response.json({ url: checkout });
-        if (data.cents !== 700)
-          return Response.json({ error: "Tarif obsolète" }, { status: 400 });
-        assert.deepEqual(data, { action: "checkout", target: 3, cents: 700 });
-        return Response.json({ url: checkout });
+        if (data.action === "refresh")
+          return Response.json({ url: "https://example.invalid", tier: 1 });
+        assert.deepEqual(data, { action: "equip", target: 1, slot: "frame" });
+        return Response.json({ tier: 1, frame: 1, banner: 0 });
       });
-      await assert.rejects(
-        shopRequest("B", "checkout", 3, 700),
-        /Session expirée/,
-      );
+      await assert.rejects(shopRequest("B", "refresh"), /Session expirée/);
+      for (const action of ["checkout", "portal"])
+        await assert.rejects(
+          shopRequest("A", action),
+          /indisponible en aperçu/,
+        );
       assert.equal(calls, 0);
       await assert.rejects(
         shopRequest("A", "refresh"),
         /Inventaire indisponible/,
       );
-      await assert.rejects(
-        shopRequest("A", "checkout", 3, 500),
-        /Tarif obsolète/,
-      );
-      assert.deepEqual(await shopRequest("A", "checkout", 3, 700), {
-        url: checkout,
-      });
+      assert.equal((await shopRequest("A", "equip", 1, "frame")).frame, 1);
+      assert.equal(calls, 2);
     },
   );
 }
+test("Les collections restent en aperçu sur les trois interfaces", () => {
+  for (const file of [
+    "src/app/boutique/shop.tsx",
+    "companion/src/pages/Shop.tsx",
+    "mobile/src/components/ShopCollections.tsx",
+  ]) {
+    const source = text(file);
+    assert.doesNotMatch(
+      source,
+      /checkout|stripe|portal|money\(|abonnement|4242|\/mois/i,
+    );
+    assert.match(source, /Voir le style classique/);
+    assert.match(source, /Garder ce style/);
+    assert.match(source, /Aperçu libre/);
+  }
+});
