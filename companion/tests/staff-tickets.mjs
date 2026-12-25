@@ -34,7 +34,8 @@ const result = await build({
       name: "support-offline",
       enforce: "pre",
       resolveId(id) {
-        if (id === "../lib/supabase") return "virtual:ticket-client";
+        if (id === "../lib/supabase" || id === "../src/lib/supabase")
+          return "virtual:ticket-client";
       },
       load(id) {
         if (id === "virtual:ticket-client") return "export const supabase = {}";
@@ -59,6 +60,8 @@ const css = out
 const js = out.find((item) => item.type === "chunk").code;
 if (!css.includes(".md-ticket-feed") || !js)
   throw Error("Missing moderation assets");
+if (js.includes("Variables Supabase manquantes") || js.includes(".supabase.co"))
+  throw Error("The offline fixture must not load a real Supabase client");
 const html =
   '<!doctype html><meta charset="utf-8"><style>' +
   css +
