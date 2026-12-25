@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 
+const listings = process.argv.includes("--listings");
 const search = process.argv.includes("--search");
 const result = await build({
   configFile: false,
@@ -30,7 +31,7 @@ const result = await build({
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   build: {
     lib: {
-      entry: search ? "tests/search-layout.tsx" : "tests/squads-layout.tsx",
+      entry: listings ? "tests/listings-layout.tsx" : search ? "tests/search-layout.tsx" : "tests/squads-layout.tsx",
       formats: ["iife"],
       name: "TestSquads",
     },
@@ -43,7 +44,7 @@ const css = out
   .map((item) => item.source)
   .join("\n");
 const js = out.find((item) => item.type === "chunk").code;
-if (!css.includes(search ? ".hs-dialog" : ".sq-banner") || !js) throw Error("Missing layout styles");
+if (!css.includes(listings ? ".lf-dialog" : search ? ".hs-dialog" : ".sq-banner") || !js) throw Error("Missing layout styles");
 if (js.includes("Variables Supabase manquantes") || js.includes(".supabase.co"))
   throw Error("The offline fixture must not load a real Supabase client");
 const html =
@@ -89,6 +90,7 @@ try {
   const status = dom.match(/<body[^>]*data-layout="([^"]+)"/)?.[1];
   if (status !== "passed") throw Error("Companion layout check failed: " + (status || "no result"));
   console.log(
+    listings ? "Verified live listings, squad permissions, scheduling, preview, publication and duplicate recovery" :
     search ? "Verified Companion search, contacts, keyboard shortcuts, game aliases and navigation" :
     "Verified all seven squad tabs at four widths, appearance preview and save, schedule, member and channel dialogs, and voice view",
   );

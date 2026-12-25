@@ -40,7 +40,7 @@ type FindMatesProps = {
   onOpenMessages: (userId: string) => void;
   onOpenFriends: () => void;
   onOpenSquads: () => void;
-  onOpenSettings?: () => void;
+  onOpenSettings: () => void;
 };
 
 type MatchReason = {
@@ -394,6 +394,7 @@ export default function FindMatesPage({
 
       {discoveryMode === "live" ? (
         <LfgBoard
+          onEditGames={onOpenSettings}
           session={session}
           userGames={userGames}
           onOpenProfile={onOpenProfile}

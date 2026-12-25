@@ -1,9 +1,9 @@
-## HUSHBACK · Recherche rapide
+## HUSHBACK · Annonces en direct
 
-- Ouvre la recherche avec Ctrl + K ou clique sur la barre du haut. Passe de Tout à Joueurs, Jeux ou Pages.
-- Tape @ et au moins trois caractères du pseudo pour ouvrir un profil. Filtre tes amis en ligne ou utilise Ctrl + Entrée pour ouvrir la conversation avec un ami.
-- Cherche un jeu par son nom ou son abréviation. Lance la recherche de coéquipiers pour un jeu de ton profil ou ouvre sa fiche pour l’ajouter.
-- Accède directement au planning de ta squad, aux notifications, à la confidentialité ou aux réglages audio.
+- Dans Trouver des joueurs, ouvre Annonces en direct puis Créer une annonce. L’aperçu affiche le jeu, la plateforme, les critères et les places à pourvoir pendant la saisie.
+- Choisis Maintenant ou Planifier pour le début de la partie. L’annonce est visible dès sa publication et son heure de fin s’affiche dans l’aperçu.
+- Si tu es chef de squad, le formulaire tient compte des membres déjà présents et te prévient que la publication met à jour le jeu et la taille de l’équipe.
+- Retrouve tes annonces et tes candidatures sur les nouvelles cartes. Ton titre personnalisé reste en place si tu changes de jeu.
 
 ### Installation Windows x64
 

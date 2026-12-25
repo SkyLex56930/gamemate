@@ -141,8 +141,8 @@
 .gm-content .fmx .fmx-toggle.active{border-color:rgba(var(--accent-rgb),.45);background:var(--hub-tint)}
 .gm-content .fmx .fmx-toggle.active i{background:var(--hb-bg)}
 .gm-content .fmx .fmx-toggle small{white-space:normal;line-height:1.45}
-.gm-content .fmx .fmx-card-grid,.gm-content .lfg8 .lfg8-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:15px;align-items:start}
-.gm-content .fmx .fmx-card,.gm-content .lfg8 :is(.lfg8-card,.lfg8-create-panel,.lfg8-toolbar,.lfg8-state){min-width:0;background:var(--hub-panel);border-radius:18px;border:1px solid var(--hub-line);padding:18px;box-shadow:none}
+.gm-content .fmx .fmx-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:15px;align-items:start}
+.gm-content .fmx .fmx-card{min-width:0;background:var(--hub-panel);border-radius:18px;border:1px solid var(--hub-line);padding:18px;box-shadow:none}
 .gm-content .fmx .fmx-card-top{display:grid;align-items:center;grid-template-columns:55px minmax(0,1fr) 72px;gap:12px}
 .gm-content .fmx .fmx-avatar{width:53px;height:53px;border-radius:50%;background:#542581;border:1px solid var(--hub-line)}
 .gm-content .fmx .fmx-avatar img{border-radius:inherit}
@@ -155,13 +155,8 @@
 .gm-content .fmx .fmx-bio{line-height:1.65;color:#ded8eb;min-height:0}
 .gm-content .fmx .fmx-card-meta>span{background:var(--hub-inset);border-color:var(--hub-line);border-radius:9px}
 .gm-content .fmx .fmx-score-details summary{padding:11px}
-.gm-content .fmx .fmx-social-actions button,.gm-content .lfg8 .lfg8-card button:not(.lfg8-owner){border-color:var(--hub-line);background:var(--hub-inset);border-radius:10px;min-height:39px}
-.gm-content .fmx .fmx-social-actions button:first-child,.gm-content .fmx .fmx-search-button,.gm-content .lfg8 .lfg8-create-button{border:1px solid var(--hub-line);border-radius:11px;color:white;background:linear-gradient(115deg,#7024c7,#a525d0);min-height:42px}
-.gm-content .fmx .lfg8-hero{background:transparent;padding:4px 0 18px;border:none;min-height:0}
-.gm-content .fmx .lfg8-hero h1{font-size:24px}
-.gm-content .fmx .lfg8 :is(p,button,select,input,textarea,.lfg8-owner strong){font-size:13px}
-.gm-content .fmx .lfg8 :is(small,.lfg8-card span,.lfg8-toolbar span,.lfg8-create-panel span){font-size:11px}
-.gm-content .fmx .lfg8 :is(p,small){color:var(--hub-muted)}
+.gm-content .fmx .fmx-social-actions button{border-color:var(--hub-line);background:var(--hub-inset);border-radius:10px;min-height:39px}
+.gm-content .fmx .fmx-social-actions button:first-child,.gm-content .fmx .fmx-search-button{border:1px solid var(--hub-line);border-radius:11px;color:white;background:linear-gradient(115deg,#7024c7,#a525d0);min-height:42px}
 .gm-content .settings-page .settings-workspace{margin-top:17px;gap:17px;grid-template-columns:265px minmax(0,1fr)}
 .gm-content .settings-page .settings-health-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;gap:12px}
 .gm-content .settings-page .settings-health{text-align:left;cursor:pointer;color:#fff}
