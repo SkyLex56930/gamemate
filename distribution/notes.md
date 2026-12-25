@@ -1,8 +1,8 @@
-## HUSHBACK · Tickets du support
+## HUSHBACK · Suivi des demandes de support
 
-- L’équipe de modération retrouve les **tickets** dans un onglet dédié, à côté des signalements. Le compteur indique le nombre de demandes actives.
-- Les modérateurs peuvent suivre la conversation, répondre au joueur, attribuer une demande, la classer ou la rouvrir.
-- Les joueurs conservent leurs demandes et leur historique dans **Support → Mes tickets**.
+- Chaque joueur peut avoir **un seul ticket actif**, toutes catégories confondues. Le bouton « Voir le ticket » permet de poursuivre la discussion en cours.
+- Les tickets résolus ou fermés restent consultables en lecture seule. Tu peux alors créer une nouvelle demande.
+- Les modérateurs peuvent rouvrir un ticket si le joueur n’a pas déjà une autre demande active. Les signalements restent indépendants.
 
 ### Installation Windows x64
 

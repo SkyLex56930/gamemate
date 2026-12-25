@@ -247,7 +247,9 @@ export default function SupportPage({
       p_assigned_to: selectedTicket.assigned_to,
     });
 
-    if (error) setError(error.message);
+    if (error) setError(error.code === "23505"
+      ? "Ce joueur a déjà un ticket actif. Impossible de rouvrir celui-ci."
+      : error.message);
     else {
       setNotice(`Ticket #${selectedTicket.id} mis à jour.`);
       await loadTickets();
@@ -257,7 +259,7 @@ export default function SupportPage({
   }
 
   async function sendReply() {
-    if (!selectedTicket || !reply.trim()) return;
+    if (busy || !selectedTicket || ["resolved", "closed"].includes(selectedTicket.status) || !reply.trim()) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -267,7 +269,10 @@ export default function SupportPage({
       p_body: reply.trim(),
     });
 
-    if (error) setError(error.message);
+    if (error) {
+      setError(error.message === "ticket_closed" ? "Ce ticket est terminé. Rouvre-le avant de répondre." : error.message);
+      await loadTickets();
+    }
     else {
       setReply("");
       setNotice(`Réponse envoyée au joueur sur le ticket #${selectedTicket.id}.`);
@@ -454,7 +459,9 @@ export default function SupportPage({
                   })}
                 </div>
 
-                <div className="admin-support-reply">
+                {["resolved", "closed"].includes(selectedTicket.status) ? (
+                  <p>Ticket en lecture seule. Rouvre-le avant de répondre.</p>
+                ) : <div className="admin-support-reply">
                   <textarea
                     rows={3}
                     value={reply}
@@ -474,7 +481,7 @@ export default function SupportPage({
                   >
                     Répondre
                   </button>
-                </div>
+                </div>}
               </>
             ) : (
               <div className="admin-support-empty">

@@ -28,7 +28,19 @@ for (const file of ["Desk.tsx", "staff.css"]) {
 const result = await build({
   configFile: false,
   logLevel: "error",
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: "support-offline",
+      enforce: "pre",
+      resolveId(id) {
+        if (id === "../lib/supabase") return "virtual:ticket-client";
+      },
+      load(id) {
+        if (id === "virtual:ticket-client") return "export const supabase = {}";
+      },
+    },
+  ],
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   build: {
     lib: {
@@ -93,7 +105,7 @@ try {
   if (status !== "passed")
     throw Error("Companion layout check failed: " + (status || "no result"));
   console.log(
-    "Verified moderation tickets, real-time intake, access, replies, archives and layout",
+    "Verified one active ticket per player, archived threads, concurrent requests, moderation, access, replies and layout",
   );
 } finally {
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });

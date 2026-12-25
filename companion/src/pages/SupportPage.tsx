@@ -85,7 +85,10 @@ const stamp = (time: string) =>
   });
 const day = (time: string) =>
   new Date(time).toLocaleDateString("fr-FR", { dateStyle: "long" });
-const isOpen = (t: Ticket) => t.status !== "resolved" && t.status !== "closed";
+const isOpen = (t: Ticket) =>
+  t.status === "open" ||
+  t.status === "in_progress" ||
+  t.status === "waiting_user";
 const isActive = (r: Report) =>
   r.status !== "resolved" && r.status !== "dismissed";
 type Props = {
@@ -363,12 +366,23 @@ function Inbox({
       ).includes(term),
   );
   const chosen = visible.find((t) => t.id === selected) ?? visible[0];
+  // The limit applies across all categories, including tickets hidden by a filter.
+  const activeTicket = tickets?.find(isOpen);
   const ticketCount = tickets?.filter(isOpen).length ?? 0,
     reportCount = reports?.filter(isActive).length ?? 0;
   const pending =
     tickets?.filter((t) => t.status === "waiting_user").length ?? 0;
   const shown = reportsTab ? filtered.length : visible.length;
   const create = () => {
+    if (activeTicket) {
+      openTab(false);
+      openTicket(activeTicket.id);
+      return;
+    }
+    if (!tickets || ticketError) {
+      void load();
+      return;
+    }
     tell("");
     form.current?.showModal();
   };
@@ -402,11 +416,34 @@ function Inbox({
             )}
           </button>
         </nav>
-        <button type="button" className="hx-cta" onClick={create}>
-          <Icon name="plus" size={18} />
-          Nouveau ticket
+        <button
+          type="button"
+          className="hx-cta"
+          disabled={tickets === null && !ticketError}
+          onClick={create}
+        >
+          <Icon
+            name={
+              activeTicket ? "message-circle" : ticketError ? "refresh" : "plus"
+            }
+            size={18}
+          />
+          {activeTicket
+            ? "Voir le ticket #" + activeTicket.id
+            : ticketError
+              ? "Vérifier mes tickets"
+              : "Nouveau ticket"}
         </button>
       </div>
+      {activeTicket && !reportsTab && (
+        <div className="aid-limit" role="status">
+          <Icon name="lock" size={16} />
+          <span>
+            Tu as déjà un ticket en cours. Tu pourras en créer un autre dès que
+            le support aura résolu ou fermé celui-ci.
+          </span>
+        </div>
+      )}
       {notice && (
         <div className="hx-flash" role="status">
           <Icon name="check" size={17} />
@@ -575,7 +612,9 @@ function Inbox({
                       <strong>{t.subject}</strong>
                       <span className="hx-flex">
                         <Status status={t.status} />
-                        {drafts[t.id]?.trim() && <em>Brouillon</em>}
+                        {isOpen(t) && drafts[t.id]?.trim() && (
+                          <em>Brouillon</em>
+                        )}
                       </span>
                     </button>
                   ))}
@@ -588,6 +627,7 @@ function Inbox({
                   draft={drafts[chosen.id] || ""}
                   change={(s) => setDrafts((d) => ({ ...d, [chosen.id]: s }))}
                   back={() => openTicket(null)}
+                  activeId={activeTicket?.id}
                   reload={load}
                 />
               )}
@@ -597,6 +637,8 @@ function Inbox({
       )}
       <NewTicket
         modal={form}
+        activeId={activeTicket?.id}
+        reload={load}
         onSuccess={(id) => {
           openTab(false);
           show(id);
@@ -609,12 +651,14 @@ function Inbox({
 }
 function Thread({
   ticket: t,
+  activeId,
   draft,
   change,
   back,
   reload,
 }: {
   ticket: Ticket;
+  activeId?: number;
   draft: string;
   change: (s: string) => void;
   back: () => void;
@@ -679,7 +723,7 @@ function Thread({
       box.current.scrollTop = box.current.scrollHeight;
   }, [messages]);
   async function send() {
-    if (lock.current || !draft.trim() || t.status === "closed") return;
+    if (lock.current || !draft.trim() || !isOpen(t)) return;
     lock.current = true;
     wait(true);
     warn("");
@@ -692,11 +736,13 @@ function Thread({
       change("");
       follow.current = true;
       await Promise.all([load(), reload()]);
-    } catch {
+    } catch (e) {
       warn(
-        "Envoi impossible. Vérifie ta connexion et l’état du ticket. Ton texte a été conservé.",
+        (e as { message?: string })?.message === "ticket_closed"
+          ? "Le support vient de terminer ce ticket. Ton message n’a pas été envoyé."
+          : "Envoi impossible. Vérifie ta connexion et l’état du ticket. Ton texte a été conservé.",
       );
-      void reload();
+      await reload();
     } finally {
       lock.current = false;
       wait(false);
@@ -760,10 +806,28 @@ function Thread({
           );
         })}
       </div>
-      {t.status === "closed" ? (
-        <div className="aid-closed">
+      {!isOpen(t) ? (
+        <div className="aid-closed" role="status">
           <Icon name="lock" size={16} />
-          Ticket fermé. Crée un nouveau ticket si besoin.
+          <div>
+            <strong>
+              Ticket {t.status === "resolved" ? "résolu" : "fermé"} · Lecture
+              seule
+            </strong>
+            <p>
+              {activeId
+                ? "Pour écrire au support, ouvre ton ticket en cours #" +
+                  activeId +
+                  "."
+                : "Tu peux consulter cet échange ou créer un nouveau ticket."}
+            </p>
+            {draft.trim() && (
+              <details>
+                <summary>Voir mon brouillon non envoyé</summary>
+                <p>{draft}</p>
+              </details>
+            )}
+          </div>
         </div>
       ) : (
         <form
@@ -821,9 +885,13 @@ function Thread({
 
 function NewTicket({
   modal,
+  activeId,
+  reload,
   onSuccess,
 }: {
   modal: import("react").RefObject<HTMLDialogElement | null>;
+  activeId?: number;
+  reload: () => Promise<void>;
   onSuccess: (id: number) => void;
 }) {
   const [category, pick] = useState("technical"),
@@ -834,7 +902,7 @@ function NewTicket({
   const valid = Array.from(subject.trim()).length >= 3 && !!body.trim();
   const lock = useRef(false);
   async function send() {
-    if (lock.current || !valid) return;
+    if (lock.current || !valid || activeId) return;
     lock.current = true;
     setBusy(true);
     tell("");
@@ -850,10 +918,17 @@ function NewTicket({
       pick("technical");
       modal.current?.close();
       onSuccess(Number(data));
-    } catch {
-      tell(
-        "Le ticket n’a pas pu être envoyé. Tes informations sont conservées. Réessaie dans un instant.",
-      );
+    } catch (e) {
+      if ((e as { code?: string })?.code === "23505") {
+        tell(
+          "Un ticket est déjà en cours. Ta nouvelle demande n’a pas été envoyée.",
+        );
+        await reload();
+      } else {
+        tell(
+          "Le ticket n’a pas pu être envoyé. Tes informations sont conservées. Réessaie dans un instant.",
+        );
+      }
     } finally {
       lock.current = false;
       setBusy(false);
@@ -941,9 +1016,13 @@ function NewTicket({
           <Icon name="lock" size={15} />
           Garde tes mots de passe et tes coordonnées bancaires privés.
         </p>
-        {error && (
+        {(activeId || error) && (
           <div className="hx-flash" role="alert">
-            {error}
+            {activeId
+              ? "Le ticket #" +
+                activeId +
+                " est déjà en cours. Attends sa résolution ou sa fermeture avant d’en créer un autre."
+              : error}
           </div>
         )}
         <div className="hx-dialog-actions">
@@ -955,7 +1034,11 @@ function NewTicket({
           >
             Annuler
           </button>
-          <button type="submit" disabled={!valid || busy} className="hx-cta">
+          <button
+            type="submit"
+            disabled={!valid || busy || !!activeId}
+            className="hx-cta"
+          >
             <Icon name="send" size={16} />
             {busy ? "Envoi…" : "Envoyer au support"}
           </button>

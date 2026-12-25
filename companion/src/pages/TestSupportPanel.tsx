@@ -80,6 +80,9 @@ export default function TestSupportPanel({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const activeTicket = tickets.find((ticket) =>
+    ticket.user_id === session.user.id && ["open", "in_progress", "waiting_user"].includes(ticket.status)
+  );
   const selectedTicket = useMemo(
     () => tickets.find((ticket) => ticket.id === selectedTicketId) ?? null,
     [tickets, selectedTicketId]
@@ -89,6 +92,7 @@ export default function TestSupportPanel({
     const { data, error } = await supabaseTest
       .from("support_tickets")
       .select("id,user_id,category,subject,status,priority,assigned_to,created_at,updated_at")
+      .eq("user_id", session.user.id)
       .order("updated_at", { ascending: false });
 
     if (error) {
@@ -102,7 +106,7 @@ export default function TestSupportPanel({
       if (current && rows.some((ticket) => ticket.id === current)) return current;
       return rows[0]?.id ?? null;
     });
-  }, []);
+  }, [session.user.id]);
 
   const loadReports = useCallback(async () => {
     const { data, error } = await supabaseTest
@@ -175,7 +179,7 @@ export default function TestSupportPanel({
   }, [mainUserId]);
 
   async function createTicket() {
-    if (!subject.trim() || !ticketBody.trim()) return;
+    if (busy || activeTicket || !subject.trim() || !ticketBody.trim()) return;
 
     setBusy(true);
     setError("");
@@ -188,7 +192,8 @@ export default function TestSupportPanel({
     });
 
     if (error) {
-      setError(error.message);
+      setError(error.code === "23505" ? "Tu as déjà un ticket actif." : error.message);
+      await loadTickets();
     } else {
       const id = Number(data);
       setSubject("");
@@ -202,7 +207,7 @@ export default function TestSupportPanel({
   }
 
   async function replyTicket() {
-    if (!selectedTicket || !replyBody.trim()) return;
+    if (busy || !selectedTicket || selectedTicket.id !== activeTicket?.id || !replyBody.trim()) return;
 
     setBusy(true);
     setError("");
@@ -213,7 +218,10 @@ export default function TestSupportPanel({
       p_body: replyBody.trim(),
     });
 
-    if (error) setError(error.message);
+    if (error) {
+      setError(error.message === "ticket_closed" ? "Ce ticket est terminé." : error.message);
+      await loadTickets();
+    }
     else {
       setReplyBody("");
       setNotice(`Réponse envoyée sur le ticket #${selectedTicket.id}.`);
@@ -278,6 +286,13 @@ export default function TestSupportPanel({
       {tab === "tickets" ? (
         <div className="tsp-ticket-layout">
           <div className="tsp-create-card">
+            {activeTicket ? <>
+              <h3>Ticket en cours</h3>
+              <p>Attends sa résolution ou sa fermeture avant d’en créer un autre.</p>
+              <button className="tm2-primary" onClick={() => setSelectedTicketId(activeTicket.id)}>
+                Voir le ticket #{activeTicket.id}
+              </button>
+            </> : <>
             <h3>Nouveau ticket</h3>
 
             <label>
@@ -318,6 +333,7 @@ export default function TestSupportPanel({
             >
               Créer le ticket
             </button>
+            </>}
           </div>
 
           <div className="tsp-list-card">
@@ -371,29 +387,21 @@ export default function TestSupportPanel({
                   ))}
                 </div>
 
-                <div className="tsp-reply">
+                {selectedTicket.id === activeTicket?.id ? <div className="tsp-reply">
                   <textarea
                     rows={2}
                     value={replyBody}
                     onChange={(event) => setReplyBody(event.target.value)}
-                    placeholder={
-                      selectedTicket.status === "closed"
-                        ? "Ticket fermé"
-                        : "Répondre au support..."
-                    }
-                    disabled={selectedTicket.status === "closed"}
+                    placeholder="Répondre au support..."
+                    disabled={busy}
                   />
                   <button
-                    disabled={
-                      busy ||
-                      selectedTicket.status === "closed" ||
-                      !replyBody.trim()
-                    }
+                    disabled={busy || !replyBody.trim()}
                     onClick={() => void replyTicket()}
                   >
                     Envoyer
                   </button>
-                </div>
+                </div> : <p>Ticket terminé · Lecture seule</p>}
               </>
             ) : (
               <div className="tm2-empty">Sélectionne un ticket pour voir la conversation.</div>

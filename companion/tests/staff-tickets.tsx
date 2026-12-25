@@ -1,6 +1,8 @@
 // Offline interaction test. No session or network connection is required.
 import { createRoot } from "react-dom/client";
 import { StaffDesk } from "../src/staff/Desk";
+import SupportPage from "../src/pages/SupportPage";
+import { supabase } from "../src/lib/supabase";
 import "../src/App.css";
 import "../src/CompanionV8.css";
 import "../src/Companion2026.css";
@@ -39,7 +41,9 @@ const tables = {
 };
 let enabled = false,
   reads = 0,
-  sendError = true;
+  sendError = true,
+  replyCalls = 0,
+  createCalls = 0;
 const channels = new Set();
 const mock = {
   channel() {
@@ -94,9 +98,20 @@ const mock = {
     if (name === "get_admin_staff_state")
       return { data: enabled ? { staff, channels: [] } : null };
     if (name === "set_my_admin_presence") return {};
+    if (name === "create_support_ticket") {
+      createCalls++;
+      tables.support_tickets.unshift(ticket(12));
+      return {
+        error: {
+          code: "23505",
+          message: "support_tickets_one_active_per_player",
+        },
+      };
+    }
     const row = tables.support_tickets.find((i) => i.id === p.p_ticket_id);
     if (!row) throw Error("wrong ticket");
     if (name === "send_support_ticket_message") {
+      replyCalls++;
       if (sendError) return { error: { message: "offline" } };
       tables.support_ticket_messages.push({
         ticket_id: row.id,
@@ -107,6 +122,22 @@ const mock = {
         created_at: now(),
       });
     } else if (name === "admin_update_support_ticket") {
+      if (
+        p.p_status === "open" &&
+        tables.support_tickets.some(
+          (t) =>
+            t.id !== row.id &&
+            t.user_id === row.user_id &&
+            !["closed", "resolved"].includes(t.status),
+        )
+      ) {
+        return {
+          error: {
+            code: "23505",
+            message: "support_tickets_one_active_per_player",
+          },
+        };
+      }
       for (const field of ["status", "assigned_to", "priority"])
         if (p["p_" + field]) row[field] = p["p_" + field];
     } else throw Error(name);
@@ -164,7 +195,7 @@ async function run() {
         "overflow " + el.className + " " + width,
       );
   }
-  tables.support_tickets.unshift(ticket(11));
+  tables.support_tickets.unshift({ ...ticket(11), user_id: "another" });
   for (const sub of channels)
     if (sub.spec.table === "support_tickets") sub.fn();
   await until(
@@ -203,6 +234,17 @@ async function run() {
   button("Question 10")!.click();
   await until(() => button("Rouvrir le ticket"), "archived view");
   check(!q("textarea"), "archived composer");
+  tables.support_tickets[0].user_id = "player";
+  button("Rouvrir le ticket")!.click();
+  await until(
+    () => q(".md-error")?.textContent?.includes("déjà un ticket actif"),
+    "reopen conflict",
+  );
+  check(
+    tables.support_tickets[1].status === "closed",
+    "reopen must leave archive unchanged",
+  );
+  tables.support_tickets[0].user_id = "another";
   button("Rouvrir le ticket")!.click();
   await until(
     () => q(".md-ticket-count")?.textContent === "2" && !button("Question 10"),
@@ -211,6 +253,73 @@ async function run() {
   enabled = false;
   window.dispatchEvent(new Event("focus"));
   await until(() => !q("nav") && !channels.size, "access revocation");
+  Object.assign(supabase, mock);
+  const active = tables.support_tickets[1];
+  const before = replyCalls;
+  root.render(
+    <SupportPage
+      session={{ user: { id: "player" } }}
+      onLogin={() => {}}
+      onSettings={() => {}}
+    />,
+  );
+  await until(
+    () => button("Voir le ticket #10") && q(".aid-composer"),
+    "active request",
+  );
+  choose(".aid-filters select", "done");
+  await until(() => q(".aid-closed"), "closed filter");
+  check(
+    !q(".aid-composer") && !button("Nouveau ticket"),
+    "filters must not bypass limit",
+  );
+  button("Voir le ticket #10")!.click();
+  await until(() => q(".aid-composer"), "resume ticket");
+  choose(".aid-composer textarea", "Mon brouillon");
+  for (const status of ["in_progress", "waiting_user", "resolved", "closed"]) {
+    active.status = status;
+    window.dispatchEvent(new Event("focus"));
+    const finished = ["resolved", "closed"].includes(status);
+    await until(
+      () =>
+        finished
+          ? q(".aid-closed strong")?.textContent?.includes(
+              status === "closed" ? "fermé" : "résolu",
+            )
+          : q(".aid-composer"),
+      "state " + status,
+    );
+    check(!!q(".aid-composer") !== finished, "composer " + status);
+    check(!!button("Nouveau ticket") === finished, "new " + status);
+    if (finished)
+      check(
+        q(".aid-closed")?.textContent?.includes("Mon brouillon"),
+        "draft after closure",
+      );
+  }
+  check(replyCalls === before, "draft was sent");
+  button("Nouveau ticket")!.click();
+  await until(() => q("dialog[open]"), "new dialog");
+  choose(".aid-create input", "Test");
+  choose(".aid-create textarea", "Question de test");
+  await until(
+    () => !q(".aid-create button[type=submit]")?.disabled,
+    "new submit",
+  );
+  q(".aid-create button[type=submit]")!.click();
+  await until(
+    () => q(".aid-create [role=alert]")?.textContent?.includes("#12"),
+    "duplicate on another device",
+  );
+  check(
+    createCalls === 1 && q(".aid-create button[type=submit]")?.disabled,
+    "duplicate submit",
+  );
+  button("Annuler")!.click();
+  await until(
+    () => button("Voir le ticket #12") && !q("dialog[open]"),
+    "switch to active request",
+  );
   document.body.dataset.layout = "passed";
 }
 run().catch((e) => {

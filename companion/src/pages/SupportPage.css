@@ -355,11 +355,46 @@
   color: #ffb5c2;
   margin-bottom: 10px;
 }
+.aid-limit,
+.aid-closed {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--x-sub);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.aid-limit {
+  background: var(--x-tint);
+  border: 1px solid color-mix(in srgb, var(--x-ac) 30%, transparent);
+  border-radius: 12px;
+  padding: 12px 15px;
+  margin-bottom: 14px;
+}
+.aid-limit svg,
+.aid-closed svg {
+  margin-top: 2px;
+  flex-shrink: 0;
+  color: var(--x-ac);
+}
+.aid-closed strong {
+  display: block;
+  color: #faf8ff;
+}
+.aid-closed details {
+  margin-top: 8px;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.aid-closed summary {
+  cursor: pointer;
+}
+.aid-closed details p {
+  white-space: pre-wrap;
+}
 .aid-closed {
   justify-content: center;
   min-height: 80px;
-  color: var(--x-sub);
-  font-size: 13px;
 }
 .aid-reports > h2 {
   margin-bottom: 6px;

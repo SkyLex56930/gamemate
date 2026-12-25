@@ -166,10 +166,15 @@ function useAction(refresh: () => Promise<void>) {
       await refresh();
     } catch (e) {
       const changed = /report_changed|0 rows|PGRST116/.test(JSON.stringify(e));
+      const reason = (e as { message?: string })?.message ?? "";
       tell(
-        changed
-          ? "Ce dossier a changé. Vérifie la dernière version."
-          : "Action impossible. Vérifie tes droits et réessaie.",
+        reason.includes("support_tickets_one_active_per_player")
+          ? "Ce joueur a déjà un ticket actif. Attends sa résolution ou sa fermeture avant de rouvrir celui-ci."
+          : reason === "ticket_closed"
+            ? "Ce ticket est terminé. Rouvre-le avant de répondre."
+            : changed
+              ? "Ce dossier a changé. Vérifie la dernière version."
+              : "Action impossible. Vérifie tes droits et réessaie.",
       );
       await refresh();
     } finally {
@@ -2070,7 +2075,8 @@ function TicketThread({
                 <>
                   <p>
                     Archiver le ticket #{id} comme «{" "}
-                    {ticketStates[archive.status]} » ?
+                    {ticketStates[archive.status]} » ? Le fil passera en lecture
+                    seule et le joueur pourra créer un nouveau ticket.
                     {body.trim() ? " Ta réponse non envoyée sera perdue." : ""}
                   </p>
                   <div className="md-actions">
