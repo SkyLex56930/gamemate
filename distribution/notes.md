@@ -1,9 +1,9 @@
-## HUSHBACK · Ta squad, tes couleurs
+## HUSHBACK · Recherche rapide
 
-- Dans Squads, clique sur Personnaliser. Le chef peut importer et recadrer le logo et la bannière, choisir un décor, une forme et une couleur. Chaque membre retrouve le résultat sur l’accueil et dans les sept onglets de sa squad.
-- Prévisualise les changements avant de les partager. Les informations de la squad et son apparence s’enregistrent séparément.
-- Les notifications regroupent les messages par conversation et distinguent appels, invitations et parties. Les raccourcis et les filtres restent accessibles pendant le défilement.
-- Les profils publics et la recherche de joueurs reprennent le style de Companion et les visuels des jeux.
+- Ouvre la recherche avec Ctrl + K ou clique sur la barre du haut. Passe de Tout à Joueurs, Jeux ou Pages.
+- Tape @ et au moins trois caractères du pseudo pour ouvrir un profil. Filtre tes amis en ligne ou utilise Ctrl + Entrée pour ouvrir la conversation avec un ami.
+- Cherche un jeu par son nom ou son abréviation. Lance la recherche de coéquipiers pour un jeu de ton profil ou ouvre sa fiche pour l’ajouter.
+- Accède directement au planning de ta squad, aux notifications, à la confidentialité ou aux réglages audio.
 
 ### Installation Windows x64
 

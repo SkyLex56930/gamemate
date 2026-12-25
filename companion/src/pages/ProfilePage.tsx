@@ -1,4 +1,5 @@
 import ProfileCollection,{WaveBadge,waveStyle} from "./ProfileCollection";
+import type { SearchTarget } from "../components/SearchDialog";
 import { gameArt } from "../components/gameArt";
 import ProfileEditor, {languageLabel, type Section as SetupSection, type Fields} from "./ProfileEditor";
 import type { Title, Device } from "../components/gameCatalog";
@@ -74,6 +75,7 @@ export type ObjectiveProgress = {
 };
 
 type Props = {
+  quickTarget?:SearchTarget;
   startInCollection?:boolean; startWithGames:boolean; gamesReady:boolean;
   session: Session | null;
   profile: Profile | null;
@@ -92,6 +94,7 @@ type Props = {
 const days = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
 
 export default function ProfilePage({
+  quickTarget,
   startInCollection,startWithGames, gamesReady,
   session,
   profile,
@@ -107,6 +110,12 @@ export default function ProfilePage({
   const profileRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"profile" | "setup" | "privacy" | "library">(startInCollection ? "library" : startWithGames ? "setup" : "profile");
   const [setupSection, setSetupSection] = useState<SetupSection>(startWithGames ? "games" : "identity");
+  useEffect(() => {
+    if (!quickTarget) return;
+    if (quickTarget.profileTab === "games") openSetup("games");
+    else setTab(quickTarget.profileTab ?? "profile");
+    profileRef.current?.closest(".gm-content")?.scrollTo({top:0});
+  }, [quickTarget]);
   const [localProfile, setLocalProfile] = useState<Profile | null>(profile);
   const [cosmetics, setCosmetics] = useState<Cosmetic[]>([]);
   const [ownedIds, setOwnedIds] = useState<Set<string>>(new Set());
@@ -643,7 +652,7 @@ export default function ProfilePage({
           </div>
         </div>
       ) : tab === "setup" ? (
-        <ProfileEditor section={setupSection} select={id=>{
+        <ProfileEditor gameSearch={quickTarget?.gameName} section={setupSection} select={id=>{
           if(id!==setupSection) { setNotice("");setError("");setSetupSection(id); }
         }}
           values={values} change={change} dirty={dirty}

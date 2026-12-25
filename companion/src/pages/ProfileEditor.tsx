@@ -31,6 +31,7 @@ export type Fields = {
   availability: Slot[];
 };
 type Props = {
+  gameSearch?: string;
   section: Section;
   select: (id: Section) => void;
   values: Fields;
@@ -719,6 +720,8 @@ export default function ProfileEditor(props: Props) {
             )}
             {section === "games" && ready && (
               <GamePicker
+                key={props.gameSearch}
+                initialQuery={props.gameSearch}
                 titles={props.titles}
                 platforms={props.platforms}
                 value={values.games}

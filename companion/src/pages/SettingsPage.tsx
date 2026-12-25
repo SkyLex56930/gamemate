@@ -1,3 +1,4 @@
+import type { SearchTarget } from "../components/SearchDialog";
 import {
   useEffect,
   useMemo,
@@ -69,6 +70,7 @@ type PerformanceSettings = {
 };
 
 type Props = {
+  quickTarget?:SearchTarget;
   onSupport: () => void;
   onProfile: () => void;
   avatar?: string | null;
@@ -277,6 +279,7 @@ function readStartupSection(): StartupSection {
 }
 
 export default function SettingsPage({
+  quickTarget,
   session,
   displayName,
   avatar,
@@ -325,6 +328,9 @@ export default function SettingsPage({
     });
   }
   const [tab, setTab] = useState<Tab>("overview");
+  useEffect(() => {
+    if (quickTarget) jump(quickTarget.setting ?? "overview");
+  }, [quickTarget]);
   const [startupSection, setStartupSection] =
     useState<StartupSection>(readStartupSection);
   const [presence, setPresence] =

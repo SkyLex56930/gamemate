@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 
+const search = process.argv.includes("--search");
 const result = await build({
   configFile: false,
   // WebRTC reads import.meta.env as an object. Keep all app environment values out of this offline build.
@@ -29,7 +30,7 @@ const result = await build({
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   build: {
     lib: {
-      entry: "tests/squads-layout.tsx",
+      entry: search ? "tests/search-layout.tsx" : "tests/squads-layout.tsx",
       formats: ["iife"],
       name: "TestSquads",
     },
@@ -42,7 +43,7 @@ const css = out
   .map((item) => item.source)
   .join("\n");
 const js = out.find((item) => item.type === "chunk").code;
-if (!css.includes(".sq-banner") || !js) throw Error("Missing squad styles");
+if (!css.includes(search ? ".hs-dialog" : ".sq-banner") || !js) throw Error("Missing layout styles");
 if (js.includes("Variables Supabase manquantes") || js.includes(".supabase.co"))
   throw Error("The offline fixture must not load a real Supabase client");
 const html =
@@ -88,6 +89,7 @@ try {
   const status = dom.match(/<body[^>]*data-layout="([^"]+)"/)?.[1];
   if (status !== "passed") throw Error("Companion layout check failed: " + (status || "no result"));
   console.log(
+    search ? "Verified Companion search, contacts, keyboard shortcuts, game aliases and navigation" :
     "Verified all seven squad tabs at four widths, appearance preview and save, schedule, member and channel dialogs, and voice view",
   );
 } finally {

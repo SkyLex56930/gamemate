@@ -1,6 +1,6 @@
 [package]
 name = "companion"
-version = "1.0.33"
+version = "1.0.34"
 description = "HUSHBACK Companion"
 authors = ["HUSHBACK"]
 edition = "2021"

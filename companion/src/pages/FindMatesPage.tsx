@@ -1,3 +1,4 @@
+import type { SearchTarget } from "../components/SearchDialog";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
@@ -27,6 +28,7 @@ type DiscoveryMode = "matching" | "live";
 type FriendshipState = "none" | "pending_outgoing" | "pending_incoming" | "accepted";
 
 type FindMatesProps = {
+  quickTarget?:SearchTarget;
   session: Session | null;
   userGames: UserGame[];
   gamingDna: GamingDnaTag[];
@@ -92,6 +94,7 @@ type MateProfile = {
 };
 
 export default function FindMatesPage({
+  quickTarget,
   session,
   userGames,
   gamingDna,
@@ -154,6 +157,17 @@ export default function FindMatesPage({
     window.addEventListener("gamemate:open-lfg", openLfg);
     return () => window.removeEventListener("gamemate:open-lfg", openLfg);
   }, []);
+
+  useEffect(() => {
+    if (!quickTarget) return;
+    setDiscoveryMode(quickTarget.live ? "live" : "matching");
+    const game = userGames.find(item => userGameKey(item) === quickTarget.gameKey);
+    if (game) {
+      resetFilters();
+      selectGame(game);
+      setCrossplay(game.crossplay_enabled);
+    }
+  }, [quickTarget]);
 
   const activeFilterCount = [
     onlineOnly,

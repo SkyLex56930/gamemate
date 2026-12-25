@@ -41,19 +41,20 @@ function GameIcon({ game }: { game: Title }) {
 }
 
 type Props = {
+  initialQuery?: string;
   titles: Title[];
   platforms: Device[];
   value: Choice[];
   onChange: (next: Choice[]) => void;
 };
-export function GamePicker({ titles, platforms, value, onChange }: Props) {
-  const [query, search] = useState("");
+export function GamePicker({ initialQuery, titles, platforms, value, onChange }: Props) {
+  const [query, search] = useState(initialQuery || "");
   const [genre, filter] = useState("");
   const [device, pick] = useState(0);
   const [limit, more] = useState(6);
   const [candidate, choose] = useState<Title | null>(null);
   const [open, expand] = useState<number | null>(null);
-  const [browse, show] = useState(!value.length);
+  const [browse, show] = useState(!!initialQuery || !value.length);
   const matches = findTitles(titles, query, device, genre);
   function reset() {
     more(6);

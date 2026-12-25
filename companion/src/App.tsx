@@ -1,9 +1,10 @@
+import SearchDialog, { type SearchTarget } from "./components/SearchDialog";
 import type { SquadLook } from "./lib/squadAppearance";
 import Shop from "./pages/Shop";
 import { StaffDesk } from "./staff/Desk";
 import "./pages/AnimatedFrames.css";
 import FindMatesScreen from "./pages/FindMatesPage";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
@@ -39,7 +40,7 @@ import "./pages/PlayerProfile.css";
 import "./pages/ProfileEditor.css";
 import "./pages/ProfileCollection.css";
 
-type Section = "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings" | "moderation";
+export type Section = "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings" | "moderation";
 type UiScale = "compact" | "normal" | "large" | "xlarge";
 type PerfPreset = "eco" | "balanced" | "high" | "ultra" | "custom";
 type NavigationMode = "full" | "compact";
@@ -250,6 +251,7 @@ function App() {
   const [moderationState, setModerationState] = useState<ModerationState>(EMPTY_MODERATION_STATE);
   const [voiceSession, setVoiceSession] = useState<VoiceSessionSnapshot | null>(null);
   const [directVoiceSession, setDirectVoiceSession] = useState<DirectVoiceOverlaySnapshot | null>(null);
+  const [quickTarget, setQuickTarget] = useState<SearchTarget>();
   const [showQuickAccess, setShowQuickAccess] = useState(false);
   const [presenceDevice] = useState(() => "pc:" + crypto.randomUUID());
   const [myPresenceStatus, setMyPresenceStatus] = useState<OwnPresenceStatus>(readPresenceStatus);
@@ -261,7 +263,7 @@ function App() {
 
   useEffect(() => {
     const handleQuickAccessShortcut = (event: globalThis.KeyboardEvent) => {
-      if (document.querySelector("dialog[open]")) return;
+      if (event.repeat || document.querySelector("dialog[open]:not(.hs-dialog)")) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setShowQuickAccess((current) => !current);
@@ -445,6 +447,8 @@ function App() {
   }, [session?.user?.id]);
 
   function clearUserData() {
+    setShowQuickAccess(false);
+    setQuickTarget(undefined);
     setProfileLoading(false);
     setPendingFriendRequests(0);
     setUnreadMessages(0);
@@ -864,6 +868,7 @@ function App() {
   }, [session?.user?.id]);
 
   function navigateTo(nextSection: Section) {
+    setQuickTarget(undefined);
     if (nextSection !== section) playNavigationSound();
     setPublicProfileUserId(null);
     setStartWithGames(false);
@@ -1030,9 +1035,9 @@ function App() {
               <Icon name="menu" />
             </button>
 
-            <button type="button" className="gm-search" onClick={() => setShowQuickAccess(true)} aria-label="Ouvrir l’accès rapide">
+            <button type="button" className="gm-search" onClick={() => setShowQuickAccess(true)} aria-label="Ouvrir la recherche" aria-keyshortcuts="Control+k">
               <Icon name="search" size={17} />
-              <span>Rechercher dans HUSHBACK…</span>
+              <span>Rechercher un joueur, un jeu…</span>
               <kbd>Ctrl K</kbd>
             </button>
 
@@ -1192,6 +1197,7 @@ function App() {
 
                 {section === "mates" && (
                   <FindMatesScreen
+                    quickTarget={quickTarget?.section === "mates" ? quickTarget : undefined}
                     session={session}
                     userGames={userGames}
                     gamingDna={gamingDna}
@@ -1242,6 +1248,7 @@ function App() {
                 )}
                 {section === "profile" && (
                   <ProfilePage
+                    quickTarget={quickTarget?.section === "profile" ? quickTarget : undefined}
                     onShop={() => navigateTo("shop")}
                     key={session?.user.id}
                     gamesReady={session?.user.id===loadedGamesFor}
@@ -1271,6 +1278,7 @@ function App() {
 
                 {section === "settings" && (
                   <SettingsPage
+                    quickTarget={quickTarget?.section === "settings" ? quickTarget : undefined}
                     key={session?.user.id ?? "guest"}
                     avatar={profile?.avatar_url}
                     onSupport={() => navigateTo("support")}
@@ -1404,223 +1412,36 @@ function App() {
       )}
 
       {showQuickAccess && (
-        <QuickAccessModal
-          currentSection={section}
-          connected={Boolean(session)}
-          pendingFriendRequests={notificationBadges ? pendingFriendRequests : 0}
-          unreadMessages={notificationBadges ? unreadMessages : 0}
-          squadNotifications={notificationBadges ? notificationCounts.squads : 0}
-          openSupportTickets={notificationBadges ? openSupportTickets : 0}
-          voiceSession={voiceSession}
+        <SearchDialog
+          key={accountId ?? "guest"}
+          current={section} userId={accountId} games={userGames} staff={isStaff}
+          badges={notificationBadges ? {
+            friends: pendingFriendRequests, messages: unreadMessages, squads: notificationCounts.squads,
+            notifications: notificationCounts.mates, support: openSupportTickets,
+          } : {}}
+          voice={voiceSession}
           onClose={() => setShowQuickAccess(false)}
-          onLogin={() => {
-            setShowQuickAccess(false);
-            setShowLogin("login");
-          }}
-          onOpenVoice={() => {
-            setShowQuickAccess(false);
+          onLogin={() => setShowLogin("login")}
+          onNotifications={() => window.dispatchEvent(new Event("gamemate:open-notifications"))}
+          onProfile={id => { setPublicProfileUserId(id); setNavOpen(false); }}
+          onMessage={id => { setMessageTargetUserId(id); navigateTo("messages"); }}
+          onVoice={() => {
             navigateTo("squads");
-            if (voiceSession) {
-              window.dispatchEvent(new CustomEvent("gamemate:open-squad-tab", {
-                detail: { tab: "chat", channelId: voiceSession.channelId },
-              }));
-            }
+            if (voiceSession) window.dispatchEvent(new CustomEvent("gamemate:open-squad-tab", {
+              detail: { tab: "chat", channelId: voiceSession.channelId },
+            }));
           }}
-          onNavigate={(nextSection) => {
-            setShowQuickAccess(false);
-            if (nextSection === "messages") setMessageTargetUserId(null);
-            if (nextSection === "squads") openSectionNotifications(nextSection);
-            else navigateTo(nextSection);
+          onJump={target => {
+            if (target.section === "messages") setMessageTargetUserId(null);
+            navigateTo(target.section);
+            setQuickTarget({...target});
+            if (target.squadTab) window.dispatchEvent(new CustomEvent("gamemate:open-squad-tab", {detail:target.squadTab}));
           }}
         />
       )}
     </div>
   );
 }
-
-type QuickAccessAction = {
-  id: string;
-  label: string;
-  description: string;
-  keywords: string;
-  icon: IconName;
-  section?: Section;
-  badge?: number;
-  accent?: "cyan" | "violet" | "magenta";
-  onSelect?: () => void;
-};
-
-function QuickAccessModal({
-  currentSection,
-  connected,
-  pendingFriendRequests,
-  unreadMessages,
-  squadNotifications,
-  openSupportTickets,
-  voiceSession,
-  onClose,
-  onLogin,
-  onOpenVoice,
-  onNavigate,
-}: {
-  currentSection: Section;
-  connected: boolean;
-  pendingFriendRequests: number;
-  unreadMessages: number;
-  squadNotifications: number;
-  openSupportTickets: number;
-  voiceSession: VoiceSessionSnapshot | null;
-  onClose: () => void;
-  onLogin: () => void;
-  onOpenVoice: () => void;
-  onNavigate: (section: Section) => void;
-}) {
-  const [query, setQuery] = useState("");
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const inputRef = useRef<HTMLInputElement | null>(null);
-
-  const actions = useMemo<QuickAccessAction[]>(() => {
-    const navigation: QuickAccessAction[] = [
-      { id: "home", section: "home", icon: "home", label: "Accueil", description: "Tableau de bord personnalisé", keywords: "accueil dashboard maison" },
-      { id: "play", section: "play", icon: "play", label: "Play Now", description: "Préparer une nouvelle session", keywords: "jouer recherche session rapide" },
-      { id: "mates", section: "mates", icon: "search", label: "Trouver des joueurs", description: "Matching et annonces en direct", keywords: "joueurs lfg matching recherche" },
-      { id: "squads", section: "squads", icon: "users", label: "Squads", description: "Groupe, chat, vocal et planning", keywords: "equipe groupe vocal planning", badge: squadNotifications },
-      { id: "friends", section: "friends", icon: "user-check", label: "Amis", description: "Amis et demandes reçues", keywords: "amis demandes relations", badge: pendingFriendRequests },
-      { id: "messages", section: "messages", icon: "message-circle", label: "Messages", description: "Conversations privées", keywords: "messages chat conversation", badge: unreadMessages },
-      { id: "shop", section: "shop", icon: "sparkles", label: "Boutique", description: "Cadres et bannières · Stripe Test", keywords: "boutique collection dragon soutien abonnement style" },
-      { id: "profile", section: "profile", icon: "user", label: "Mon profil", description: "Identité, jeux et disponibilités", keywords: "profil compte jeux disponibilité" },
-      { id: "support", section: "support", icon: "life-buoy", label: "Support", description: "Aide et tickets", keywords: "support aide ticket problème", badge: openSupportTickets },
-      { id: "settings", section: "settings", icon: "settings", label: "Paramètres", description: "Audio, apparence et système", keywords: "réglages paramètres audio micro apparence" },
-    ];
-
-    if (voiceSession) {
-      navigation.unshift({
-        id: "active-voice",
-        section: "squads",
-        icon: voiceSession.muted ? "mic-off" : "headphones",
-        label: `Revenir au vocal · ${voiceSession.channelName}`,
-        description: `${voiceSession.participantCount || 1} connecté${voiceSession.participantCount > 1 ? "s" : ""}${voiceSession.muted ? " · micro coupé" : ""}`,
-        keywords: "vocal salon micro actif rejoindre",
-        accent: "cyan",
-        onSelect: onOpenVoice,
-      });
-    }
-
-    if (!connected) {
-      navigation.unshift({
-        id: "login",
-        icon: "log-in",
-        label: "Se connecter",
-        description: "Ouvrir la connexion HUSHBACK",
-        keywords: "connexion compte login",
-        accent: "violet",
-        onSelect: onLogin,
-      });
-    }
-
-    return navigation;
-  }, [connected, onLogin, onOpenVoice, openSupportTickets, pendingFriendRequests, unreadMessages, squadNotifications, voiceSession]);
-
-  const filteredActions = useMemo(() => {
-    const normalizedQuery = normalizeSearch(query.trim());
-    if (!normalizedQuery) return actions;
-    return actions.filter((action) => normalizeSearch(`${action.label} ${action.description} ${action.keywords}`).includes(normalizedQuery));
-  }, [actions, query]);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [query]);
-
-  const selectAction = (action: QuickAccessAction) => {
-    if (action.onSelect) action.onSelect();
-    else if (action.section) onNavigate(action.section);
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
-      return;
-    }
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setSelectedIndex((current) => filteredActions.length ? (current + 1) % filteredActions.length : 0);
-      return;
-    }
-    if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setSelectedIndex((current) => filteredActions.length ? (current - 1 + filteredActions.length) % filteredActions.length : 0);
-      return;
-    }
-    if (event.key === "Enter" && filteredActions[selectedIndex]) {
-      event.preventDefault();
-      selectAction(filteredActions[selectedIndex]);
-    }
-  };
-
-  return (
-    <div className="gm-quick-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="gm-quick-modal" role="dialog" aria-modal="true" aria-labelledby="gm-quick-title">
-        <header className="gm-quick-searchbar">
-          <Icon name="search" size={20} />
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Page, action ou réglage..."
-            aria-label="Rechercher dans HUSHBACK"
-            aria-controls="gm-quick-results"
-            aria-activedescendant={filteredActions[selectedIndex] ? `gm-quick-${filteredActions[selectedIndex].id}` : undefined}
-          />
-          <kbd>Échap</kbd>
-        </header>
-
-        <div className="gm-quick-heading">
-          <div><span>ACCÈS RAPIDE</span><h2 id="gm-quick-title">Où veux-tu aller ?</h2></div>
-          <small>{filteredActions.length} résultat{filteredActions.length > 1 ? "s" : ""}</small>
-        </div>
-
-        <div id="gm-quick-results" className="gm-quick-results" role="listbox">
-          {filteredActions.length ? filteredActions.map((action, index) => (
-            <button
-              id={`gm-quick-${action.id}`}
-              key={action.id}
-              type="button"
-              role="option"
-              aria-selected={index === selectedIndex}
-              className={`${index === selectedIndex ? "selected" : ""} ${action.section === currentSection ? "current" : ""} ${action.accent ? `accent-${action.accent}` : ""}`}
-              onMouseEnter={() => setSelectedIndex(index)}
-              onClick={() => selectAction(action)}
-            >
-              <span className="gm-quick-icon"><Icon name={action.icon} /></span>
-              <span className="gm-quick-copy"><strong>{action.label}</strong><small>{action.description}</small></span>
-              {action.badge ? <b className="gm-quick-badge">{action.badge > 99 ? "99+" : action.badge}</b> : action.section === currentSection ? <em>OUVERT</em> : null}
-              <Icon name="arrow-right" size={16} />
-            </button>
-          )) : (
-            <div className="gm-quick-empty"><Icon name="search" size={28} /><strong>Aucun résultat</strong><p>Essaie « audio », « amis », « vocal » ou « profil ».</p></div>
-          )}
-        </div>
-
-        <footer className="gm-quick-footer">
-          <span><kbd>↑</kbd><kbd>↓</kbd> Naviguer</span>
-          <span><kbd>Entrée</kbd> Ouvrir</span>
-          <span><kbd>Ctrl K</kbd> Afficher / masquer</span>
-        </footer>
-      </section>
-    </div>
-  );
-}
-
-function normalizeSearch(value: string) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-
 
 function NavItem({
   active,
