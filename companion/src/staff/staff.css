@@ -512,13 +512,13 @@
   }
   .md-desk nav {
     display: grid;
-    grid-template-columns: 1.35fr 0.85fr 1fr 0.8fr;
+    grid-template-columns: 1.5fr 1fr 0.87fr 1.15fr 0.9fr;
     gap: 3px;
     margin-bottom: 14px;
   }
   .md-desk nav button {
     padding: 6px 0 11px;
-    font-size: clamp(11px, 3.2cqw, 14px);
+    font-size: clamp(11px, 3cqw, 14px);
     flex-direction: column;
     gap: 6px;
   }
@@ -584,5 +584,88 @@
   }
   .md-desk .md-actions button {
     padding-inline: 7px;
+  }
+}
+
+.md-tool-icon {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  gap: 6px;
+}
+.md-ticket-count {
+  min-width: 19px;
+  padding: 1px 5px;
+  background: #773bc1;
+  border: 1px solid #dcb4ff78;
+  font-size: 11px;
+  color: #fff;
+  border-radius: 12px;
+}
+.md-desk .md-ticket-feed {
+  height: auto;
+  max-height: 44dvh;
+  display: grid;
+  gap: 12px;
+  padding: 2px 6px 2px 0;
+}
+.md-tickets .md-msg {
+  background: #211e2c;
+  padding: 14px;
+  border: 1px solid var(--sl);
+  border-radius: 14px;
+}
+.md-ticket-feed .md-from-staff {
+  background: #2b2041;
+  border-color: #ac8bff40;
+}
+.md-from-staff .md-tag {
+  margin-inline-start: 8px;
+  padding: 2px 7px;
+}
+.md-ticket-reply {
+  gap: 10px;
+}
+.md-ticket-tools {
+  border-top: 1px solid var(--sl);
+  padding-top: 6px;
+}
+.md-ticket-tools .md-text {
+  margin-top: 14px;
+}
+.md-desk .md-tickets .md-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.md-desk .md-tickets .md-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (max-width:750px) {
+  .md-ticket-count {
+    position: absolute;
+    left: 13px;
+    top: -7px;
+    line-height: 15px;
+    min-width: 17px;
+    font-size: 10px;
+    padding: 0 4px;
+  }
+  .md-desk .md-tickets .md-back {
+    align-self: flex-start;
+  }
+}
+@container (max-width:360px) {
+  .md-desk nav {
+    gap: 1px;
+  }
+  .md-desk nav button {
+    font-size: 10px;
+    padding: 8px 0 11px;
+  }
+  .md-tickets .md-msg {
+    gap: 8px;
+    padding: 10px;
+  }
+  .md-ticket-reply button {
+    width: 100%;
   }
 }

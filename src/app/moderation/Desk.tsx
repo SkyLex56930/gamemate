@@ -29,6 +29,7 @@ const roles = {
 const paths = {
   shield: "M12 2 3.5 5.5V12Q4 19 12 22Q20 19 20.5 12V5.5Z M8.3 12l2.4 2.4 5-5",
   inbox: "M4 4h16l2 11v5H2v-5L4 4ZM2 14h6l1 2h6l1-2h6M9 8h6",
+  tickets: "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM15 5v2m0 4v2m0 4v2",
   chat: "M3 4H21V17H10L4 21V17H3ZM7 9h10M7 12.5h6",
   agenda:
     "M3 6Q3 4 5 4H19Q21 4 21 6V19Q21 21 19 21H5Q3 21 3 19ZM7 2v5M17 2v5M3 10H21M8 14h2m4 0h2M8 17h2",
@@ -58,6 +59,7 @@ function I({ n }: { n: keyof typeof paths }) {
 }
 const tabs = [
   ["inbox", "Signalements"],
+  ["tickets", "Tickets"],
   ["chat", "Salons"],
   ["agenda", "Réunions"],
   ["history", "Journal"],
@@ -187,7 +189,13 @@ function useAction(refresh: () => Promise<void>) {
 }
 export function StaffDesk(props: Props) {
   const { client, userId } = props;
-  const [tab, go] = useState(0);
+  const [tab, go] = useState<(typeof tabs)[number][0]>(() =>
+    !props.desktop &&
+    typeof window !== "undefined" &&
+    location.hash === "#tickets"
+      ? "tickets"
+      : "inbox",
+  );
   const {
     value: team,
     fail,
@@ -228,10 +236,43 @@ export function StaffDesk(props: Props) {
         />
       </div>
     );
-  const context = { ...props, team, me },
+  return <DeskBody {...props} team={team} me={me} tab={tab} go={go} />;
+}
+
+type Tool = (typeof tabs)[number][0];
+function DeskBody({
+  tab,
+  go,
+  ...context
+}: Context & { tab: Tool; go: (tool: Tool) => void }) {
+  const { client, userId, team, me } = context,
     online = team.staff.filter(
       (p) => p.user_id === userId || p.presence_status === "online",
     ).length;
+  const badge = useData(userId, async () => {
+    const { count, error } = await client
+      .from("support_tickets")
+      .select("id", { count: "exact", head: true })
+      .in("status", activeTickets);
+    if (error) throw error;
+    return count ?? 0;
+  });
+  useTicketFeed(client, "count-" + userId, badge.refresh);
+  function choose(tool: Tool) {
+    if (
+      !context.desktop &&
+      (tool === "tickets" || location.hash === "#tickets")
+    ) {
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname +
+          location.search +
+          (tool === "tickets" ? "#tickets" : ""),
+      );
+    }
+    go(tool);
+  }
   return (
     <section className="md-desk" aria-label="Modération">
       <header className="md-head">
@@ -253,23 +294,35 @@ export function StaffDesk(props: Props) {
         </div>
       </header>
       <nav aria-label="Outils de modération">
-        {tabs.map(([icon, title], i) => (
+        {tabs.map(([icon, title]) => (
           <button
             key={icon}
             type="button"
-            aria-pressed={i === tab}
-            onClick={() => go(i)}
+            aria-pressed={icon === tab}
+            onClick={() => choose(icon)}
           >
-            <I n={icon} />
+            <span className="md-tool-icon">
+              <I n={icon} />
+              {icon === "tickets" && !!badge.value && (
+                <b
+                  className="md-ticket-count"
+                  aria-label={badge.value + " en cours"}
+                >
+                  {badge.value > 99 ? "99+" : badge.value}
+                </b>
+              )}
+            </span>
             {title}
           </button>
         ))}
       </nav>
-      {tab === 0 ? (
+      {tab === "inbox" ? (
         <Queue {...context} />
-      ) : tab === 1 ? (
+      ) : tab === "tickets" ? (
+        <Tickets {...context} recount={badge.refresh} />
+      ) : tab === "chat" ? (
         <Chat {...context} />
-      ) : tab === 2 ? (
+      ) : tab === "agenda" ? (
         <Agenda {...context} />
       ) : (
         <History {...context} />
@@ -1129,16 +1182,14 @@ function Agenda(ctx: Context) {
                           onClick={() =>
                             void run(() =>
                               read(
-                                client
-                                  .from("hb_staff_rsvp")
-                                  .upsert(
-                                    {
-                                      meeting_id: m.id,
-                                      user_id: me.user_id,
-                                      answer,
-                                    },
-                                    { onConflict: "meeting_id,user_id" },
-                                  ),
+                                client.from("hb_staff_rsvp").upsert(
+                                  {
+                                    meeting_id: m.id,
+                                    user_id: me.user_id,
+                                    answer,
+                                  },
+                                  { onConflict: "meeting_id,user_id" },
+                                ),
                               ),
                             )
                           }
@@ -1456,5 +1507,605 @@ function History({ client, team }: Context) {
         ))
       )}
     </article>
+  );
+}
+
+const activeTickets = ["open", "in_progress", "waiting_user"];
+const ticketStates = {
+  open: "Ouvert",
+  in_progress: "En cours",
+  waiting_user: "En attente du joueur",
+  resolved: "Résolu",
+  closed: "Fermé",
+};
+const ticketLevels = {
+  low: "Basse",
+  normal: "Normale",
+  high: "Haute",
+  urgent: "Urgente",
+};
+const categories = {
+  account: "Compte",
+  payment: "Paiement",
+  technical: "Technique",
+  moderation: "Modération",
+  shop: "Boutique",
+  other: "Autre",
+};
+type Ticket = {
+  id: number;
+  user_id: string;
+  subject: string;
+  category: keyof typeof categories;
+  status: keyof typeof ticketStates;
+  priority: keyof typeof ticketLevels;
+  assigned_to: string | null;
+  created_at: string;
+  updated_at: string;
+};
+type TicketMessage = {
+  id: number;
+  sender_id: string;
+  sender_kind: "staff" | "user";
+  body: string;
+  created_at: string;
+};
+type Reload = () => Promise<void>;
+
+// Only mounted behind the staff check. Re-read through RLS, never render a change payload directly.
+function useTicketFeed(
+  client: SupabaseClient,
+  key: string,
+  reload: Reload,
+  ticketId?: number,
+) {
+  useEffect(() => {
+    const target =
+      ticketId === undefined
+        ? { table: "support_tickets" }
+        : {
+            table: "support_ticket_messages",
+            filter: "ticket_id=eq." + ticketId,
+          };
+    const channel = client
+      .channel("hb-support-" + key)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          ...target,
+        },
+        () => {
+          if (!document.hidden) void reload();
+        },
+      )
+      .subscribe();
+    return () => {
+      void client.removeChannel(channel);
+    };
+  }, [client, key, ticketId, reload]);
+}
+
+function Tickets(ctx: Context & { recount: Reload }) {
+  const { client, userId, recount } = ctx;
+  const [filter, pick] = useState("active"),
+    [page, setPage] = useState(0),
+    [selected, select] = useState<number | null>(null);
+  const size = 40;
+  const { value, fail, refresh } = useData(
+    [userId, filter, page].join(":"),
+    async () => {
+      let query = client
+        .from("support_tickets")
+        .select(
+          "id,user_id,subject,category,status,priority,assigned_to,created_at,updated_at",
+        )
+        .in(
+          "status",
+          filter === "archive" ? ["resolved", "closed"] : activeTickets,
+        );
+      if (filter === "mine") query = query.eq("assigned_to", userId);
+      if (filter === "unassigned") query = query.is("assigned_to", null);
+      if (filter === "waiting") query = query.eq("status", "waiting_user");
+      const result = await read<Ticket[]>(
+        query
+          .order("updated_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(page * size, (page + 1) * size),
+      );
+      const rows = result.slice(0, size);
+      const ids = [...new Set(rows.map((t) => t.user_id))];
+      const people = ids.length
+        ? await read<Profile[]>(
+            client
+              .from("profiles")
+              .select("id,display_name,username")
+              .in("id", ids),
+          ).catch(() => [])
+        : [];
+      return { rows, people, hasNext: result.length > size };
+    },
+    15000,
+  );
+  useTicketFeed(client, "list-" + userId, refresh);
+  const reload = useCallback(async () => {
+    await Promise.all([refresh(), recount()]);
+  }, [refresh, recount]);
+  const current = value?.rows.find((t) => t.id === selected);
+  const player = (row: Ticket) => {
+    const profile = value?.people.find((p) => p.id === row.user_id);
+    return profile?.username
+      ? "@" + profile.username
+      : profile?.display_name || "Joueur";
+  };
+  function changePage(n: number) {
+    select(null);
+    setPage(n);
+  }
+  return (
+    <div className={"md-split md-tickets" + (current ? " md-focus" : "")}>
+      <aside className="md-panel md-stack">
+        <div className="md-line">
+          <h2>Tickets du support</h2>
+          <button aria-label="Actualiser les tickets" onClick={reload}>
+            <I n="refresh" />
+          </button>
+        </div>
+        <select
+          aria-label="Filtrer les tickets"
+          value={filter}
+          onChange={(e) => {
+            pick(e.target.value);
+            changePage(0);
+          }}
+        >
+          <Options
+            items={{
+              active: "Tous les tickets actifs",
+              unassigned: "Non attribués",
+              mine: "Mes tickets actifs",
+              waiting: "En attente du joueur",
+              archive: "Résolus et fermés",
+            }}
+          />
+        </select>
+        {!value ? (
+          <Wait retry={reload} fail={fail} />
+        ) : !value.rows.length ? (
+          <Empty title="Aucun ticket" hint="Aucune demande dans cette liste." />
+        ) : (
+          <div className="md-list">
+            {value.rows.map((t) => (
+              <button
+                key={t.id}
+                className="md-row"
+                aria-pressed={t.id === selected}
+                onClick={() => {
+                  select(t.id);
+                  if (window.innerWidth <= 820)
+                    document
+                      .querySelector(".md-desk nav")
+                      ?.scrollIntoView?.({ block: "start" });
+                }}
+              >
+                <span className="md-line">
+                  <b
+                    className={
+                      "md-tag " +
+                      (t.priority === "urgent" ? "critical" : t.priority)
+                    }
+                  >
+                    #{t.id} · {categories[t.category]}
+                  </b>
+                  <time dateTime={t.updated_at}>{stamp(t.updated_at)}</time>
+                </span>
+                <strong>{t.subject}</strong>
+                <span className="md-trim">
+                  {player(t)} · {ticketStates[t.status]}
+                </span>
+                <span className="md-trim">
+                  {ticketLevels[t.priority]} ·{" "}
+                  {t.assigned_to
+                    ? staffName(ctx.team, t.assigned_to)
+                    : "Non attribué"}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        {(page > 0 || value?.hasNext) && (
+          <div className="md-line">
+            <button disabled={!page} onClick={() => changePage(page - 1)}>
+              Précédente
+            </button>
+            <span>{page + 1}</span>
+            <button
+              disabled={!value?.hasNext}
+              onClick={() => changePage(page + 1)}
+            >
+              Suivante
+            </button>
+          </div>
+        )}
+      </aside>
+      <article className="md-panel md-stack">
+        {current ? (
+          <>
+            <button className="md-back" onClick={() => select(null)}>
+              <I n="back" /> Tous les tickets
+            </button>
+            <TicketThread
+              key={current.id}
+              row={current}
+              player={player(current)}
+              ctx={ctx}
+              reload={reload}
+            />
+          </>
+        ) : (
+          <Empty
+            title="Sélectionne un ticket"
+            hint="Ouvre une demande pour lire les messages et répondre au joueur."
+          />
+        )}
+      </article>
+    </div>
+  );
+}
+
+function TicketThread({
+  ctx,
+  row,
+  player,
+  reload,
+}: {
+  ctx: Context;
+  row: Ticket;
+  player: string;
+  reload: Reload;
+}) {
+  const { client, team, userId } = ctx,
+    { id } = row;
+  const active = activeTickets.includes(row.status);
+  const [body, edit] = useState("");
+  const box = useRef<HTMLDivElement>(null),
+    follow = useRef(true);
+  const [before, setBefore] = useState<number[]>([]);
+  const [archive, confirmArchive] = useState<{
+    status: "resolved" | "closed";
+    priority: string;
+    member: string;
+    version: string;
+  } | null>(null);
+  const cursor = before[before.length - 1];
+  const { value, fail, refresh } = useData(
+    [id, cursor].join(":"),
+    async () => {
+      let q = client
+        .from("support_ticket_messages")
+        .select("id,sender_kind,sender_id,body,created_at")
+        .eq("ticket_id", id);
+      if (cursor) q = q.lt("id", cursor);
+      const batch = await read<TicketMessage[]>(
+        q.order("id", { ascending: false }).limit(81),
+      );
+      return {
+        messages: batch.slice(0, 80).reverse(),
+        older: batch.length > 80,
+      };
+    },
+    12000,
+  );
+  useTicketFeed(client, "thread-" + userId + "-" + id, refresh, id);
+  const { run, pending, alert } = useAction(async () => {
+    await Promise.all([refresh(), reload()]);
+  });
+  useEffect(() => {
+    if (box.current && follow.current)
+      box.current.scrollTop = box.current.scrollHeight;
+  }, [value]);
+  const change = (patch: {
+    p_assigned_to?: string;
+    p_status?: string;
+    p_priority?: string;
+  }) => {
+    void run(() =>
+      read(
+        client.rpc("admin_update_support_ticket", {
+          p_ticket_id: id,
+          ...patch,
+        }),
+      ),
+    );
+  };
+  return (
+    <>
+      <div className="md-line">
+        <small>
+          TICKET #{id} · {categories[row.category]}
+        </small>
+        <span className="md-tag">{ticketStates[row.status]}</span>
+      </div>
+      <div>
+        <h2>{row.subject}</h2>
+        <p className="md-sub">
+          {player} · Ouvert le {stamp(row.created_at)}
+        </p>
+      </div>
+      <div className="md-line">
+        <span className="md-sub">
+          {row.assigned_to
+            ? "Suivi par " + staffName(team, row.assigned_to)
+            : "Non attribué"}{" "}
+          · Priorité {ticketLevels[row.priority].toLowerCase()}
+        </span>
+        {active && row.assigned_to !== userId && (
+          <button
+            disabled={pending}
+            onClick={() =>
+              change({
+                p_assigned_to: userId,
+                ...(row.status === "open" ? { p_status: "in_progress" } : {}),
+              })
+            }
+          >
+            {row.assigned_to ? "Reprendre" : "Prendre en charge"}
+          </button>
+        )}
+        {!active && (
+          <button
+            disabled={pending}
+            onClick={() => change({ p_status: "open" })}
+          >
+            Rouvrir le ticket
+          </button>
+        )}
+      </div>
+      <div className="md-divider" />
+      <div className="md-line">
+        <h3>Échanges avec le joueur</h3>
+        <button aria-label="Actualiser les messages" onClick={refresh}>
+          <I n="refresh" />
+        </button>
+      </div>
+      {(value?.older || cursor) && (
+        <div className="md-actions">
+          {value?.older && (
+            <button
+              onClick={() => {
+                follow.current = true;
+                setBefore([...before, value.messages[0].id]);
+              }}
+            >
+              Plus anciens
+            </button>
+          )}
+          {cursor && (
+            <button
+              onClick={() => {
+                follow.current = true;
+                setBefore(before.slice(0, -1));
+              }}
+            >
+              Plus récents
+            </button>
+          )}
+          {cursor && (
+            <button
+              onClick={() => {
+                follow.current = true;
+                setBefore([]);
+              }}
+            >
+              Derniers messages
+            </button>
+          )}
+        </div>
+      )}
+      <div
+        className="md-feed md-ticket-feed"
+        role="log"
+        aria-label="Messages du ticket"
+        ref={box}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          follow.current =
+            el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+        }}
+      >
+        {!value ? (
+          <Wait fail={fail} retry={refresh} />
+        ) : !value.messages.length ? (
+          <Empty title="Aucun message" />
+        ) : (
+          value.messages.map((m) => {
+            const staff = m.sender_kind === "staff";
+            const who = staff ? staffName(team, m.sender_id) : player;
+            return (
+              <div
+                key={m.id}
+                className={"md-msg" + (staff ? " md-from-staff" : "")}
+              >
+                <Avatar name={who} />
+                <div>
+                  <strong>{who}</strong>
+                  {staff && <span className="md-tag">Équipe</span>}
+                  <time dateTime={m.created_at}>{stamp(m.created_at)}</time>
+                  <p>{m.body}</p>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+      {alert}
+      {active && row.user_id === userId && (
+        <p className="md-sub">
+          Pour répondre à ta propre demande, ouvre le support côté joueur.
+        </p>
+      )}
+      {active && row.user_id !== userId && !cursor && (
+        <form
+          className="md-stack md-ticket-reply"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const text = body.trim();
+            if (!text || pending || !value) return;
+            void run(
+              () =>
+                read(
+                  client.rpc("send_support_ticket_message", {
+                    p_ticket_id: id,
+                    p_body: text,
+                  }),
+                ),
+              () => {
+                follow.current = true;
+                edit("");
+              },
+            );
+          }}
+        >
+          <label>
+            Réponse visible par {player}
+            <textarea
+              disabled={pending}
+              maxLength={5000}
+              value={body}
+              rows={3}
+              onChange={(e) => edit(e.target.value)}
+              placeholder="Écris ta réponse au joueur…"
+            />
+          </label>
+          <div className="md-line">
+            <span className="md-sub">{body.length} / 5 000</span>
+            <button
+              className="md-primary"
+              disabled={pending || !value || !body.trim()}
+            >
+              <I n="send" />
+              Envoyer la réponse
+            </button>
+          </div>
+        </form>
+      )}
+      {active && (
+        <details className="md-ticket-tools">
+          <summary>État, priorité et attribution</summary>
+          <form
+            className="md-fields"
+            key={[row.status, row.priority, row.assigned_to].join("-")}
+            onChange={() => confirmArchive(null)}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              const status = String(
+                  data.get("status"),
+                ) as keyof typeof ticketStates,
+                priority = String(data.get("priority")),
+                member = String(data.get("member") || "");
+              if (
+                status === row.status &&
+                priority === row.priority &&
+                (!member || member === row.assigned_to)
+              )
+                return;
+              if (status === "closed" || status === "resolved") {
+                confirmArchive({
+                  status,
+                  priority,
+                  member,
+                  version: row.updated_at,
+                });
+                return;
+              }
+              confirmArchive(null);
+              change({
+                ...(status !== row.status ? { p_status: status } : {}),
+                ...(priority !== row.priority ? { p_priority: priority } : {}),
+                ...(member && member !== row.assigned_to
+                  ? { p_assigned_to: member }
+                  : {}),
+              });
+            }}
+          >
+            <label>
+              État
+              <select name="status" defaultValue={row.status}>
+                <Options items={ticketStates} />
+              </select>
+            </label>
+            <label>
+              Priorité
+              <select name="priority" defaultValue={row.priority}>
+                <Options items={ticketLevels} />
+              </select>
+            </label>
+            <label>
+              Responsable
+              <select name="member" defaultValue={row.assigned_to || ""}>
+                {!team.staff.some((m) => m.user_id === row.assigned_to) && (
+                  <option value="">
+                    {row.assigned_to ? "Ancien membre" : "Non attribué"}
+                  </option>
+                )}
+                {team.staff.map((m) => (
+                  <option key={m.user_id} value={m.user_id}>
+                    {alias(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button disabled={pending}>Enregistrer</button>
+          </form>
+          {archive && (
+            <div className="md-text md-stack" role="alert">
+              {archive.version !== row.updated_at ? (
+                <p>
+                  Le ticket a changé. Vérifie les derniers messages avant de
+                  l’archiver.
+                </p>
+              ) : (
+                <>
+                  <p>
+                    Archiver le ticket #{id} comme «{" "}
+                    {ticketStates[archive.status]} » ?
+                    {body.trim() ? " Ta réponse non envoyée sera perdue." : ""}
+                  </p>
+                  <div className="md-actions">
+                    <button
+                      disabled={pending}
+                      onClick={() => confirmArchive(null)}
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      className="md-danger"
+                      disabled={pending}
+                      onClick={() => {
+                        const { status, priority, member } = archive;
+                        change({
+                          p_status: status,
+                          ...(priority !== row.priority
+                            ? { p_priority: priority }
+                            : {}),
+                          ...(member && member !== row.assigned_to
+                            ? { p_assigned_to: member }
+                            : {}),
+                        });
+                        confirmArchive(null);
+                      }}
+                    >
+                      Confirmer l’archivage
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </details>
+      )}
+    </>
   );
 }

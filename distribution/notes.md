@@ -1,8 +1,8 @@
-## HUSHBACK · Prépare ta prochaine partie
+## HUSHBACK · Tickets du support
 
-- **Jouer maintenant** affiche les visuels des jeux, distingue les plateformes et regroupe le micro, le crossplay et le lancement de la recherche dans un récapitulatif.
-- **Mes squads** affiche ta future équipe pendant que tu choisis son nom, son jeu et sa taille. Le compteur inclut ta place et accepte de 2 à 12 membres.
-- **Mises à jour** indique la version installée et l’heure du dernier contrôle réussi. Tu peux fermer le panneau avec Échap ou en cliquant à côté.
+- L’équipe de modération retrouve les **tickets** dans un onglet dédié, à côté des signalements. Le compteur indique le nombre de demandes actives.
+- Les modérateurs peuvent suivre la conversation, répondre au joueur, attribuer une demande, la classer ou la rouvrir.
+- Les joueurs conservent leurs demandes et leur historique dans **Support → Mes tickets**.
 
 ### Installation Windows x64
 

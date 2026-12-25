@@ -61,7 +61,14 @@ export default function Gate() {
                   Connecte-toi avec ton compte de modération pour accéder à ton
                   équipe.
                 </p>
-                <a className="md-primary" href="/login?retour=moderation">
+                <a
+                  className="md-primary"
+                  href={
+                    window.location.hash === "#tickets"
+                      ? "/login?retour=tickets"
+                      : "/login?retour=moderation"
+                  }
+                >
                   Se connecter
                 </a>
               </>

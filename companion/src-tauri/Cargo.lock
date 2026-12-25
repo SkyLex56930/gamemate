@@ -484,7 +484,7 @@ dependencies = [
 
 [[package]]
 name = "companion"
-version = "1.0.29"
+version = "1.0.30"
 dependencies = [
  "serde",
  "serde_json",
