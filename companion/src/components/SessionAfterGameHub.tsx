@@ -81,7 +81,7 @@ export default function SessionAfterGameHub({
 
     if (hubResult.error) {
       console.error("Session hub:", hubResult.error);
-      setError("Le résumé est indisponible. Vérifie que le SQL Hub de session V5 est installé.");
+      setError("Le résumé est indisponible. Réessaie dans un instant.");
     } else {
       setHub(hubResult.data as HubData);
     }
@@ -101,7 +101,7 @@ export default function SessionAfterGameHub({
 
   const teammates = useMemo(
     () => hub?.players.filter((player) => player.user_id !== currentUserId) ?? [],
-    [hub?.players, currentUserId]
+    [hub?.players, currentUserId],
   );
 
   async function toggleFavorite(player: HubPlayer) {
@@ -140,7 +140,7 @@ export default function SessionAfterGameHub({
       setError(
         requestError.message.includes("blocked")
           ? "Cette demande ne peut pas être envoyée."
-          : "Impossible d’envoyer la demande d’ami."
+          : "Impossible d’envoyer la demande d’ami.",
       );
     } else {
       setNotice(`Demande envoyée à ${playerName(player)}.`);
@@ -160,15 +160,21 @@ export default function SessionAfterGameHub({
         <div>
           <span className="session-hub-kicker">APRÈS LA PARTIE</span>
           <h3>Bien joué, la squad.</h3>
-          <p>
-            Ton historique et tes favoris restent privés. Les actions ci-dessous sont reliées à
-            tes vrais amis, messages et profils HUSHBACK.
-          </p>
+          <p>Ton historique et tes favoris restent privés.</p>
         </div>
         <div className="session-hub-stats">
-          <div><span>DURÉE</span><strong>{formatDuration(hub?.session.duration_seconds)}</strong></div>
-          <div><span>JOUEURS</span><strong>{hub?.players.length ?? 0}</strong></div>
-          <div><span>RÉGION</span><strong>{hub?.session.server_region || "—"}</strong></div>
+          <div>
+            <span>DURÉE</span>
+            <strong>{formatDuration(hub?.session.duration_seconds)}</strong>
+          </div>
+          <div>
+            <span>JOUEURS</span>
+            <strong>{hub?.players.length ?? 0}</strong>
+          </div>
+          <div>
+            <span>RÉGION</span>
+            <strong>{hub?.session.server_region || "—"}</strong>
+          </div>
         </div>
       </section>
 
@@ -178,7 +184,10 @@ export default function SessionAfterGameHub({
       <div className="session-hub-grid">
         <section className="session-hub-panel session-hub-players">
           <header>
-            <div><span>ÉQUIPE DE LA PARTIE</span><h4>Retrouve tes mates</h4></div>
+            <div>
+              <span>ÉQUIPE DE LA PARTIE</span>
+              <h4>Tes coéquipiers</h4>
+            </div>
             <b>{teammates.length}</b>
           </header>
 
@@ -194,18 +203,26 @@ export default function SessionAfterGameHub({
                     onClick={() => onOpenProfile(player.user_id)}
                     aria-label={`Voir le profil de ${playerName(player)}`}
                   >
-                    {player.avatar_url
-                      ? <img src={player.avatar_url} alt="" />
-                      : playerName(player).slice(0, 1).toUpperCase()}
+                    {player.avatar_url ? (
+                      <img src={player.avatar_url} alt="" />
+                    ) : (
+                      playerName(player).slice(0, 1).toUpperCase()
+                    )}
                   </button>
                   <div className="session-hub-player-copy">
                     <strong>{playerName(player)}</strong>
                     <small>{player.preferred_role || "Rôle non défini"}</small>
                   </div>
                   <div className="session-hub-player-actions">
-                    <button type="button" onClick={() => onOpenProfile(player.user_id)}>Profil</button>
+                    <button type="button" onClick={() => onOpenProfile(player.user_id)}>
+                      Profil
+                    </button>
                     {player.friendship_status === "accepted" && (
-                      <button type="button" className="primary" onClick={() => onOpenMessages(player.user_id)}>
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={() => onOpenMessages(player.user_id)}
+                      >
                         Message
                       </button>
                     )}
@@ -223,7 +240,9 @@ export default function SessionAfterGameHub({
                       <span className="session-hub-pending">Demande envoyée</span>
                     )}
                     {player.friendship_status === "pending_incoming" && (
-                      <button type="button" className="primary" onClick={onOpenFriends}>Voir la demande</button>
+                      <button type="button" className="primary" onClick={onOpenFriends}>
+                        Voir la demande
+                      </button>
                     )}
                     <button
                       type="button"
@@ -247,7 +266,12 @@ export default function SessionAfterGameHub({
             <h4>On continue ?</h4>
             {isOwner ? (
               <>
-                <button type="button" className="session-hub-primary" disabled={Boolean(working)} onClick={onReplay}>
+                <button
+                  type="button"
+                  className="session-hub-primary"
+                  disabled={Boolean(working)}
+                  onClick={onReplay}
+                >
                   {working === "replay" ? "Relance..." : "Rejouer avec la squad"}
                 </button>
                 <button type="button" disabled={Boolean(working)} onClick={onNewSession}>
@@ -259,11 +283,18 @@ export default function SessionAfterGameHub({
                 Proposer de rejouer dans le chat
               </button>
             )}
-            <button type="button" onClick={onOpenChat}>Ouvrir le chat de squad</button>
+            {isOwner && (
+              <button type="button" onClick={onOpenChat}>
+                Ouvrir les salons
+              </button>
+            )}
           </section>
 
           <section className="session-hub-panel session-hub-history">
-            <header><span>HISTORIQUE PRIVÉ</span><b>{recentSessions.length}</b></header>
+            <header>
+              <span>HISTORIQUE PRIVÉ</span>
+              <b>{recentSessions.length}</b>
+            </header>
             {recentSessions.length === 0 ? (
               <div className="session-hub-empty small">Ta première session apparaîtra ici.</div>
             ) : (
@@ -271,7 +302,10 @@ export default function SessionAfterGameHub({
                 <article key={recent.id}>
                   <div>
                     <strong>{recent.game_name || "Session multi-jeux"}</strong>
-                    <small>{recent.mode}{recent.server_region ? ` · ${recent.server_region}` : ""}</small>
+                    <small>
+                      {recent.mode}
+                      {recent.server_region ? ` · ${recent.server_region}` : ""}
+                    </small>
                   </div>
                   <span>{formatDuration(recent.duration_seconds)}</span>
                 </article>

@@ -23,11 +23,9 @@
 .squad-builder .squad-preview{padding:0;overflow:hidden;background:linear-gradient(130deg,var(--halo),transparent 80%),var(--card);border-color:rgba(var(--accent-light-rgb),.24)}
 .squad-poster{position:relative;height:clamp(150px,15cqw,208px);border-bottom:1px solid #ffffff30;background:linear-gradient(0deg,#170e25ac,transparent 42%),url(/hushback/squad.webp) right 28%/cover}
 .squad-poster .hb-label{position:absolute;left:var(--pad);top:20px;color:white;background:#100b1ec9;border:1px solid #ffffff26;padding:6px 11px;border-radius:8px}
-.squad-crest{
- position:absolute;bottom:-27px;left:var(--pad);display:grid;place-items:center;
- width:64px;height:64px;border:1px solid var(--rim);border-radius:19px;box-shadow:0 0 0 5px #20152e,0 6px 24px #0f0823aa;
- background:linear-gradient(130deg,#7726c8,#2c1749);color:white;font:400 25px/1 Anton,sans-serif;letter-spacing:.04em;overflow:hidden
-}
+.squad-crest{position:absolute;bottom:-32px;left:var(--pad)}
+.squad-crest .sq-crest{width:64px;color:var(--hb-accent)}
+.squad-crest .sq-crest b{font-size:21px}
 .squad-info{padding:46px var(--pad) var(--pad)}
 .squad-info h2{font-size:clamp(22px,2.4cqw,30px);margin-bottom:8px}
 .squad-info h2+div:not(.hb-party){justify-content:flex-start;font-weight:600;color:#d9d3e4}

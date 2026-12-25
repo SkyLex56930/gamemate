@@ -115,9 +115,11 @@ export default function SquadVoiceRoom({
   }, []);
 
   const patchParticipant = useCallback((userId: string, patch: Partial<VoiceParticipant>) => {
-    setParticipants((current) => current.map((participant) => (
-      participant.user_id === userId ? { ...participant, ...patch } : participant
-    )));
+    setParticipants((current) =>
+      current.map((participant) =>
+        participant.user_id === userId ? { ...participant, ...patch } : participant,
+      ),
+    );
   }, []);
 
   const removePeer = useCallback((remoteUserId: string) => {
@@ -137,43 +139,49 @@ export default function SquadVoiceRoom({
     });
   }, []);
 
-  const sendSignal = useCallback((signal: Omit<VoiceSignal, "from">) => {
-    sendBroadcast("voice-signal", { ...signal, from: currentUserId } satisfies VoiceSignal);
-  }, [currentUserId, sendBroadcast]);
+  const sendSignal = useCallback(
+    (signal: Omit<VoiceSignal, "from">) => {
+      sendBroadcast("voice-signal", { ...signal, from: currentUserId } satisfies VoiceSignal);
+    },
+    [currentUserId, sendBroadcast],
+  );
 
-  const ensurePeer = useCallback((remoteUserId: string) => {
-    const existing = peersRef.current.get(remoteUserId);
-    if (existing) return existing;
+  const ensurePeer = useCallback(
+    (remoteUserId: string) => {
+      const existing = peersRef.current.get(remoteUserId);
+      if (existing) return existing;
 
-    const peer = new RTCPeerConnection(createRtcConfig());
-    const stream = localStreamRef.current;
-    stream?.getTracks().forEach((track) => peer.addTrack(track, stream));
+      const peer = new RTCPeerConnection(createRtcConfig());
+      const stream = localStreamRef.current;
+      stream?.getTracks().forEach((track) => peer.addTrack(track, stream));
 
-    peer.onicecandidate = (event) => {
-      if (!event.candidate) return;
-      sendSignal({
-        to: remoteUserId,
-        kind: "ice",
-        candidate: event.candidate.toJSON(),
-      });
-    };
+      peer.onicecandidate = (event) => {
+        if (!event.candidate) return;
+        sendSignal({
+          to: remoteUserId,
+          kind: "ice",
+          candidate: event.candidate.toJSON(),
+        });
+      };
 
-    peer.ontrack = (event) => {
-      const remoteStream = event.streams[0] ?? new MediaStream([event.track]);
-      setRemoteStreams((current) => ({ ...current, [remoteUserId]: remoteStream }));
-    };
+      peer.ontrack = (event) => {
+        const remoteStream = event.streams[0] ?? new MediaStream([event.track]);
+        setRemoteStreams((current) => ({ ...current, [remoteUserId]: remoteStream }));
+      };
 
-    peer.onconnectionstatechange = () => {
-      setPeerStates((current) => ({ ...current, [remoteUserId]: peer.connectionState }));
-      if (peer.connectionState === "failed" || peer.connectionState === "closed") {
-        removePeer(remoteUserId);
-      }
-    };
+      peer.onconnectionstatechange = () => {
+        setPeerStates((current) => ({ ...current, [remoteUserId]: peer.connectionState }));
+        if (peer.connectionState === "failed" || peer.connectionState === "closed") {
+          removePeer(remoteUserId);
+        }
+      };
 
-    peersRef.current.set(remoteUserId, peer);
-    setPeerStates((current) => ({ ...current, [remoteUserId]: "new" }));
-    return peer;
-  }, [removePeer, sendSignal]);
+      peersRef.current.set(remoteUserId, peer);
+      setPeerStates((current) => ({ ...current, [remoteUserId]: "new" }));
+      return peer;
+    },
+    [removePeer, sendSignal],
+  );
 
   const flushPendingIce = useCallback(async (remoteUserId: string, peer: RTCPeerConnection) => {
     const queued = pendingIceRef.current.get(remoteUserId) ?? [];
@@ -187,130 +195,150 @@ export default function SquadVoiceRoom({
     }
   }, []);
 
-  const createOffer = useCallback(async (remoteUserId: string) => {
-    const peer = ensurePeer(remoteUserId);
-    if (peer.signalingState !== "stable") return;
-    try {
-      const offer = await peer.createOffer({ offerToReceiveAudio: true });
-      await peer.setLocalDescription(offer);
-      sendSignal({
-        to: remoteUserId,
-        kind: "offer",
-        description: { type: offer.type, sdp: offer.sdp },
-      });
-    } catch (nextError) {
-      console.error("HUSHBACK voice offer:", nextError);
-      setError("La connexion vocale n’a pas pu être négociée.");
-    }
-  }, [ensurePeer, sendSignal]);
-
-  const handleSignal = useCallback(async (signal: VoiceSignal) => {
-    if (!signal || signal.to !== currentUserId || signal.from === currentUserId) return;
-
-    if (signal.kind === "leave") {
-      removePeer(signal.from);
-      return;
-    }
-
-    const peer = ensurePeer(signal.from);
-    try {
-      if (signal.kind === "offer" && signal.description) {
-        await peer.setRemoteDescription(signal.description);
-        await flushPendingIce(signal.from, peer);
-        const answer = await peer.createAnswer();
-        await peer.setLocalDescription(answer);
+  const createOffer = useCallback(
+    async (remoteUserId: string) => {
+      const peer = ensurePeer(remoteUserId);
+      if (peer.signalingState !== "stable") return;
+      try {
+        const offer = await peer.createOffer({ offerToReceiveAudio: true });
+        await peer.setLocalDescription(offer);
         sendSignal({
-          to: signal.from,
-          kind: "answer",
-          description: { type: answer.type, sdp: answer.sdp },
+          to: remoteUserId,
+          kind: "offer",
+          description: { type: offer.type, sdp: offer.sdp },
         });
+      } catch (nextError) {
+        console.error("HUSHBACK voice offer:", nextError);
+        setError("La connexion vocale n’a pas pu être négociée.");
+      }
+    },
+    [ensurePeer, sendSignal],
+  );
+
+  const handleSignal = useCallback(
+    async (signal: VoiceSignal) => {
+      if (!signal || signal.to !== currentUserId || signal.from === currentUserId) return;
+
+      if (signal.kind === "leave") {
+        removePeer(signal.from);
         return;
       }
 
-      if (signal.kind === "answer" && signal.description) {
-        await peer.setRemoteDescription(signal.description);
-        await flushPendingIce(signal.from, peer);
-        return;
-      }
+      const peer = ensurePeer(signal.from);
+      try {
+        if (signal.kind === "offer" && signal.description) {
+          await peer.setRemoteDescription(signal.description);
+          await flushPendingIce(signal.from, peer);
+          const answer = await peer.createAnswer();
+          await peer.setLocalDescription(answer);
+          sendSignal({
+            to: signal.from,
+            kind: "answer",
+            description: { type: answer.type, sdp: answer.sdp },
+          });
+          return;
+        }
 
-      if (signal.kind === "ice" && signal.candidate) {
-        if (peer.remoteDescription) await peer.addIceCandidate(signal.candidate);
-        else {
-          const queued = pendingIceRef.current.get(signal.from) ?? [];
-          pendingIceRef.current.set(signal.from, [...queued, signal.candidate]);
+        if (signal.kind === "answer" && signal.description) {
+          await peer.setRemoteDescription(signal.description);
+          await flushPendingIce(signal.from, peer);
+          return;
+        }
+
+        if (signal.kind === "ice" && signal.candidate) {
+          if (peer.remoteDescription) await peer.addIceCandidate(signal.candidate);
+          else {
+            const queued = pendingIceRef.current.get(signal.from) ?? [];
+            pendingIceRef.current.set(signal.from, [...queued, signal.candidate]);
+          }
+        }
+      } catch (nextError) {
+        console.error("HUSHBACK voice signal:", nextError);
+        setError("Une liaison vocale a rencontré une erreur.");
+      }
+    },
+    [currentUserId, ensurePeer, flushPendingIce, removePeer, sendSignal],
+  );
+
+  const syncPresence = useCallback(
+    (channel: RealtimeChannel) => {
+      const raw = channel.presenceState() as Record<string, VoicePresence[]>;
+      const unique = new Map<string, VoiceParticipant>();
+      for (const entries of Object.values(raw)) {
+        for (const entry of entries) {
+          if (!entry?.user_id) continue;
+          const existing = unique.get(entry.user_id);
+          unique.set(entry.user_id, {
+            ...entry,
+            speaking: existing?.speaking ?? false,
+          });
         }
       }
-    } catch (nextError) {
-      console.error("HUSHBACK voice signal:", nextError);
-      setError("Une liaison vocale a rencontré une erreur.");
-    }
-  }, [currentUserId, ensurePeer, flushPendingIce, removePeer, sendSignal]);
 
-  const syncPresence = useCallback((channel: RealtimeChannel) => {
-    const raw = channel.presenceState() as Record<string, VoicePresence[]>;
-    const unique = new Map<string, VoiceParticipant>();
-    for (const entries of Object.values(raw)) {
-      for (const entry of entries) {
-        if (!entry?.user_id) continue;
-        const existing = unique.get(entry.user_id);
-        unique.set(entry.user_id, {
-          ...entry,
-          speaking: existing?.speaking ?? false,
-        });
+      const nextParticipants = [...unique.values()];
+      setParticipants((current) =>
+        nextParticipants.map((participant) => ({
+          ...participant,
+          speaking: current.find((item) => item.user_id === participant.user_id)?.speaking ?? false,
+        })),
+      );
+
+      const activeIds = new Set(nextParticipants.map((participant) => participant.user_id));
+      for (const remoteUserId of peersRef.current.keys()) {
+        if (!activeIds.has(remoteUserId)) removePeer(remoteUserId);
       }
-    }
 
-    const nextParticipants = [...unique.values()];
-    setParticipants((current) => nextParticipants.map((participant) => ({
-      ...participant,
-      speaking: current.find((item) => item.user_id === participant.user_id)?.speaking ?? false,
-    })));
-
-    const activeIds = new Set(nextParticipants.map((participant) => participant.user_id));
-    for (const remoteUserId of peersRef.current.keys()) {
-      if (!activeIds.has(remoteUserId)) removePeer(remoteUserId);
-    }
-
-    for (const participant of nextParticipants) {
-      if (participant.user_id === currentUserId) continue;
-      if (!peersRef.current.has(participant.user_id) && currentUserId.localeCompare(participant.user_id) < 0) {
-        void createOffer(participant.user_id);
+      for (const participant of nextParticipants) {
+        if (participant.user_id === currentUserId) continue;
+        if (
+          !peersRef.current.has(participant.user_id) &&
+          currentUserId.localeCompare(participant.user_id) < 0
+        ) {
+          void createOffer(participant.user_id);
+        }
       }
-    }
-  }, [createOffer, currentUserId, removePeer]);
+    },
+    [createOffer, currentUserId, removePeer],
+  );
 
-  const publishVoiceState = useCallback((patch: Omit<VoiceStateMessage, "user_id">) => {
-    patchParticipant(currentUserId, patch);
-    sendBroadcast("voice-state", { user_id: currentUserId, ...patch } satisfies VoiceStateMessage);
-    if (presenceRef.current && (typeof patch.muted === "boolean" || typeof patch.deafened === "boolean")) {
-      presenceRef.current = {
-        ...presenceRef.current,
-        ...(typeof patch.muted === "boolean" ? { muted: patch.muted } : {}),
-        ...(typeof patch.deafened === "boolean" ? { deafened: patch.deafened } : {}),
-      };
-      if (channelRef.current) void channelRef.current.track(presenceRef.current);
-    }
-  }, [currentUserId, patchParticipant, sendBroadcast]);
+  const publishVoiceState = useCallback(
+    (patch: Omit<VoiceStateMessage, "user_id">) => {
+      patchParticipant(currentUserId, patch);
+      sendBroadcast("voice-state", { user_id: currentUserId, ...patch } satisfies VoiceStateMessage);
+      if (presenceRef.current && (typeof patch.muted === "boolean" || typeof patch.deafened === "boolean")) {
+        presenceRef.current = {
+          ...presenceRef.current,
+          ...(typeof patch.muted === "boolean" ? { muted: patch.muted } : {}),
+          ...(typeof patch.deafened === "boolean" ? { deafened: patch.deafened } : {}),
+        };
+        if (channelRef.current) void channelRef.current.track(presenceRef.current);
+      }
+    },
+    [currentUserId, patchParticipant, sendBroadcast],
+  );
 
-  const applyVoiceControls = useCallback((nextMuted: boolean, nextDeafened: boolean) => {
-    const resolvedMuted = nextDeafened ? true : nextMuted;
-    mutedRef.current = resolvedMuted;
-    deafenedRef.current = nextDeafened;
-    setMuted(resolvedMuted);
-    setDeafened(nextDeafened);
-    localStreamRef.current?.getAudioTracks().forEach((track) => {
-      track.enabled = !resolvedMuted;
-    });
-    if (resolvedMuted) {
-      speakingRef.current = false;
-      setLocalSpeaking(false);
-    }
-    publishVoiceState({
-      muted: resolvedMuted,
-      deafened: nextDeafened,
-      speaking: resolvedMuted ? false : speakingRef.current,
-    });
-  }, [publishVoiceState]);
+  const applyVoiceControls = useCallback(
+    (nextMuted: boolean, nextDeafened: boolean) => {
+      const resolvedMuted = nextDeafened ? true : nextMuted;
+      mutedRef.current = resolvedMuted;
+      deafenedRef.current = nextDeafened;
+      setMuted(resolvedMuted);
+      setDeafened(nextDeafened);
+      localStreamRef.current?.getAudioTracks().forEach((track) => {
+        track.enabled = !resolvedMuted;
+      });
+      if (resolvedMuted) {
+        speakingRef.current = false;
+        setLocalSpeaking(false);
+      }
+      publishVoiceState({
+        muted: resolvedMuted,
+        deafened: nextDeafened,
+        speaking: resolvedMuted ? false : speakingRef.current,
+      });
+    },
+    [publishVoiceState],
+  );
 
   const stopSpeakingMeter = useCallback(() => {
     if (speakingFrameRef.current !== null) cancelAnimationFrame(speakingFrameRef.current);
@@ -321,36 +349,39 @@ export default function SquadVoiceRoom({
     setLocalSpeaking(false);
   }, []);
 
-  const startSpeakingMeter = useCallback((stream: MediaStream) => {
-    stopSpeakingMeter();
-    const context = new AudioContext();
-    const analyser = context.createAnalyser();
-    analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.72;
-    context.createMediaStreamSource(stream).connect(analyser);
-    audioContextRef.current = context;
-    const samples = new Uint8Array(analyser.fftSize);
-    let lastChange = 0;
+  const startSpeakingMeter = useCallback(
+    (stream: MediaStream) => {
+      stopSpeakingMeter();
+      const context = new AudioContext();
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.72;
+      context.createMediaStreamSource(stream).connect(analyser);
+      audioContextRef.current = context;
+      const samples = new Uint8Array(analyser.fftSize);
+      let lastChange = 0;
 
-    const measure = (timestamp: number) => {
-      analyser.getByteTimeDomainData(samples);
-      let sum = 0;
-      for (const sample of samples) {
-        const normalized = (sample - 128) / 128;
-        sum += normalized * normalized;
-      }
-      const rms = Math.sqrt(sum / samples.length);
-      const nextSpeaking = !mutedRef.current && rms > 0.035;
-      if (nextSpeaking !== speakingRef.current && timestamp - lastChange > 280) {
-        speakingRef.current = nextSpeaking;
-        lastChange = timestamp;
-        setLocalSpeaking(nextSpeaking);
-        publishVoiceState({ speaking: nextSpeaking });
-      }
+      const measure = (timestamp: number) => {
+        analyser.getByteTimeDomainData(samples);
+        let sum = 0;
+        for (const sample of samples) {
+          const normalized = (sample - 128) / 128;
+          sum += normalized * normalized;
+        }
+        const rms = Math.sqrt(sum / samples.length);
+        const nextSpeaking = !mutedRef.current && rms > 0.035;
+        if (nextSpeaking !== speakingRef.current && timestamp - lastChange > 280) {
+          speakingRef.current = nextSpeaking;
+          lastChange = timestamp;
+          setLocalSpeaking(nextSpeaking);
+          publishVoiceState({ speaking: nextSpeaking });
+        }
+        speakingFrameRef.current = requestAnimationFrame(measure);
+      };
       speakingFrameRef.current = requestAnimationFrame(measure);
-    };
-    speakingFrameRef.current = requestAnimationFrame(measure);
-  }, [publishVoiceState, stopSpeakingMeter]);
+    },
+    [publishVoiceState, stopSpeakingMeter],
+  );
 
   const leaveVoice = useCallback(() => {
     if (channelRef.current) {
@@ -388,7 +419,9 @@ export default function SquadVoiceRoom({
         video: false,
       });
       localStreamRef.current = stream;
-      stream.getAudioTracks().forEach((track) => { track.enabled = true; });
+      stream.getAudioTracks().forEach((track) => {
+        track.enabled = true;
+      });
 
       const topic = `squad-voice:${squadId}:${channelId}`;
       const options = {
@@ -444,7 +477,22 @@ export default function SquadVoiceRoom({
       setConnecting(false);
       setError(friendlyMediaError(nextError));
     }
-  }, [channelId, connecting, currentUserId, handleSignal, joined, leaveVoice, me?.avatar_url, myName, patchParticipant, removePeer, squadId, startSpeakingMeter, supported, syncPresence]);
+  }, [
+    channelId,
+    connecting,
+    currentUserId,
+    handleSignal,
+    joined,
+    leaveVoice,
+    me?.avatar_url,
+    myName,
+    patchParticipant,
+    removePeer,
+    squadId,
+    startSpeakingMeter,
+    supported,
+    syncPresence,
+  ]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -475,7 +523,19 @@ export default function SquadVoiceRoom({
         self: participant.user_id === currentUserId,
       })),
     });
-  }, [channelId, channelName, connecting, currentUserId, deafened, joined, localSpeaking, muted, onStateChange, participants, squadId]);
+  }, [
+    channelId,
+    channelName,
+    connecting,
+    currentUserId,
+    deafened,
+    joined,
+    localSpeaking,
+    muted,
+    onStateChange,
+    participants,
+    squadId,
+  ]);
 
   useEffect(() => {
     const handleVoiceCommand = (event: Event) => {
@@ -504,7 +564,7 @@ export default function SquadVoiceRoom({
       window.removeEventListener("gamemate:global-voice-command", handleVoiceCommand);
     };
   }, [applyVoiceControls, channelId, joined, leaveVoice]);
-function toggleMute() {
+  function toggleMute() {
     applyVoiceControls(!mutedRef.current, deafenedRef.current);
   }
 
@@ -525,60 +585,140 @@ function toggleMute() {
     <section className="voice-room">
       <header className="voice-room-head">
         <div className={`voice-room-orb ${joined ? "connected" : ""} ${localSpeaking ? "speaking" : ""}`}>
-          <span><Icon name="headphones" /></span><i /><b />
+          <span>
+            <Icon name="headphones" />
+          </span>
+          <i />
+          <b />
         </div>
         <div>
-          <span className="team-kicker">SALON VOCAL SÉCURISÉ</span>
+          <span className="sq-kicker">Salon vocal</span>
           <h2>{channelName}</h2>
-          <p>Audio direct entre les membres de la squad. Aucun enregistrement.</p>
+          <p>Audio en direct entre les membres de la squad.</p>
         </div>
-        <span className={`voice-room-state ${joined ? "online" : ""}`}><i />{joined ? "CONNECTÉ" : connecting ? "CONNEXION…" : "HORS LIGNE"}</span>
+        <span className={`voice-room-state ${joined ? "online" : ""}`}>
+          <i />
+          {joined ? "CONNECTÉ" : connecting ? "CONNEXION…" : "Non connecté"}
+        </span>
       </header>
 
-      {error && <div className="voice-room-error"><span><Icon name="alert-circle" size={16} /></span>{error}</div>}
+      {error && (
+        <div className="voice-room-error">
+          <span>
+            <Icon name="alert-circle" size={16} />
+          </span>
+          {error}
+        </div>
+      )}
 
       {!supported ? (
-        <div className="voice-room-unsupported"><strong>WebRTC indisponible</strong><p>Cette version du WebView Windows ne permet pas encore le vocal.</p></div>
+        <div className="voice-room-unsupported">
+          <strong>WebRTC indisponible</strong>
+          <p>Cette version du WebView Windows ne permet pas encore le vocal.</p>
+        </div>
       ) : !joined ? (
         <div className="voice-room-join">
           <div>
-            <span>VOCAL HUSHBACK · BÊTA</span>
+            <span>HUSHBACK · BÊTA</span>
             <h3>Prêt à rejoindre la squad ?</h3>
-            <p>HUSHBACK utilisera le microphone, la sortie et les traitements choisis dans tes paramètres audio.</p>
+            <p>
+              HUSHBACK utilisera le microphone, la sortie et les traitements choisis dans tes paramètres
+              audio.
+            </p>
           </div>
-          <ul>
-            <li><span><Icon name="check" size={15} /></span>Microphone sélectionné</li>
-            <li><span><Icon name="check" size={15} /></span>Réduction du bruit</li>
-            <li><span><Icon name="check" size={15} /></span>Connexion chiffrée WebRTC</li>
-          </ul>
-          <button type="button" disabled={connecting} onClick={() => void joinVoice()}>{connecting ? "Connexion au salon…" : "Rejoindre le vocal"}</button>
+          <div className="sq-wave" aria-hidden="true">
+            {[9, 15, 27, 17, 40, 58, 32, 14, 24, 44, 63, 38, 19, 31, 16, 10, 19, 35, 52, 29, 18, 8].map(
+              (h, i) => (
+                <i key={i} style={{ height: h }} />
+              ),
+            )}
+          </div>
+          <button type="button" disabled={connecting} onClick={() => void joinVoice()}>
+            <Icon name="headphones" size={18} />
+            {connecting ? "Connexion au salon…" : "Rejoindre le vocal"}
+          </button>
         </div>
       ) : (
         <div className="voice-room-workspace">
           <div className="voice-room-roster">
-            <div className="voice-room-section-title"><span>CONNECTÉS</span><b>{participants.length}</b></div>
+            <div className="voice-room-section-title">
+              <span>CONNECTÉS</span>
+              <b>{participants.length}</b>
+            </div>
             {participants.map((participant) => {
               const isMe = participant.user_id === currentUserId;
               const volume = volumes[participant.user_id] ?? readSavedVolume(participant.user_id);
-              const connection = isMe ? "connected" : peerStates[participant.user_id] ?? "connecting";
+              const connection = isMe ? "connected" : (peerStates[participant.user_id] ?? "connecting");
               return (
-                <article key={participant.user_id} className={`voice-person ${participant.speaking || (isMe && localSpeaking) ? "speaking" : ""}`}>
+                <article
+                  key={participant.user_id}
+                  className={`voice-person ${participant.speaking || (isMe && localSpeaking) ? "speaking" : ""}`}
+                >
                   <Avatar url={participant.avatar_url} name={participant.display_name} />
-                  <div className="voice-person-copy"><strong>{participant.display_name}{isMe ? " (toi)" : ""}</strong><small>{participant.muted ? "Micro coupé" : connectionLabel(connection)}</small></div>
-                  <div className="voice-person-icons">{participant.deafened && <span title="Sourd"><Icon name="volume-x" size={15} /></span>}{participant.muted && <span title="Micro coupé"><Icon name="mic-off" size={15} /></span>}</div>
+                  <div className="voice-person-copy">
+                    <strong>
+                      {participant.display_name}
+                      {isMe ? " (toi)" : ""}
+                    </strong>
+                    <small>{participant.muted ? "Micro coupé" : connectionLabel(connection)}</small>
+                  </div>
+                  <div className="voice-person-icons">
+                    {participant.deafened && (
+                      <span title="Sourd">
+                        <Icon name="volume-x" size={15} />
+                      </span>
+                    )}
+                    {participant.muted && (
+                      <span title="Micro coupé">
+                        <Icon name="mic-off" size={15} />
+                      </span>
+                    )}
+                  </div>
                   {!isMe && (
-                  <label className="voice-person-volume"><span>VOL.</span><input type="range" min="0" max="100" value={volume} style={{ "--voice-volume": `${volume}%` } as CSSProperties} onChange={(event: ChangeEvent<HTMLInputElement>) => changeVolume(participant.user_id, Number(event.target.value))} /><b>{volume}</b></label>
+                    <label className="voice-person-volume">
+                      <span>Volume</span>
+                      <input
+                        type="range"
+                        aria-label={`Volume de ${participant.display_name}`}
+                        min="0"
+                        max="100"
+                        value={volume}
+                        style={{ "--voice-volume": `${volume}%` } as CSSProperties}
+                        onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                          changeVolume(participant.user_id, Number(event.target.value))
+                        }
+                      />
+                      <b>{volume}</b>
+                    </label>
                   )}
-                  {!isMe && remoteStreams[participant.user_id] && <RemoteAudio stream={remoteStreams[participant.user_id]} volume={volume} deafened={deafened} />}
+                  {!isMe && remoteStreams[participant.user_id] && (
+                    <RemoteAudio
+                      stream={remoteStreams[participant.user_id]}
+                      volume={volume}
+                      deafened={deafened}
+                    />
+                  )}
                 </article>
               );
             })}
 
             {absentMembers.length > 0 && (
               <>
-                <div className="voice-room-section-title muted"><span>HORS DU VOCAL</span><b>{absentMembers.length}</b></div>
+                <div className="voice-room-section-title muted">
+                  <span>HORS DU VOCAL</span>
+                  <b>{absentMembers.length}</b>
+                </div>
                 {absentMembers.map((member) => (
-                  <article key={member.user_id} className="voice-person absent"><Avatar url={member.avatar_url} name={member.display_name || member.username || "Joueur"} /><div className="voice-person-copy"><strong>{member.display_name || member.username || "Joueur"}</strong><small>Non connecté au salon</small></div></article>
+                  <article key={member.user_id} className="voice-person absent">
+                    <Avatar
+                      url={member.avatar_url}
+                      name={member.display_name || member.username || "Joueur"}
+                    />
+                    <div className="voice-person-copy">
+                      <strong>{member.display_name || member.username || "Joueur"}</strong>
+                      <small>Non connecté au salon</small>
+                    </div>
+                  </article>
                 ))}
               </>
             )}
@@ -589,11 +729,35 @@ function toggleMute() {
             <h3>Console vocale</h3>
             <p>Les changements sont appliqués immédiatement à cette session.</p>
             <div className="voice-room-controls">
-              <button type="button" className={muted ? "active danger" : ""} onClick={toggleMute}><span><Icon name={muted ? "mic-off" : "mic"} /></span><strong>{muted ? "Réactiver" : "Couper le micro"}</strong><small>{muted ? "Ton micro est coupé" : "Les autres t’entendent"}</small></button>
-              <button type="button" className={deafened ? "active danger" : ""} onClick={toggleDeafen}><span><Icon name={deafened ? "volume-x" : "headphones"} /></span><strong>{deafened ? "Réactiver le son" : "Mode sourd"}</strong><small>{deafened ? "Tu n’entends personne" : "Audio des membres actif"}</small></button>
+              <button type="button" className={muted ? "active danger" : ""} onClick={toggleMute}>
+                <span>
+                  <Icon name={muted ? "mic-off" : "mic"} />
+                </span>
+                <strong>{muted ? "Réactiver" : "Couper le micro"}</strong>
+                <small>{muted ? "Ton micro est coupé" : "Les autres t’entendent"}</small>
+              </button>
+              <button type="button" className={deafened ? "active danger" : ""} onClick={toggleDeafen}>
+                <span>
+                  <Icon name={deafened ? "volume-x" : "headphones"} />
+                </span>
+                <strong>{deafened ? "Réactiver le son" : "Mode sourd"}</strong>
+                <small>{deafened ? "Tu n’entends personne" : "Audio des membres actif"}</small>
+              </button>
             </div>
-            <div className="voice-room-privacy"><span><Icon name="shield" /></span><div><strong>Confidentialité</strong><small>L’audio ne transite pas par la base de données HUSHBACK et n’est pas enregistré.</small></div></div>
-            <button type="button" className="voice-room-leave" onClick={leaveVoice}>Quitter le vocal</button>
+            <div className="voice-room-privacy">
+              <span>
+                <Icon name="shield" />
+              </span>
+              <div>
+                <strong>Confidentialité</strong>
+                <small>
+                  L’audio ne transite pas par la base de données HUSHBACK et n’est pas enregistré.
+                </small>
+              </div>
+            </div>
+            <button type="button" className="voice-room-leave" onClick={leaveVoice}>
+              Quitter le vocal
+            </button>
           </aside>
         </div>
       )}
@@ -601,7 +765,15 @@ function toggleMute() {
   );
 }
 
-function RemoteAudio({ stream, volume, deafened }: { stream: MediaStream; volume: number; deafened: boolean }) {
+function RemoteAudio({
+  stream,
+  volume,
+  deafened,
+}: {
+  stream: MediaStream;
+  volume: number;
+  deafened: boolean;
+}) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -610,7 +782,9 @@ function RemoteAudio({ stream, volume, deafened }: { stream: MediaStream; volume
     audio.srcObject = stream;
     audio.volume = volume / 100;
     audio.muted = deafened;
-    void applyPreferredOutput(audio).then(() => audio.play()).catch(() => undefined);
+    void applyPreferredOutput(audio)
+      .then(() => audio.play())
+      .catch(() => undefined);
     const updateOutput = () => void applyPreferredOutput(audio).catch(() => undefined);
     window.addEventListener("gamemate-audio-devices-changed", updateOutput);
     return () => {
@@ -630,7 +804,9 @@ function RemoteAudio({ stream, volume, deafened }: { stream: MediaStream; volume
 }
 
 function Avatar({ url, name }: { url: string | null; name: string }) {
-  return <span className="voice-avatar">{url ? <img src={url} alt="" /> : name.slice(0, 1).toUpperCase()}</span>;
+  return (
+    <span className="voice-avatar">{url ? <img src={url} alt="" /> : name.slice(0, 1).toUpperCase()}</span>
+  );
 }
 
 function readSavedVolume(userId: string) {

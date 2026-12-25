@@ -1,8 +1,9 @@
-## HUSHBACK · Suivi des demandes de support
+## HUSHBACK · Tes squads
 
-- Chaque joueur peut avoir **un seul ticket actif**, toutes catégories confondues. Le bouton « Voir le ticket » permet de poursuivre la discussion en cours.
-- Les tickets résolus ou fermés restent consultables en lecture seule. Tu peux alors créer une nouvelle demande.
-- Les modérateurs peuvent rouvrir un ticket si le joueur n’a pas déjà une autre demande active. Les signalements restent indépendants.
+- Retrouve ta prochaine partie, tes salons et les places disponibles dès l’aperçu. Chaque squad a son blason et une bannière illustrée.
+- Les sept onglets partagent le même design, des invitations au résumé de fin de partie. Le chef peut programmer une première partie depuis l’aperçu.
+- Filtre les membres en ligne et ouvre leur profil. Les salons textuels et vocaux ont des commandes distinctes. La suppression d’un salon demande une confirmation.
+- Prévisualise les modifications de ta squad avant d’enregistrer. Les nouveaux messages ne réinitialisent plus le formulaire.
 
 ### Installation Windows x64
 

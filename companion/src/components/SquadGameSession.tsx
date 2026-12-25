@@ -1,3 +1,4 @@
+import { GameTile } from "./SessionKit";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 import SessionAfterGameHub from "./SessionAfterGameHub";
@@ -81,7 +82,7 @@ export default function SquadGameSession({
     const sessionResult = await supabase
       .from("squad_game_sessions")
       .select(
-        "id, squad_id, game_id, mode, server_region, status, created_by, created_at, updated_at, started_at, ended_at"
+        "id, squad_id, game_id, mode, server_region, status, created_by, created_at, updated_at, started_at, ended_at",
       )
       .eq("squad_id", squadId)
       .order("created_at", { ascending: false })
@@ -90,7 +91,7 @@ export default function SquadGameSession({
 
     if (sessionResult.error) {
       console.error("Squad game session:", sessionResult.error);
-      setError("Impossible de charger la session. Vérifie que le SQL V11 a bien été exécuté.");
+      setError("Impossible de charger la session. Réessaie dans un instant.");
       setLoading(false);
       return;
     }
@@ -135,7 +136,7 @@ export default function SquadGameSession({
           table: "squad_game_sessions",
           filter: `squad_id=eq.${squadId}`,
         },
-        () => void loadSession()
+        () => void loadSession(),
       )
       .on(
         "postgres_changes",
@@ -145,7 +146,7 @@ export default function SquadGameSession({
           table: "squad_game_session_members",
           filter: `squad_id=eq.${squadId}`,
         },
-        () => void loadSession()
+        () => void loadSession(),
       )
       .subscribe();
 
@@ -169,7 +170,7 @@ export default function SquadGameSession({
 
   const stateByUser = useMemo(
     () => new Map(memberStates.map((state) => [state.user_id, state])),
-    [memberStates]
+    [memberStates],
   );
 
   const roster = useMemo(
@@ -185,7 +186,7 @@ export default function SquadGameSession({
           updated_at: "",
         },
       })),
-    [members, stateByUser, session?.id, squadId]
+    [members, stateByUser, session?.id, squadId],
   );
 
   const myState = stateByUser.get(currentUserId);
@@ -256,10 +257,7 @@ export default function SquadGameSession({
     setWorking(null);
   }
 
-  async function updatePresence(
-    readiness: MemberSessionState["readiness"],
-    role = preferredRole
-  ) {
+  async function updatePresence(readiness: MemberSessionState["readiness"], role = preferredRole) {
     if (!session || session.status === "finished") return;
     clearFeedback();
     setWorking(`presence-${readiness}`);
@@ -287,7 +285,7 @@ export default function SquadGameSession({
       | "start_squad_game_session"
       | "finish_squad_game_session"
       | "replay_squad_game_session"
-      | "cancel_squad_game_session"
+      | "cancel_squad_game_session",
   ) {
     if (!session) return;
     clearFeedback();
@@ -305,8 +303,8 @@ export default function SquadGameSession({
           : action === "finish"
             ? "Partie terminée."
             : action === "replay"
-              ? "Nouveau ready-check envoyé."
-              : "Session fermée."
+              ? "Nouvelle demande de confirmation envoyée."
+              : "Session fermée.",
       );
       await loadSession();
     }
@@ -321,18 +319,17 @@ export default function SquadGameSession({
   if (!session) {
     return (
       <div className="game-session-page">
-        <SessionHeader status="idle" title="Préparer la prochaine partie" />
+        <SessionHeader status="idle" title="Préparer une partie" />
         {error && <div className="game-session-alert error">{error}</div>}
         {notice && <div className="game-session-alert">{notice}</div>}
 
         {isOwner ? (
           <section className="game-session-create">
             <div className="game-session-create-copy">
-              <span>READY-CHECK</span>
-              <h3>Configure la session.</h3>
+              <GameTile id={gameId} name={games.find((g) => String(g.id) === gameId)?.name ?? null} />
+              <h3>{games.find((g) => String(g.id) === gameId)?.name || "Tous les jeux"}</h3>
               <p>
-                Les membres recevront une notification réelle et pourront indiquer leur rôle,
-                leur disponibilité et leur état de préparation.
+                Demande à ta squad qui est disponible. Chacun pourra choisir son rôle et dire s’il est prêt.
               </p>
             </div>
             <SessionForm
@@ -341,7 +338,7 @@ export default function SquadGameSession({
               mode={mode}
               serverRegion={serverRegion}
               disabled={working === "create"}
-              submitLabel={working === "create" ? "Création..." : "Lancer le ready-check"}
+              submitLabel={working === "create" ? "Création…" : "Demander qui est prêt"}
               onGame={setGameId}
               onMode={setMode}
               onServerRegion={setServerRegion}
@@ -350,11 +347,13 @@ export default function SquadGameSession({
           </section>
         ) : (
           <section className="game-session-waiting">
-            <div className="game-session-radar"><i /><i /><i /></div>
+            <Icon name="gamepad" size={40} />
             <span>AUCUNE SESSION ACTIVE</span>
-            <h3>Le chef prépare la prochaine partie.</h3>
-            <p>Tu recevras une notification dès que le ready-check sera ouvert.</p>
-            <button type="button" onClick={onOpenChat}>Ouvrir le chat de squad</button>
+            <h3>En attente du chef de squad</h3>
+            <p>Tu recevras une notification dès que tu pourras confirmer ta présence.</p>
+            <button type="button" onClick={onOpenChat}>
+              Ouvrir les salons
+            </button>
           </section>
         )}
       </div>
@@ -387,143 +386,176 @@ export default function SquadGameSession({
         />
       ) : (
         <>
-
-      <div className="game-session-summary">
-        <div><span>PRÊTS</span><strong>{readyCount}</strong><small>sur {roster.length}</small></div>
-        <div><span>EN ATTENTE</span><strong>{waitingCount}</strong><small>réponse(s)</small></div>
-        <div><span>ABSENTS</span><strong>{awayCount}</strong><small>indisponible(s)</small></div>
-        <div className="game-session-progress">
-          <span style={{ width: `${roster.length ? (readyCount / roster.length) * 100 : 0}%` }} />
-        </div>
-      </div>
-
-      <div className="game-session-layout">
-        <section className="game-session-roster">
-          <header>
-            <div><span>COMPOSITION</span><h3>État de la squad</h3></div>
-            <b>{roster.length}</b>
-          </header>
-
-          <div className="game-session-member-list">
-            {roster.map(({ member, state }) => (
-              <article key={member.user_id} className={`game-session-member ${state.readiness}`}>
-                <SessionAvatar member={member} />
-                <div className="game-session-member-copy">
-                  <strong>{memberName(member)}{member.user_id === currentUserId ? <em>TOI</em> : null}</strong>
-                  <small>{state.preferred_role || "Rôle non défini"}</small>
-                </div>
-                <span className="game-session-member-state">
-                  {session.status === "in_game" && state.readiness === "ready"
-                    ? "EN JEU"
-                    : readinessLabel(state.readiness)}
-                </span>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <aside className="game-session-console">
-          <>
-              <span className="game-session-console-kicker">TON STATUT</span>
-              <h3>{session.status === "in_game" ? "Partie en cours" : "Tu joues ?"}</h3>
-              <p>Ton statut est synchronisé instantanément pour tous les membres.</p>
-
-              <label className="game-session-role">
-                <span>Rôle pour cette partie</span>
-                <input
-                  list="gamemate-session-roles"
-                  value={preferredRole}
-                  maxLength={40}
-                  placeholder="Ex. Support, Tank, Flex..."
-                  disabled={Boolean(working)}
-                  onChange={(event) => setPreferredRole(event.target.value)}
-                  onBlur={() => void saveRole()}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") event.currentTarget.blur();
-                  }}
-                />
-                <datalist id="gamemate-session-roles">
-                  {ROLE_SUGGESTIONS.map((role) => <option key={role} value={role} />)}
-                </datalist>
-              </label>
-
-              <div className="game-session-status-actions">
-                <button
-                  type="button"
-                  className={myState?.readiness === "ready" ? "active ready" : ""}
-                  disabled={Boolean(working)}
-                  onClick={() => void updatePresence("ready")}
-                >
-                  <span><Icon name="check" /></span><strong>Prêt</strong><small>Je rejoins la partie</small>
-                </button>
-                <button
-                  type="button"
-                  className={(myState?.readiness ?? "not_ready") === "not_ready" ? "active waiting" : ""}
-                  disabled={Boolean(working)}
-                  onClick={() => void updatePresence("not_ready")}
-                >
-                  <span><Icon name="clock" /></span><strong>Pas prêt</strong><small>J’ai besoin d’un moment</small>
-                </button>
-                <button
-                  type="button"
-                  className={myState?.readiness === "away" ? "active away" : ""}
-                  disabled={Boolean(working)}
-                  onClick={() => void updatePresence("away")}
-                >
-                  <span><Icon name="user-x" /></span><strong>Absent</strong><small>Ne m’attendez pas</small>
-                </button>
-              </div>
-          </>
-
-          {isOwner && session.status === "ready_check" && (
-            <div className="game-session-owner-zone">
-              <span>CONTRÔLES DU CHEF</span>
-              <SessionForm
-                games={games}
-                gameId={gameId}
-                mode={mode}
-                serverRegion={serverRegion}
-                compact
-                disabled={Boolean(working)}
-                submitLabel={working === "save" ? "Enregistrement..." : "Enregistrer"}
-                onGame={setGameId}
-                onMode={setMode}
-                onServerRegion={setServerRegion}
-                onSubmit={() => void saveSession()}
-              />
-              <button
-                type="button"
-                className="game-session-launch"
-                disabled={!canStart || Boolean(working)}
-                title={!canStart ? "Tous les membres présents doivent être prêts" : undefined}
-                onClick={() => void runAction("start", "start_squad_game_session")}
-              >
-                {working === "start" ? "Lancement..." : "Lancer la partie"}
-              </button>
-              <button
-                type="button"
-                className="game-session-secondary danger"
-                disabled={Boolean(working)}
-                onClick={() => void runAction("cancel", "cancel_squad_game_session")}
-              >
-                Annuler la session
-              </button>
+          <div className="game-session-summary">
+            <div>
+              <span>PRÊTS</span>
+              <strong>{readyCount}</strong>
+              <small>sur {roster.length}</small>
             </div>
-          )}
+            <div>
+              <span>EN ATTENTE</span>
+              <strong>{waitingCount}</strong>
+              <small>à confirmer</small>
+            </div>
+            <div>
+              <span>ABSENTS</span>
+              <strong>{awayCount}</strong>
+              <small>hors partie</small>
+            </div>
+            <div className="game-session-progress">
+              <span style={{ width: `${roster.length ? (readyCount / roster.length) * 100 : 0}%` }} />
+            </div>
+          </div>
 
-          {isOwner && session.status === "in_game" && (
-            <button
-              type="button"
-              className="game-session-finish"
-              disabled={Boolean(working)}
-              onClick={() => void runAction("finish", "finish_squad_game_session")}
-            >
-              {working === "finish" ? "Finalisation..." : "Terminer la partie"}
-            </button>
-          )}
+          <div className="game-session-layout">
+            <section className="game-session-roster">
+              <header>
+                <div>
+                  <span>COMPOSITION</span>
+                  <h3>État de la squad</h3>
+                </div>
+                <b>{roster.length}</b>
+              </header>
 
-        </aside>
-      </div>
+              <div className="game-session-member-list">
+                {roster.map(({ member, state }) => (
+                  <article key={member.user_id} className={`game-session-member ${state.readiness}`}>
+                    <SessionAvatar member={member} />
+                    <div className="game-session-member-copy">
+                      <strong>
+                        {memberName(member)}
+                        {member.user_id === currentUserId ? <em>TOI</em> : null}
+                      </strong>
+                      <small>{state.preferred_role || "Rôle non défini"}</small>
+                    </div>
+                    <span className="game-session-member-state">
+                      {session.status === "in_game" && state.readiness === "ready"
+                        ? "EN JEU"
+                        : readinessLabel(state.readiness)}
+                    </span>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            <aside className="game-session-console">
+              <>
+                <span className="game-session-console-kicker">TON STATUT</span>
+                <h3>{session.status === "in_game" ? "Partie en cours" : "Tu joues ?"}</h3>
+                <p>Ton choix est visible par la squad.</p>
+
+                <label className="game-session-role">
+                  <span>Rôle pour cette partie</span>
+                  <input
+                    list="gamemate-session-roles"
+                    value={preferredRole}
+                    maxLength={40}
+                    placeholder="Ex. Support, Tank, Flex…"
+                    disabled={Boolean(working)}
+                    onChange={(event) => setPreferredRole(event.target.value)}
+                    onBlur={() => void saveRole()}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") event.currentTarget.blur();
+                    }}
+                  />
+                  <datalist id="gamemate-session-roles">
+                    {ROLE_SUGGESTIONS.map((role) => (
+                      <option key={role} value={role} />
+                    ))}
+                  </datalist>
+                </label>
+
+                <div className="game-session-status-actions">
+                  <button
+                    type="button"
+                    aria-pressed={myState?.readiness === "ready"}
+                    className={myState?.readiness === "ready" ? "active ready" : ""}
+                    disabled={Boolean(working)}
+                    onClick={() => void updatePresence("ready")}
+                  >
+                    <span>
+                      <Icon name="check" />
+                    </span>
+                    <strong>Prêt</strong>
+                    <small>Je rejoins la partie</small>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={(myState?.readiness ?? "not_ready") === "not_ready"}
+                    className={(myState?.readiness ?? "not_ready") === "not_ready" ? "active waiting" : ""}
+                    disabled={Boolean(working)}
+                    onClick={() => void updatePresence("not_ready")}
+                  >
+                    <span>
+                      <Icon name="clock" />
+                    </span>
+                    <strong>Pas prêt</strong>
+                    <small>J’ai besoin d’un moment</small>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={myState?.readiness === "away"}
+                    className={myState?.readiness === "away" ? "active away" : ""}
+                    disabled={Boolean(working)}
+                    onClick={() => void updatePresence("away")}
+                  >
+                    <span>
+                      <Icon name="user-x" />
+                    </span>
+                    <strong>Absent</strong>
+                    <small>Ne m’attendez pas</small>
+                  </button>
+                </div>
+              </>
+
+              {isOwner && session.status === "ready_check" && (
+                <div className="game-session-owner-zone">
+                  <span>CONTRÔLES DU CHEF</span>
+                  <SessionForm
+                    games={games}
+                    gameId={gameId}
+                    mode={mode}
+                    serverRegion={serverRegion}
+                    compact
+                    disabled={Boolean(working)}
+                    submitLabel={working === "save" ? "Enregistrement…" : "Enregistrer"}
+                    onGame={setGameId}
+                    onMode={setMode}
+                    onServerRegion={setServerRegion}
+                    onSubmit={() => void saveSession()}
+                  />
+                  <button
+                    type="button"
+                    className="game-session-launch"
+                    disabled={!canStart || Boolean(working)}
+                    title={!canStart ? "Tous les membres présents doivent être prêts" : undefined}
+                    onClick={() => void runAction("start", "start_squad_game_session")}
+                  >
+                    {working === "start" ? "Lancement…" : "Lancer la partie"}
+                  </button>
+                  <button
+                    type="button"
+                    className="game-session-secondary danger"
+                    disabled={Boolean(working)}
+                    onClick={() => void runAction("cancel", "cancel_squad_game_session")}
+                  >
+                    Annuler la session
+                  </button>
+                </div>
+              )}
+
+              {isOwner && session.status === "in_game" && (
+                <button
+                  type="button"
+                  className="game-session-finish"
+                  disabled={Boolean(working)}
+                  onClick={() => void runAction("finish", "finish_squad_game_session")}
+                >
+                  {working === "finish" ? "Finalisation…" : "Terminer la partie"}
+                </button>
+              )}
+            </aside>
+          </div>
         </>
       )}
     </div>
@@ -541,22 +573,27 @@ function SessionHeader({
 }) {
   const label =
     status === "ready_check"
-      ? "READY-CHECK OUVERT"
+      ? "Confirmation en cours"
       : status === "in_game"
-        ? "PARTIE EN COURS"
+        ? "En partie"
         : status === "finished"
-          ? "SESSION TERMINÉE"
-          : "PROCHAINE SESSION";
+          ? "Terminée"
+          : "Préparation";
 
   return (
     <header className="game-session-head">
-      <div className={`game-session-signal ${status}`}><i /><b /></div>
+      <div className="game-session-signal">
+        <Icon name="gamepad" size={24} />
+      </div>
       <div>
-        <span>{label}</span>
+        <span>Partie de la squad</span>
         <h2>{title}</h2>
         {subtitle ? <p>{subtitle}</p> : null}
       </div>
-      <div className={`game-session-live ${status}`}><i />{label}</div>
+      <div className={`game-session-live ${status}`}>
+        <i />
+        {label}
+      </div>
     </header>
   );
 }
@@ -592,7 +629,11 @@ function SessionForm({
         <span>Jeu</span>
         <select value={gameId} disabled={disabled} onChange={(event) => onGame(event.target.value)}>
           <option value="">Multi-jeux</option>
-          {games.map((game) => <option key={game.id} value={game.id}>{game.name}</option>)}
+          {games.map((game) => (
+            <option key={game.id} value={game.id}>
+              {game.name}
+            </option>
+          ))}
         </select>
       </label>
       <label>
@@ -601,7 +642,7 @@ function SessionForm({
           value={mode}
           maxLength={60}
           disabled={disabled}
-          placeholder="Classé, détente, tournoi..."
+          placeholder="Classé, détente, tournoi…"
           onChange={(event) => onMode(event.target.value)}
         />
       </label>
@@ -611,11 +652,13 @@ function SessionForm({
           value={serverRegion}
           maxLength={60}
           disabled={disabled}
-          placeholder="Europe Ouest, Paris..."
+          placeholder="Europe Ouest, Paris…"
           onChange={(event) => onServerRegion(event.target.value)}
         />
       </label>
-      <button type="button" disabled={disabled || !mode.trim()} onClick={onSubmit}>{submitLabel}</button>
+      <button type="button" disabled={disabled || !mode.trim()} onClick={onSubmit}>
+        {submitLabel}
+      </button>
     </div>
   );
 }
