@@ -1,3 +1,4 @@
+import type { SquadLook } from "./lib/squadAppearance";
 import Shop from "./pages/Shop";
 import { StaffDesk } from "./staff/Desk";
 import "./pages/AnimatedFrames.css";
@@ -186,6 +187,7 @@ function readPerformanceSettings(): PerformanceSettings {
 }
 
 function App() {
+  const [squadLook, setSquadLook] = useState<SquadLook | null>(null);
   const [section, setSection] = useState<Section>(readStartupSection);
   const [session, setSession] = useState<Session | null>(null);
   const [staffId, setStaffId] = useState("");
@@ -956,13 +958,13 @@ function App() {
               <span className="gm-nav-label">PRINCIPAL</span>
               <NavItem active={section === "home"} icon="home" label="Accueil" onClick={() => navigateTo("home")} />
               <NavItem active={section === "play"} icon="play" label="Jouer maintenant" onClick={() => navigateTo("play")} />
-              <NavItem active={section === "mates"} icon="search" label="Trouver des joueurs" badge={notificationBadges ? notificationCounts.mates : 0} onClick={() => openSectionNotifications("mates")} />
+              <NavItem active={section === "mates"} icon="search" label="Trouver des joueurs" onClick={() => navigateTo("mates")} />
             </div>
 
             <div className="gm-nav-group">
               <span className="gm-nav-label">SOCIAL</span>
               <NavItem active={section === "squads"} icon="users" label="Squads" badge={notificationBadges ? notificationCounts.squads : 0} onClick={() => openSectionNotifications("squads")} />
-              {session && <NavItem active={false} icon="activity" label="Notifications" onClick={()=>{
+              {session && <NavItem active={false} icon="bell" label="Notifications" badge={notificationBadges ? notificationCounts.mates : 0} onClick={()=>{
                 setNavOpen(false);
                 window.dispatchEvent(new Event("gamemate:open-notifications"));
               }} />}
@@ -1015,7 +1017,7 @@ function App() {
         <section className="gm-main">
           <header className="gm-topbar">
             <strong className="hb-section">{publicProfileUserId ? "Profil" : ({
-              home: "Accueil", play: "Jouer maintenant", mates: "Trouver des mates",
+              home: "Accueil", play: "Jouer maintenant", mates: "Trouver des joueurs",
               squads: "Squads", friends: "Amis", messages: "Messages",
               profile: "Mon profil", moderation: "Modération", shop: "Boutique", support: "Support", settings: "Paramètres",
             })[section]}</strong>
@@ -1038,6 +1040,8 @@ function App() {
               <UpdateCenter />
 
               <NotificationCenter
+                key={session?.user.id ?? "guest"}
+                onOpenInbox={() => { setMessageTargetUserId(null); navigateTo("messages"); }}
                 session={session}
                 totalCount={pendingFriendRequests + unreadMessages}
                 showBell={false}
@@ -1104,6 +1108,7 @@ function App() {
               aria-hidden={section !== "squads" || Boolean(publicProfileUserId)}
             >
               <SquadsPage
+                onAppearanceChange={setSquadLook}
                 key={session?.user.id ?? "guest"}
                 session={session}
                 onLogin={() => setShowLogin("login")}
@@ -1150,6 +1155,7 @@ function App() {
                 )}
                 {section === "home" && (
                   <CleanHome
+                    squadLook={squadLook}
                     session={session}
                     displayName={displayName}
                     userGames={userGames}
@@ -1404,7 +1410,6 @@ function App() {
           pendingFriendRequests={notificationBadges ? pendingFriendRequests : 0}
           unreadMessages={notificationBadges ? unreadMessages : 0}
           squadNotifications={notificationBadges ? notificationCounts.squads : 0}
-          mateNotifications={notificationBadges ? notificationCounts.mates : 0}
           openSupportTickets={notificationBadges ? openSupportTickets : 0}
           voiceSession={voiceSession}
           onClose={() => setShowQuickAccess(false)}
@@ -1424,7 +1429,7 @@ function App() {
           onNavigate={(nextSection) => {
             setShowQuickAccess(false);
             if (nextSection === "messages") setMessageTargetUserId(null);
-            if (nextSection === "mates" || nextSection === "squads") openSectionNotifications(nextSection);
+            if (nextSection === "squads") openSectionNotifications(nextSection);
             else navigateTo(nextSection);
           }}
         />
@@ -1451,7 +1456,6 @@ function QuickAccessModal({
   pendingFriendRequests,
   unreadMessages,
   squadNotifications,
-  mateNotifications,
   openSupportTickets,
   voiceSession,
   onClose,
@@ -1464,7 +1468,6 @@ function QuickAccessModal({
   pendingFriendRequests: number;
   unreadMessages: number;
   squadNotifications: number;
-  mateNotifications: number;
   openSupportTickets: number;
   voiceSession: VoiceSessionSnapshot | null;
   onClose: () => void;
@@ -1480,7 +1483,7 @@ function QuickAccessModal({
     const navigation: QuickAccessAction[] = [
       { id: "home", section: "home", icon: "home", label: "Accueil", description: "Tableau de bord personnalisé", keywords: "accueil dashboard maison" },
       { id: "play", section: "play", icon: "play", label: "Play Now", description: "Préparer une nouvelle session", keywords: "jouer recherche session rapide" },
-      { id: "mates", section: "mates", icon: "search", label: "Trouver des mates", description: "Matching et annonces en direct", keywords: "joueurs lfg matching recherche", badge: mateNotifications },
+      { id: "mates", section: "mates", icon: "search", label: "Trouver des joueurs", description: "Matching et annonces en direct", keywords: "joueurs lfg matching recherche" },
       { id: "squads", section: "squads", icon: "users", label: "Squads", description: "Groupe, chat, vocal et planning", keywords: "equipe groupe vocal planning", badge: squadNotifications },
       { id: "friends", section: "friends", icon: "user-check", label: "Amis", description: "Amis et demandes reçues", keywords: "amis demandes relations", badge: pendingFriendRequests },
       { id: "messages", section: "messages", icon: "message-circle", label: "Messages", description: "Conversations privées", keywords: "messages chat conversation", badge: unreadMessages },
@@ -1516,7 +1519,7 @@ function QuickAccessModal({
     }
 
     return navigation;
-  }, [connected, onLogin, onOpenVoice, openSupportTickets, pendingFriendRequests, unreadMessages, squadNotifications, mateNotifications, voiceSession]);
+  }, [connected, onLogin, onOpenVoice, openSupportTickets, pendingFriendRequests, unreadMessages, squadNotifications, voiceSession]);
 
   const filteredActions = useMemo(() => {
     const normalizedQuery = normalizeSearch(query.trim());
@@ -1642,6 +1645,7 @@ function NavItem({
 }
 
 function CleanHome({
+  squadLook,
   session,
   displayName,
   userGames,
@@ -1659,6 +1663,7 @@ function CleanHome({
   onOpenMessage,
   onProfile,
 }: {
+  squadLook: SquadLook | null;
   session: Session | null;
   displayName: string;
   userGames: UserGame[];
@@ -1679,6 +1684,7 @@ function CleanHome({
   if (session) {
     return (
       <HomeDashboard
+        squadLook={squadLook}
         session={session}
         displayName={displayName}
         userGames={userGames}

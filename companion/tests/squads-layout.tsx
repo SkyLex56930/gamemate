@@ -22,14 +22,12 @@ const members = ["Alex", "Nova", "Kiro", "Maya"].slice(0, opts.has("solo") ? 1 :
   friendship_status: "accepted",
   readiness: i === 1 ? "away" : "ready",
 }));
-const channels = ["Général", "Stratégie", "Escouade"]
-  .slice(0, opts.has("solo") ? 1 : 3)
-  .map((name, i) => ({
-    name: stress ? text.slice(0, 30) : name,
-    id: String(i),
-    is_default: !i,
-    channel_type: i === 2 ? "voice" : "text",
-  }));
+const channels = ["Général", "Stratégie", "Escouade"].slice(0, opts.has("solo") ? 1 : 3).map((name, i) => ({
+  name: stress ? text.slice(0, 30) : name,
+  id: String(i),
+  is_default: !i,
+  channel_type: i === 2 ? "voice" : "text",
+}));
 const messages = opts.has("solo")
   ? []
   : ["On part sur une classée ce soir ?", "Oui, je suis dispo après 20 h !"].map((body, i) => ({
@@ -93,14 +91,25 @@ const tables: Record<string, unknown> = {
 const feed: Record<string, () => void> = {};
 const noop = () => {};
 const calls: string[] = [];
-Object.assign(window, { calls, feed });
+Object.assign(window, { calls, feed, tables });
 Object.assign(supabase, {
   from(table: string) {
+    let patch: Record<string, unknown> | null = null;
+    let version: string | undefined;
     return {
+      insert(change: Record<string, unknown>) {
+        patch = change;
+        return this;
+      },
+      update(change: Record<string, unknown>) {
+        patch = change;
+        return this;
+      },
       select() {
         return this;
       },
-      eq() {
+      eq(key: string, value: string) {
+        if (key === "version") version = value;
         return this;
       },
       limit() {
@@ -119,6 +128,12 @@ Object.assign(supabase, {
         return this;
       },
       then(done: Function) {
+        if (table === "squad_appearance" && patch) {
+          const old = tables[table] as Record<string, unknown> | undefined;
+          if (!owner || opts.has("fail")) return done({ error: { code: "42501" } });
+          if (old?.version !== version) return done({ data: null, error: null });
+          tables[table] = { ...old, ...patch };
+        }
         done({ data: tables[table], error: null });
       },
     };
@@ -209,7 +224,15 @@ async function run() {
     }
   }
   host.style.width = "1120px";
+  tabs[6].click();
+  (await wait(".sq-scenes button:nth-child(3)")).click();
+  await wait('.sq-banner[data-art="true"]');
+  (await wait(".sq-studio footer .sq-primary")).click();
+  await wait(".sq-studio footer .sq-primary:disabled");
+  for (let i = 0; i < 60 && !tables.squad_appearance; i++) await new Promise((r) => setTimeout(r, 16));
+  if ((tables.squad_appearance as { preset?: string })?.preset !== "aurora") throw Error("design save");
   tabs[1].click();
+  await wait('.sq-banner[data-art="true"]');
   (await wait(".schedule-head-v12 button")).click();
   await wait(".schedule-modal-v12");
   (await wait(".schedule-modal-v12 header button")).click();

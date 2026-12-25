@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
+import { GameTile } from "../components/SessionKit";
 import LfgBoard from "../components/LfgBoard";
 import { Icon, type IconName } from "../components/Icon";
 import "./FindMatesPage.css";
@@ -394,14 +395,14 @@ export default function FindMatesPage({
           <strong>{selectedGame?.gameName ?? "Aucun jeu configuré"}</strong>
         </div>
         <div className="fmx-games">
-          {userGames.map((game, index) => (
+          {userGames.map((game) => (
             <button
               type="button"
               key={`${game.game_id}-${game.platform_id ?? "none"}`}
               className={userGameKey(game) === (selectedGame ? userGameKey(selectedGame) : "") ? "active" : ""}
               onClick={() => selectGame(game)}
             >
-              <span className={`fmx-game-art tone-${index % 4}`}>{game.gameName.slice(0, 2).toUpperCase()}</span>
+              <GameTile id={game.game_id} name={game.gameName} />
               <span><strong>{game.gameName}</strong><small>{game.platformName ?? "Plateforme inconnue"}</small></span>
               {game.is_primary ? <i>Principal</i> : null}
             </button>
@@ -522,7 +523,7 @@ export default function FindMatesPage({
               </label>
             ) : selectedGame ? (
               <span className="fmx-search-context">
-                <i>{selectedGame.gameName.slice(0, 2).toUpperCase()}</i>
+                <GameTile id={selectedGame.game_id} name={selectedGame.gameName} />
                 <span><small>RECHERCHE ACTUELLE</small><strong>{selectedGame.gameName}</strong></span>
               </span>
             ) : null}

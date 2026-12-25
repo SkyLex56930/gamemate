@@ -2,7 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { playNotificationSound } from "../lib/audio";
-import { desktopMessagePreviewEnabled, prepareNativeNotifications, showDesktopNotification } from "../lib/nativeNotifications";
+import {
+  desktopMessagePreviewEnabled,
+  prepareNativeNotifications,
+  showDesktopNotification,
+} from "../lib/nativeNotifications";
 import { Icon } from "./Icon";
 import "./NotificationCenter.css";
 
@@ -12,6 +16,7 @@ type Props = {
   showBell?: boolean;
   onCountsChange?: (counts: { squads: number; mates: number }) => void;
   onOpenFriends: () => void;
+  onOpenInbox: () => void;
   onOpenMessage: (userId: string) => void;
   onOpenSquads: () => void;
   onOpenFindMates: () => void;
@@ -100,6 +105,7 @@ type MessageNotification = {
   profile: Profile;
   count: number;
   preview: string;
+  alerts?: LfgNotification[];
 };
 
 type SquadNotification = {
@@ -144,6 +150,7 @@ type LfgNotification = {
   title: string;
   body: string;
   eventKind: string;
+  actorId: string | null;
   actor: Profile;
   actionTarget: string;
   metadata: Record<string, unknown>;
@@ -176,24 +183,76 @@ type NotificationItem =
   | GameSessionNotification
   | LfgNotification;
 
+function category(item: NotificationItem) {
+  if (item.kind === "message" || item.kind === "friend") return item.kind;
+  if (item.kind !== "lfg") return "play";
+  if (item.eventKind.startsWith("direct_call")) return "call";
+  if (item.eventKind.startsWith("friend_") || item.actionTarget === "friends") return "friend";
+  if (item.eventKind === "message_received" || item.actionTarget === "messages") return "message";
+  return "play";
+}
+
+function history(item: NotificationItem) {
+  if (item.kind === "message") return item.count === 0;
+  return item.kind === "lfg" && !!item.readAt;
+}
+
+// The activity feed mirrors direct messages and invitations. Keep one card per
+// conversation, with the original actionable requests (including deferred ones).
+function mergeActivity(messages: MessageNotification[], feed: LfgNotification[]): NotificationItem[] {
+  const conversations = new Map(
+    messages.map((item) => [item.profile.id, { ...item, alerts: [] as LfgNotification[] }]),
+  );
+  const other: NotificationItem[] = [];
+  for (const event of feed) {
+    if (["friend_request", "squad_invite"].includes(event.eventKind)) continue;
+    if (event.eventKind !== "message_received" || !event.actorId) {
+      other.push(event);
+      continue;
+    }
+    const existing = conversations.get(event.actorId);
+    if (existing) existing.alerts.push(event);
+    else
+      conversations.set(event.actorId, {
+        kind: "message",
+        id: event.actorId,
+        profile: event.actor,
+        createdAt: event.createdAt,
+        count: 0,
+        preview: event.body,
+        alerts: [event],
+      });
+  }
+  for (const chat of conversations.values()) {
+    chat.count = Math.max(chat.count, chat.alerts.filter((event) => !event.readAt).length);
+    other.push(chat);
+  }
+  return other;
+}
+
 export default function NotificationCenter({
   session,
   totalCount,
   showBell = true,
   onCountsChange,
   onOpenFriends,
+  onOpenInbox,
   onOpenMessage,
   onOpenSquads,
   onOpenFindMates,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("all");
-  useEffect(()=>{
-    if (!open) { setFilter("all"); return; }
-    const close = (e:KeyboardEvent)=>{if(e.key==="Escape")setOpen(false)};
-    document.addEventListener("keydown",close);
-    return ()=>document.removeEventListener("keydown",close);
-  },[open]);
+  const panel = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = panel.current;
+    if (!open || !dialog) {
+      setFilter("all");
+      return;
+    }
+    dialog.showModal();
+    return () => dialog.close();
+  }, [open]);
   const [view, setView] = useState<"now" | "later">("now");
   const [friendRequests, setFriendRequests] = useState<FriendNotification[]>([]);
   const [messageNotifications, setMessageNotifications] = useState<MessageNotification[]>([]);
@@ -209,7 +268,10 @@ export default function NotificationCenter({
   const [workingId, setWorkingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [acceptedFriend, setAcceptedFriend] = useState<Profile | null>(null);
-  const rootRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    listRef.current?.scrollTo(0, 0);
+  }, [filter, view]);
   const soundReadyRef = useRef(false);
   const previousTotalRef = useRef(0);
 
@@ -240,53 +302,43 @@ export default function NotificationCenter({
       return;
     }
 
-    const [inviteResult, sessionResult, scheduledResult, deferredResult, friendResult, lfgCountResult] = await Promise.all([
-      supabase
-        .from("squad_invites")
-        .select("id")
-        .eq("recipient_id", userId)
-        .eq("status", "pending"),
-      supabase
-        .from("squad_session_notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("recipient_id", userId)
-        .is("read_at", null),
-      supabase
-        .from("squad_scheduled_session_notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("recipient_id", userId)
-        .is("read_at", null),
-      supabase
-        .from("deferred_social_actions")
-        .select("kind, source_id")
-        .eq("user_id", userId),
-      supabase
-        .from("friendships")
-        .select("id")
-        .eq("addressee_id", userId)
-        .eq("status", "pending"),
-      supabase.rpc("get_unread_notification_count_v9"),
-    ]);
+    const [inviteResult, sessionResult, scheduledResult, deferredResult, friendResult, lfgCountResult] =
+      await Promise.all([
+        supabase.from("squad_invites").select("id").eq("recipient_id", userId).eq("status", "pending"),
+        supabase
+          .from("squad_session_notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("recipient_id", userId)
+          .is("read_at", null),
+        supabase
+          .from("squad_scheduled_session_notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("recipient_id", userId)
+          .is("read_at", null),
+        supabase.from("deferred_social_actions").select("kind, source_id").eq("user_id", userId),
+        supabase.from("friendships").select("id").eq("addressee_id", userId).eq("status", "pending"),
+        supabase.rpc("get_unread_notification_count_v9"),
+      ]);
 
     if (!inviteResult.error && !deferredResult.error && !friendResult.error) {
       const deferred = (deferredResult.data ?? []) as Pick<DeferredSocialAction, "kind" | "source_id">[];
       const deferredFriendIds = new Set(
-        deferred.filter((row) => row.kind === "friend_request").map((row) => row.source_id)
+        deferred.filter((row) => row.kind === "friend_request").map((row) => row.source_id),
       );
       const deferredSquadIds = new Set(
-        deferred.filter((row) => row.kind === "squad_invite").map((row) => row.source_id)
+        deferred.filter((row) => row.kind === "squad_invite").map((row) => row.source_id),
       );
       const activeSquadInvites = (inviteResult.data ?? []).filter(
-        (invite) => !deferredSquadIds.has(invite.id)
+        (invite) => !deferredSquadIds.has(invite.id),
       ).length;
-      const activeDeferredFriendCount = (friendResult.data ?? []).filter(
-        (request) => deferredFriendIds.has(request.id)
+      const activeDeferredFriendCount = (friendResult.data ?? []).filter((request) =>
+        deferredFriendIds.has(request.id),
       ).length;
       setDeferredFriendCount(activeDeferredFriendCount);
       setSquadCount(
-        activeSquadInvites
-        + (sessionResult.error ? 0 : sessionResult.count ?? 0)
-        + (scheduledResult.error ? 0 : scheduledResult.count ?? 0)
+        activeSquadInvites +
+          (sessionResult.error ? 0 : (sessionResult.count ?? 0)) +
+          (scheduledResult.error ? 0 : (scheduledResult.count ?? 0)),
       );
     }
 
@@ -316,56 +368,68 @@ export default function NotificationCenter({
     setLoading(true);
     setError("");
 
-    const [friendshipsResult, conversationsResult, squadInvitesResult, gameSessionsResult, scheduledSessionsResult, deferredResult, lfgResult] =
-      await Promise.all([
-        supabase
-          .from("friendships")
-          .select("id, requester_id, addressee_id, status, created_at")
-          .eq("addressee_id", userId)
-          .eq("status", "pending")
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("conversations")
-          .select("id, user_a, user_b")
-          .or(`user_a.eq.${userId},user_b.eq.${userId}`),
-        supabase
-          .from("squad_invites")
-          .select("id, squad_id, sender_id, recipient_id, status, created_at")
-          .eq("recipient_id", userId)
-          .eq("status", "pending")
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("squad_session_notifications")
-          .select("id, squad_id, session_id, recipient_id, kind, title, message, read_at, created_at")
-          .eq("recipient_id", userId)
-          .is("read_at", null)
-          .order("created_at", { ascending: false })
-          .limit(20),
-        supabase
-          .from("squad_scheduled_session_notifications")
-          .select("id, squad_id, scheduled_session_id, recipient_id, kind, title, message, read_at, created_at")
-          .eq("recipient_id", userId)
-          .is("read_at", null)
-          .order("created_at", { ascending: false })
-          .limit(20),
-        supabase
-          .from("deferred_social_actions")
-          .select("id, kind, source_id, deferred_at")
-          .eq("user_id", userId)
-          .order("deferred_at", { ascending: false }),
-        supabase.rpc("get_my_notifications_v9", {
-          p_limit: 30,
-          p_before: null,
-        }),
-      ]);
+    const [
+      friendshipsResult,
+      conversationsResult,
+      squadInvitesResult,
+      gameSessionsResult,
+      scheduledSessionsResult,
+      deferredResult,
+      lfgResult,
+    ] = await Promise.all([
+      supabase
+        .from("friendships")
+        .select("id, requester_id, addressee_id, status, created_at")
+        .eq("addressee_id", userId)
+        .eq("status", "pending")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("conversations")
+        .select("id, user_a, user_b")
+        .or(`user_a.eq.${userId},user_b.eq.${userId}`),
+      supabase
+        .from("squad_invites")
+        .select("id, squad_id, sender_id, recipient_id, status, created_at")
+        .eq("recipient_id", userId)
+        .eq("status", "pending")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("squad_session_notifications")
+        .select("id, squad_id, session_id, recipient_id, kind, title, message, read_at, created_at")
+        .eq("recipient_id", userId)
+        .is("read_at", null)
+        .order("created_at", { ascending: false })
+        .limit(20),
+      supabase
+        .from("squad_scheduled_session_notifications")
+        .select("id, squad_id, scheduled_session_id, recipient_id, kind, title, message, read_at, created_at")
+        .eq("recipient_id", userId)
+        .is("read_at", null)
+        .order("created_at", { ascending: false })
+        .limit(20),
+      supabase
+        .from("deferred_social_actions")
+        .select("id, kind, source_id, deferred_at")
+        .eq("user_id", userId)
+        .order("deferred_at", { ascending: false }),
+      supabase.rpc("get_my_notifications_v9", {
+        p_limit: 100,
+        p_before: null,
+      }),
+    ]);
 
-    if (friendshipsResult.error || conversationsResult.error || squadInvitesResult.error || deferredResult.error) {
+    if (
+      friendshipsResult.error ||
+      conversationsResult.error ||
+      squadInvitesResult.error ||
+      deferredResult.error
+    ) {
       console.error(
         "Notifications:",
         friendshipsResult.error,
         conversationsResult.error,
         squadInvitesResult.error,
-        deferredResult.error
+        deferredResult.error,
       );
       setError("Impossible de charger toutes les notifications.");
       setLoading(false);
@@ -383,24 +447,22 @@ export default function NotificationCenter({
     const scheduledSessionRows = scheduledSessionsResult.error
       ? []
       : ((scheduledSessionsResult.data ?? []) as ScheduledSessionNotificationRow[]);
-    const lfgRows = lfgResult.error
-      ? []
-      : ((lfgResult.data ?? []) as LfgNotificationRow[]);
+    const lfgRows = lfgResult.error ? [] : ((lfgResult.data ?? []) as LfgNotificationRow[]);
 
     if (lfgResult.error) {
       console.error("Notifications LFG:", lfgResult.error);
     }
     const deferredFriendIds = new Set(
-      deferredRows.filter((row) => row.kind === "friend_request").map((row) => row.source_id)
+      deferredRows.filter((row) => row.kind === "friend_request").map((row) => row.source_id),
     );
     const deferredSquadIds = new Set(
-      deferredRows.filter((row) => row.kind === "squad_invite").map((row) => row.source_id)
+      deferredRows.filter((row) => row.kind === "squad_invite").map((row) => row.source_id),
     );
     setDeferredFriendCount(friendships.filter((request) => deferredFriendIds.has(request.id)).length);
     setSquadCount(
-      squadInvites.filter((invite) => !deferredSquadIds.has(invite.id)).length
-      + gameSessionRows.length
-      + scheduledSessionRows.length
+      squadInvites.filter((invite) => !deferredSquadIds.has(invite.id)).length +
+        gameSessionRows.length +
+        scheduledSessionRows.length,
     );
 
     const conversationIds = conversations.map((conversation) => conversation.id);
@@ -430,7 +492,7 @@ export default function NotificationCenter({
         ...friendships.map((request) => request.requester_id),
         ...unreadMessages.map((message) => message.sender_id),
         ...squadInvites.map((invite) => invite.sender_id),
-      ])
+      ]),
     );
 
     let profileMap = new Map<string, Profile>();
@@ -448,9 +510,7 @@ export default function NotificationCenter({
         return;
       }
 
-      profileMap = new Map(
-        ((profiles ?? []) as Profile[]).map((profile) => [profile.id, profile])
-      );
+      profileMap = new Map(((profiles ?? []) as Profile[]).map((profile) => [profile.id, profile]));
     }
 
     const squadIds = Array.from(new Set(squadInvites.map((invite) => invite.squad_id)));
@@ -463,9 +523,7 @@ export default function NotificationCenter({
         .in("id", squadIds);
 
       if (!squadsError) {
-        squadMap = new Map(
-          ((squads ?? []) as SquadMeta[]).map((squad) => [squad.id, squad])
-        );
+        squadMap = new Map(((squads ?? []) as SquadMeta[]).map((squad) => [squad.id, squad]));
       }
     }
 
@@ -492,10 +550,7 @@ export default function NotificationCenter({
     setFriendRequests(activeFriendItems);
     setLaterFriendRequests(deferredFriendItems);
 
-    const groupedMessages = new Map<
-      string,
-      { profile: Profile; count: number; latest: Message }
-    >();
+    const groupedMessages = new Map<string, { profile: Profile; count: number; latest: Message }>();
 
     for (const message of unreadMessages) {
       const profile = profileMap.get(message.sender_id);
@@ -522,7 +577,7 @@ export default function NotificationCenter({
         profile: group.profile,
         count: group.count,
         preview: group.latest.body,
-      }))
+      })),
     );
 
     const activeSquadItems: SquadNotification[] = [];
@@ -550,28 +605,26 @@ export default function NotificationCenter({
     setSquadNotifications(activeSquadItems);
     setLaterSquadNotifications(deferredSquadItems);
 
-    setGameSessionNotifications(
-      [
-        ...gameSessionRows.map((notification) => ({
-          kind: "game_session" as const,
-          id: notification.id,
-          createdAt: notification.created_at,
-          squadId: notification.squad_id,
-          title: notification.title,
-          message: notification.message,
-          targetTab: "session" as const,
-        })),
-        ...scheduledSessionRows.map((notification) => ({
-          kind: "game_session" as const,
-          id: notification.id,
-          createdAt: notification.created_at,
-          squadId: notification.squad_id,
-          title: notification.title,
-          message: notification.message,
-          targetTab: "planning" as const,
-        })),
-      ]
-    );
+    setGameSessionNotifications([
+      ...gameSessionRows.map((notification) => ({
+        kind: "game_session" as const,
+        id: notification.id,
+        createdAt: notification.created_at,
+        squadId: notification.squad_id,
+        title: notification.title,
+        message: notification.message,
+        targetTab: "session" as const,
+      })),
+      ...scheduledSessionRows.map((notification) => ({
+        kind: "game_session" as const,
+        id: notification.id,
+        createdAt: notification.created_at,
+        squadId: notification.squad_id,
+        title: notification.title,
+        message: notification.message,
+        targetTab: "planning" as const,
+      })),
+    ]);
 
     setLfgNotifications(
       lfgRows.map((notification) => ({
@@ -581,6 +634,7 @@ export default function NotificationCenter({
         title: notification.title,
         body: notification.body,
         eventKind: notification.kind,
+        actorId: notification.actor_id,
         actor: {
           id: notification.actor_id ?? notification.notification_id,
           username: notification.actor_username,
@@ -590,7 +644,7 @@ export default function NotificationCenter({
         actionTarget: notification.action_target,
         metadata: notification.metadata ?? {},
         readAt: notification.read_at,
-      }))
+      })),
     );
 
     const liveDeferredKeys = new Set([
@@ -601,11 +655,7 @@ export default function NotificationCenter({
       .filter((row) => !liveDeferredKeys.has(`${row.kind}:${row.source_id}`))
       .map((row) => row.id);
     if (staleQueueIds.length > 0) {
-      void supabase
-        .from("deferred_social_actions")
-        .delete()
-        .eq("user_id", userId)
-        .in("id", staleQueueIds);
+      void supabase.from("deferred_social_actions").delete().eq("user_id", userId).in("id", staleQueueIds);
     }
 
     setLoading(false);
@@ -647,7 +697,11 @@ export default function NotificationCenter({
     if (!userId) return;
     let active = true;
 
-    async function notifyFromPlayer(actorId: string, title: (name: string) => string, body: (name: string) => string) {
+    async function notifyFromPlayer(
+      actorId: string,
+      title: (name: string) => string,
+      body: (name: string) => string,
+    ) {
       const { data } = await supabase
         .from("profiles")
         .select("display_name, username")
@@ -666,7 +720,11 @@ export default function NotificationCenter({
         if (payload.eventType !== "INSERT") return;
         const row = payload.new as Friendship;
         if (row.addressee_id === userId && row.status === "pending") {
-          void notifyFromPlayer(row.requester_id, () => "Demande d’ami HUSHBACK", (name) => `${name} veut t’ajouter en ami.`);
+          void notifyFromPlayer(
+            row.requester_id,
+            () => "Demande d’ami HUSHBACK",
+            (name) => `${name} veut t’ajouter en ami.`,
+          );
         }
       })
       .subscribe();
@@ -684,9 +742,20 @@ export default function NotificationCenter({
             .select("user_a, user_b")
             .eq("id", row.conversation_id)
             .maybeSingle();
-          if (!active || error || !conversation || (conversation.user_a !== userId && conversation.user_b !== userId)) return;
-          void notifyFromPlayer(row.sender_id, (name) => `Message de ${name}`, () =>
-            desktopMessagePreviewEnabled() && row.body?.trim() ? row.body.trim().slice(0, 160) : "Tu as reçu un nouveau message."
+          if (
+            !active ||
+            error ||
+            !conversation ||
+            (conversation.user_a !== userId && conversation.user_b !== userId)
+          )
+            return;
+          void notifyFromPlayer(
+            row.sender_id,
+            (name) => `Message de ${name}`,
+            () =>
+              desktopMessagePreviewEnabled() && row.body?.trim()
+                ? row.body.trim().slice(0, 160)
+                : "Tu as reçu un nouveau message.",
           );
         })();
       })
@@ -700,7 +769,11 @@ export default function NotificationCenter({
         if (payload.eventType !== "INSERT") return;
         const row = payload.new as SquadInvite;
         if (row.recipient_id === userId && row.status === "pending") {
-          void notifyFromPlayer(row.sender_id, () => "Invitation HUSHBACK", (name) => `${name} t’invite dans un squad.`);
+          void notifyFromPlayer(
+            row.sender_id,
+            () => "Invitation HUSHBACK",
+            (name) => `${name} t’invite dans un squad.`,
+          );
         }
       })
       .subscribe();
@@ -720,9 +793,10 @@ export default function NotificationCenter({
           if (open) void loadNotifications();
           if (payload.eventType === "INSERT") {
             const row = payload.new as SquadSessionNotificationRow;
-            if (row.recipient_id === userId) void showDesktopNotification({ title: row.title, body: row.message });
+            if (row.recipient_id === userId)
+              void showDesktopNotification({ title: row.title, body: row.message });
           }
-        }
+        },
       )
       .subscribe();
 
@@ -741,9 +815,10 @@ export default function NotificationCenter({
           if (open) void loadNotifications();
           if (payload.eventType === "INSERT") {
             const row = payload.new as ScheduledSessionNotificationRow;
-            if (row.recipient_id === userId) void showDesktopNotification({ title: row.title, body: row.message });
+            if (row.recipient_id === userId)
+              void showDesktopNotification({ title: row.title, body: row.message });
           }
-        }
+        },
       )
       .subscribe();
 
@@ -759,10 +834,11 @@ export default function NotificationCenter({
         () => {
           void loadSquadCount();
           if (open) void loadNotifications();
-        }
+        },
       )
       .subscribe();
 
+    let feedTimer: number | undefined;
     const lfgNotificationChannel = supabase
       .channel(`global-notifications-lfg:${userId}`)
       .on(
@@ -774,13 +850,22 @@ export default function NotificationCenter({
           filter: `recipient_id=eq.${userId}`,
         },
         (payload) => {
-          void loadSquadCount();
-          if (open) void loadNotifications();
+          window.clearTimeout(feedTimer);
+          feedTimer = window.setTimeout(() => {
+            if (!active) return;
+            void loadSquadCount();
+            if (open) void loadNotifications();
+          }, 240);
           if (payload.eventType === "INSERT") {
             const row = payload.new as LfgNotificationRow & { recipient_id: string };
-            if (row.recipient_id === userId) void showDesktopNotification({ title: row.title, body: row.body });
+            // These three already have dedicated handlers that respect preview settings.
+            if (
+              row.recipient_id === userId &&
+              !["message_received", "friend_request", "squad_invite"].includes(row.kind)
+            )
+              void showDesktopNotification({ title: row.title, body: row.body });
           }
-        }
+        },
       )
       .subscribe();
 
@@ -792,42 +877,32 @@ export default function NotificationCenter({
       void supabase.removeChannel(gameSessionChannel);
       void supabase.removeChannel(scheduledSessionChannel);
       void supabase.removeChannel(deferredChannel);
+      window.clearTimeout(feedTimer);
       void supabase.removeChannel(lfgNotificationChannel);
     };
   }, [userId, open, loadNotifications, loadSquadCount]);
-
-  useEffect(() => {
-    function onPointerDown(event: MouseEvent) {
-      if (open && rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", onPointerDown);
-    return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [open]);
 
   const items = useMemo<NotificationItem[]>(
     () =>
       [
         ...friendRequests,
-        ...messageNotifications,
+        ...mergeActivity(messageNotifications, lfgNotifications),
         ...squadNotifications,
         ...gameSessionNotifications,
-        ...lfgNotifications,
-      ]
-        .sort(
-          (a, b) =>
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        )
-        .slice(0, 30),
-    [friendRequests, messageNotifications, squadNotifications, gameSessionNotifications, lfgNotifications]
+      ].sort(
+        (a, b) =>
+          Number(history(a)) - Number(history(b)) ||
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      ),
+    [friendRequests, messageNotifications, squadNotifications, gameSessionNotifications, lfgNotifications],
   );
 
   const laterItems = useMemo<DeferredNotificationItem[]>(
-    () => [...laterFriendRequests, ...laterSquadNotifications]
-      .sort((a, b) => new Date(b.deferredAt).getTime() - new Date(a.deferredAt).getTime()),
-    [laterFriendRequests, laterSquadNotifications]
+    () =>
+      [...laterFriendRequests, ...laterSquadNotifications].sort(
+        (a, b) => new Date(b.deferredAt).getTime() - new Date(a.deferredAt).getTime(),
+      ),
+    [laterFriendRequests, laterSquadNotifications],
   );
 
   async function clearDeferred(kind: DeferredSocialAction["kind"], sourceId: string) {
@@ -906,19 +981,16 @@ export default function NotificationCenter({
   async function respondSquadInvite(id: string, accept: boolean) {
     setWorkingId(id);
     setError("");
-    const { error: responseError } = await supabase.rpc(
-      "respond_to_squad_invite",
-      {
-        p_invite_id: id,
-        p_accept: accept,
-      }
-    );
+    const { error: responseError } = await supabase.rpc("respond_to_squad_invite", {
+      p_invite_id: id,
+      p_accept: accept,
+    });
 
     if (responseError) {
       setError(
         responseError.message.includes("already_in_active_squad")
           ? "Tu es déjà dans une squad active."
-          : "Impossible de répondre à l’invitation."
+          : "Impossible de répondre à l’invitation.",
       );
     } else {
       await clearDeferred("squad_invite", id);
@@ -937,9 +1009,8 @@ export default function NotificationCenter({
 
   async function openGameSessionNotification(item: GameSessionNotification) {
     setWorkingId(item.id);
-    const table = item.targetTab === "planning"
-      ? "squad_scheduled_session_notifications"
-      : "squad_session_notifications";
+    const table =
+      item.targetTab === "planning" ? "squad_scheduled_session_notifications" : "squad_session_notifications";
     const { error: updateError } = await supabase
       .from(table)
       .update({ read_at: new Date().toISOString() })
@@ -951,9 +1022,7 @@ export default function NotificationCenter({
       setOpen(false);
       await loadSquadCount();
       sessionStorage.setItem("gamemate-open-squad-tab", item.targetTab);
-      window.dispatchEvent(
-        new CustomEvent("gamemate:open-squad-tab", { detail: item.targetTab })
-      );
+      window.dispatchEvent(new CustomEvent("gamemate:open-squad-tab", { detail: item.targetTab }));
       onOpenSquads();
     }
 
@@ -976,8 +1045,8 @@ export default function NotificationCenter({
     const readAt = new Date().toISOString();
     setLfgNotifications((current) =>
       current.map((notification) =>
-        notification.id === item.id ? { ...notification, readAt } : notification
-      )
+        notification.id === item.id ? { ...notification, readAt } : notification,
+      ),
     );
     setLfgCount((current) => Math.max(0, current - 1));
     return true;
@@ -991,13 +1060,15 @@ export default function NotificationCenter({
     if (canOpen) {
       setOpen(false);
 
-      if (item.actionTarget === "squad") {
+      if (item.actionTarget === "friends") {
+        onOpenFriends();
+      } else if (item.actionTarget === "squad") {
         onOpenSquads();
       } else if (item.actionTarget === "messages") {
-        const callerId = typeof item.metadata.caller_id === "string"
-          ? item.metadata.caller_id
-          : item.actor.id;
-        onOpenMessage(callerId);
+        const callerId =
+          typeof item.metadata.caller_id === "string" ? item.metadata.caller_id : item.actor.id;
+        if (item.actorId || callerId !== item.id) onOpenMessage(callerId);
+        else onOpenInbox();
       } else {
         sessionStorage.setItem("gamemate-find-mates-mode", "live");
         window.dispatchEvent(new CustomEvent("gamemate:open-lfg"));
@@ -1017,13 +1088,11 @@ export default function NotificationCenter({
 
     if (readError) {
       console.error("Notifications LFG / tout lire:", readError);
-      setError("Impossible de marquer les notifications LFG comme lues.");
+      setError("Impossible de marquer les alertes comme lues.");
     } else {
       const readAt = new Date().toISOString();
       setLfgNotifications((current) =>
-        current.map((notification) =>
-          notification.readAt ? notification : { ...notification, readAt }
-        )
+        current.map((notification) => (notification.readAt ? notification : { ...notification, readAt })),
       );
       setLfgCount(0);
     }
@@ -1031,47 +1100,89 @@ export default function NotificationCenter({
     setWorkingId(null);
   }
 
-  const visible = items.filter(item=>filter==="all" || (filter==="play" ? ["game_session","lfg","squad"].includes(item.kind) : item.kind===filter));
+  const visible = items.filter((item) => filter === "all" || category(item) === filter);
+  const pending = items.filter((item) => !history(item)).length;
+  function openConversation(item: MessageNotification) {
+    setOpen(false);
+    onOpenMessage(item.profile.id);
+    // Mark only alerts for this conversation. The inbox handles actual message reads.
+    const unread = item.alerts?.filter((event) => !event.readAt) ?? [];
+    if (unread.length)
+      void (async () => {
+        for (let i = 0; i < unread.length; i += 5) {
+          await Promise.all(
+            unread
+              .slice(i, i + 5)
+              .map((event) => supabase.rpc("mark_notification_read_v9", { p_notification_id: event.id })),
+          );
+        }
+        await loadSquadCount();
+      })();
+  }
   if (!session) return null;
 
   return (
-    <div className="notification-center" ref={rootRef}>
-      {showBell && <button
-        type="button"
-        className={`notification-bell ${open ? "active" : ""}`}
-        aria-label="Notifications"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => {
-          if (!value) setAcceptedFriend(null);
-          return !value;
-        })}
-      >
-        <BellIcon />
-        {effectiveTotal > 0 && (
-          <span className="notification-badge">
-            {effectiveTotal > 99 ? "99+" : effectiveTotal}
-          </span>
-        )}
-      </button>}
+    <div className="notification-center">
+      {showBell && (
+        <button
+          type="button"
+          className={`notification-bell ${open ? "active" : ""}`}
+          aria-label="Notifications"
+          aria-expanded={open}
+          onClick={() =>
+            setOpen((value) => {
+              if (!value) setAcceptedFriend(null);
+              return !value;
+            })
+          }
+        >
+          <BellIcon />
+          {effectiveTotal > 0 && (
+            <span className="notification-badge">{effectiveTotal > 99 ? "99+" : effectiveTotal}</span>
+          )}
+        </button>
+      )}
 
       {open && (
-        <section className="notification-panel">
+        <dialog
+          ref={panel}
+          className="notification-panel"
+          aria-label="Notifications"
+          onCancel={() => setOpen(false)}
+          onClick={(event) => {
+            if (event.target !== event.currentTarget) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            if (
+              event.clientX < rect.left ||
+              event.clientY < rect.top ||
+              event.clientX > rect.right ||
+              event.clientY > rect.bottom
+            )
+              setOpen(false);
+          }}
+        >
           <header className="notification-panel-head">
             <div>
-              <span>ACTIVITÉ HUSHBACK</span>
+              <span>
+                <Icon name="bell" size={14} /> Centre d’activité
+              </span>
               <h2>Notifications</h2>
             </div>
             <div className="notification-head-actions">
               {lfgCount > 0 && (
                 <button
                   type="button"
+                  aria-label="Marquer les alertes comme lues"
+                  title="Marquer les alertes comme lues sans accepter les invitations ni ouvrir les messages"
                   disabled={workingId === "lfg-all"}
                   onClick={() => void markAllLfgNotificationsRead()}
                 >
-                  Lire les annonces
+                  <Icon name="check" size={15} /> Marquer comme lu
                 </button>
               )}
-              <button type="button" aria-label="Fermer les notifications" onClick={()=>setOpen(false)}><Icon name="close" size={18}/></button>
+              <button type="button" aria-label="Fermer les notifications" onClick={() => setOpen(false)}>
+                <Icon name="close" size={18} />
+              </button>
             </div>
           </header>
 
@@ -1083,7 +1194,7 @@ export default function NotificationCenter({
               className={view === "now" ? "active" : ""}
               onClick={() => setView("now")}
             >
-              Maintenant <b>{effectiveTotal}</b>
+              Récentes {pending > 0 && <b>{pending}</b>}
             </button>
             <button
               type="button"
@@ -1092,28 +1203,46 @@ export default function NotificationCenter({
               className={view === "later" ? "active" : ""}
               onClick={() => setView("later")}
             >
-              Après ma game <b>{laterCount}</b>
+              Plus tard {laterCount > 0 && <b>{laterCount}</b>}
             </button>
           </div>
 
           {error && <div className="notification-error">{error}</div>}
           {acceptedFriend && (
             <div className="notification-success">
-              <span><strong>{profileName(acceptedFriend)}</strong> est maintenant dans tes amis.</span>
-              <button type="button" onClick={() => {
-                setOpen(false);
-                onOpenMessage(acceptedFriend.id);
-              }}>Message</button>
+              <span>
+                <strong>{profileName(acceptedFriend)}</strong> est maintenant dans tes amis.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenMessage(acceptedFriend.id);
+                }}
+              >
+                Message
+              </button>
             </div>
           )}
 
-          {view==="now" && (items.length>0 || filter!=="all") && <div className="hub-tabs">
-            {["Tout","Amis","Messages","Parties"].map((label,i)=>{
-              const key=["all","friend","message","play"][i];
-              return <button type="button" key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}</button>;
-            })}
-          </div>}
-          <div className="notification-list">
+          {view === "now" && (items.length > 0 || filter !== "all") && (
+            <div className="hub-tabs">
+              {["Tout", "Amis", "Messages", "Appels", "Parties"].map((label, i) => {
+                const key = ["all", "friend", "message", "call", "play"][i];
+                return (
+                  <button
+                    type="button"
+                    key={key}
+                    aria-pressed={filter === key}
+                    onClick={() => setFilter(key)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="notification-list" ref={listRef}>
             {loading ? (
               <div className="notification-empty">
                 <span className="notification-loader" />
@@ -1122,115 +1251,139 @@ export default function NotificationCenter({
             ) : view === "now" ? (
               visible.length === 0 ? (
                 <div className="notification-empty">
-                  <div className="notification-empty-icon"><Icon name="check" /></div>
+                  <div className="notification-empty-icon">
+                    <Icon name="check" />
+                  </div>
                   <strong>Tout est calme.</strong>
                   <p>Aucune notification dans cette catégorie.</p>
                 </div>
-              ) : visible.map((item) => {
-                if (item.kind === "friend") {
-                  return (
-                    <FriendItem
-                      key={`friend-${item.id}`}
-                      item={item}
-                      working={workingId === item.id}
-                      onAccept={() => void respondFriendRequest(item, true)}
-                      onReject={() => void respondFriendRequest(item, false)}
-                      onLater={() => void deferNotification("friend_request", item.id)}
-                      onOpen={() => {
-                        setOpen(false);
-                        onOpenFriends();
-                      }}
-                    />
-                  );
-                }
+              ) : (
+                visible.flatMap((item, i) => {
+                  const label = history(item) ? "Historique" : "À voir";
+                  const head =
+                    i === 0 || history(visible[i - 1]) !== history(item) ? (
+                      <h3 key={label} className="activity-label">
+                        {label}
+                      </h3>
+                    ) : null;
+                  const render = () => {
+                    if (item.kind === "friend") {
+                      return (
+                        <FriendItem
+                          key={`friend-${item.id}`}
+                          item={item}
+                          working={workingId === item.id}
+                          onAccept={() => void respondFriendRequest(item, true)}
+                          onReject={() => void respondFriendRequest(item, false)}
+                          onLater={() => void deferNotification("friend_request", item.id)}
+                          onOpen={() => {
+                            setOpen(false);
+                            onOpenFriends();
+                          }}
+                        />
+                      );
+                    }
 
-                if (item.kind === "squad") {
-                  return (
-                    <SquadItem
-                      key={`squad-${item.id}`}
-                      item={item}
-                      working={workingId === item.id}
-                      onAccept={() => void respondSquadInvite(item.id, true)}
-                      onReject={() => void respondSquadInvite(item.id, false)}
-                      onLater={() => void deferNotification("squad_invite", item.id)}
-                      onOpen={() => {
-                        setOpen(false);
-                        onOpenSquads();
-                      }}
-                    />
-                  );
-                }
+                    if (item.kind === "squad") {
+                      return (
+                        <SquadItem
+                          key={`squad-${item.id}`}
+                          item={item}
+                          working={workingId === item.id}
+                          onAccept={() => void respondSquadInvite(item.id, true)}
+                          onReject={() => void respondSquadInvite(item.id, false)}
+                          onLater={() => void deferNotification("squad_invite", item.id)}
+                          onOpen={() => {
+                            setOpen(false);
+                            onOpenSquads();
+                          }}
+                        />
+                      );
+                    }
 
-                if (item.kind === "game_session") {
-                  return (
-                    <GameSessionItem
-                      key={`game-session-${item.id}`}
-                      item={item}
-                      working={workingId === item.id}
-                      onOpen={() => void openGameSessionNotification(item)}
-                    />
-                  );
-                }
+                    if (item.kind === "game_session") {
+                      return (
+                        <GameSessionItem
+                          key={`game-session-${item.id}`}
+                          item={item}
+                          working={workingId === item.id}
+                          onOpen={() => void openGameSessionNotification(item)}
+                        />
+                      );
+                    }
 
-                if (item.kind === "lfg") {
-                  return (
-                    <LfgItem
-                      key={`lfg-${item.id}`}
-                      item={item}
-                      working={workingId === item.id}
-                      onOpen={() => void openLfgNotification(item)}
-                    />
-                  );
-                }
+                    if (item.kind === "lfg") {
+                      return (
+                        <LfgItem
+                          key={`lfg-${item.id}`}
+                          item={item}
+                          working={workingId === item.id}
+                          onOpen={() => void openLfgNotification(item)}
+                        />
+                      );
+                    }
 
-                return (
-                  <MessageItem
-                    key={`message-${item.id}`}
-                    item={item}
-                    onOpen={() => {
-                      setOpen(false);
-                      onOpenMessage(item.profile.id);
-                    }}
-                  />
-                );
-              })
+                    return (
+                      <MessageItem
+                        key={`message-${item.id}`}
+                        item={item}
+                        onOpen={() => openConversation(item)}
+                      />
+                    );
+                  };
+                  return [head, render()];
+                })
+              )
             ) : laterItems.length === 0 ? (
               <div className="notification-empty later">
-                <div className="notification-empty-icon">☾</div>
+                <div className="notification-empty-icon">
+                  <Icon name="clock" />
+                </div>
                 <strong>Rien pour plus tard.</strong>
                 <p>Les invitations mises de côté apparaîtront ici.</p>
               </div>
-            ) : laterItems.map((item) => item.kind === "friend" ? (
-              <FriendItem
-                key={`later-friend-${item.queueId}`}
-                item={item}
-                working={workingId === item.id || workingId === item.queueId}
-                onAccept={() => void respondFriendRequest(item, true)}
-                onReject={() => void respondFriendRequest(item, false)}
-                onRestore={() => void restoreNotification(item.queueId)}
-                onOpen={() => {
-                  setOpen(false);
-                  onOpenFriends();
-                }}
-              />
             ) : (
-              <SquadItem
-                key={`later-squad-${item.queueId}`}
-                item={item}
-                working={workingId === item.id || workingId === item.queueId}
-                onAccept={() => void respondSquadInvite(item.id, true)}
-                onReject={() => void respondSquadInvite(item.id, false)}
-                onRestore={() => void restoreNotification(item.queueId)}
-                onOpen={() => {
-                  setOpen(false);
-                  onOpenSquads();
-                }}
-              />
-            ))}
+              laterItems.map((item) =>
+                item.kind === "friend" ? (
+                  <FriendItem
+                    key={`later-friend-${item.queueId}`}
+                    item={item}
+                    working={workingId === item.id || workingId === item.queueId}
+                    onAccept={() => void respondFriendRequest(item, true)}
+                    onReject={() => void respondFriendRequest(item, false)}
+                    onRestore={() => void restoreNotification(item.queueId)}
+                    onOpen={() => {
+                      setOpen(false);
+                      onOpenFriends();
+                    }}
+                  />
+                ) : (
+                  <SquadItem
+                    key={`later-squad-${item.queueId}`}
+                    item={item}
+                    working={workingId === item.id || workingId === item.queueId}
+                    onAccept={() => void respondSquadInvite(item.id, true)}
+                    onReject={() => void respondSquadInvite(item.id, false)}
+                    onRestore={() => void restoreNotification(item.queueId)}
+                    onOpen={() => {
+                      setOpen(false);
+                      onOpenSquads();
+                    }}
+                  />
+                ),
+              )
+            )}
           </div>
 
           <footer className="notification-panel-foot four">
-            <button type="button" onClick={() => { setOpen(false); onOpenFriends(); }}>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onOpenFriends();
+              }}
+            >
+              <Icon name="user-check" size={15} />
               Amis
             </button>
             <button
@@ -1242,26 +1395,31 @@ export default function NotificationCenter({
                 onOpenFindMates();
               }}
             >
+              <Icon name="activity" size={15} />
               Annonces
             </button>
-            <button type="button" onClick={() => { setOpen(false); onOpenSquads(); }}>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onOpenSquads();
+              }}
+            >
+              <Icon name="users" size={15} />
               Squads
             </button>
             <button
               type="button"
-              disabled={messageNotifications.length === 0}
               onClick={() => {
-                const first = messageNotifications[0];
-                if (first) {
-                  setOpen(false);
-                  onOpenMessage(first.profile.id);
-                }
+                setOpen(false);
+                onOpenInbox();
               }}
             >
+              <Icon name="message-circle" size={15} />
               Messages
             </button>
           </footer>
-        </section>
+        </dialog>
       )}
     </div>
   );
@@ -1296,10 +1454,22 @@ function FriendItem({
         <i className="notification-type friend">AMI</i>
       </button>
       <div className={`notification-actions ${onLater || onRestore ? "three" : ""}`}>
-        <button className="accept" disabled={working} onClick={onAccept}>Accepter</button>
-        <button disabled={working} onClick={onReject}>Refuser</button>
-        {onLater && <button className="later" disabled={working} onClick={onLater}>Après ma game</button>}
-        {onRestore && <button className="later" disabled={working} onClick={onRestore}>Maintenant</button>}
+        <button className="accept" disabled={working} onClick={onAccept}>
+          Accepter
+        </button>
+        <button disabled={working} onClick={onReject}>
+          Refuser
+        </button>
+        {onLater && (
+          <button className="later" disabled={working} onClick={onLater}>
+            Plus tard
+          </button>
+        )}
+        {onRestore && (
+          <button className="later" disabled={working} onClick={onRestore}>
+            Maintenant
+          </button>
+        )}
       </div>
     </article>
   );
@@ -1334,35 +1504,43 @@ function SquadItem({
         <i className="notification-type squad">SQUAD</i>
       </button>
       <div className={`notification-actions ${onLater || onRestore ? "three" : ""}`}>
-        <button className="accept" disabled={working} onClick={onAccept}>Rejoindre</button>
-        <button disabled={working} onClick={onReject}>Refuser</button>
-        {onLater && <button className="later" disabled={working} onClick={onLater}>Après ma game</button>}
-        {onRestore && <button className="later" disabled={working} onClick={onRestore}>Maintenant</button>}
+        <button className="accept" disabled={working} onClick={onAccept}>
+          Rejoindre
+        </button>
+        <button disabled={working} onClick={onReject}>
+          Refuser
+        </button>
+        {onLater && (
+          <button className="later" disabled={working} onClick={onLater}>
+            Plus tard
+          </button>
+        )}
+        {onRestore && (
+          <button className="later" disabled={working} onClick={onRestore}>
+            Maintenant
+          </button>
+        )}
       </div>
     </article>
   );
 }
 
-function MessageItem({
-  item,
-  onOpen,
-}: {
-  item: MessageNotification;
-  onOpen: () => void;
-}) {
+function MessageItem({ item, onOpen }: { item: MessageNotification; onOpen: () => void }) {
   return (
     <button type="button" className="notification-item notification-message" onClick={onOpen}>
       <Avatar profile={item.profile} />
       <span className="notification-item-copy">
         <strong>{profileName(item.profile)}</strong>
-        <span>
-          {item.count === 1
-            ? "t’a envoyé un nouveau message."
-            : `t’a envoyé ${item.count} nouveaux messages.`}
-        </span>
-        <small className="notification-preview">{item.preview}</small>
+        <span className="notification-preview">{item.preview || "Ouvrir la conversation"}</span>
+        <small>
+          <Icon name="message-circle" size={13} /> Message · {relativeTime(item.createdAt)}
+        </small>
       </span>
-      <span className="notification-message-count">{item.count}</span>
+      {item.count > 0 ? (
+        <span className="notification-message-count">{item.count}</span>
+      ) : (
+        <Icon name="chevron-right" size={16} />
+      )}
     </button>
   );
 }
@@ -1383,7 +1561,9 @@ function GameSessionItem({
       disabled={working}
       onClick={onOpen}
     >
-      <span className="notification-session-icon"><Icon name="play" size={17} /></span>
+      <span className="notification-session-icon">
+        <Icon name="play" size={17} />
+      </span>
       <span className="notification-item-copy">
         <strong>{item.title}</strong>
         <span>{item.message}</span>
@@ -1394,22 +1574,17 @@ function GameSessionItem({
   );
 }
 
-function LfgItem({
-  item,
-  working,
-  onOpen,
-}: {
-  item: LfgNotification;
-  working: boolean;
-  onOpen: () => void;
-}) {
+function LfgItem({ item, working, onOpen }: { item: LfgNotification; working: boolean; onOpen: () => void }) {
   const labels: Record<string, string> = {
-    lfg_application_received: "CANDIDATURE",
-    lfg_application_accepted: "ACCEPTÉE",
-    lfg_application_declined: "RÉPONSE",
-    lfg_application_withdrawn: "RETRAIT",
-    lfg_post_closed: "ANNONCE",
-    direct_call: "APPEL",
+    lfg_application_received: "Candidature",
+    lfg_application_accepted: "Acceptée",
+    lfg_application_declined: "Réponse",
+    lfg_application_withdrawn: "Retrait",
+    lfg_post_closed: "Annonce",
+    direct_call: "Appel",
+    direct_call_missed: "Appel",
+    friend_request_accepted: "Amis",
+    message_received: "Message",
   };
 
   return (
@@ -1423,11 +1598,22 @@ function LfgItem({
       <span className="notification-item-copy">
         <strong>{item.title}</strong>
         <span>{item.body}</span>
-        <small>{relativeTime(item.createdAt)}</small>
+        <small>
+          <Icon
+            name={
+              category(item) === "call" ? "phone" : category(item) === "friend" ? "user-check" : "activity"
+            }
+            size={13}
+          />
+          {labels[item.eventKind] ?? "Activité"} · {relativeTime(item.createdAt)}
+        </small>
       </span>
       <span className="notification-lfg-meta">
-        <i className="notification-type lfg">{labels[item.eventKind] ?? "LFG"}</i>
-        {!item.readAt && <span className="notification-unread-dot" aria-label="Non lue" />}
+        {item.readAt ? (
+          <Icon name="chevron-right" size={16} />
+        ) : (
+          <span className="notification-unread-dot" aria-label="Non lue" />
+        )}
       </span>
     </button>
   );

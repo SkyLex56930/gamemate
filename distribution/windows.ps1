@@ -57,7 +57,7 @@ function Build-WindowsApplication([string]$App,[string]$Version,[string]$Legacy,
         Write-Output "$App startup verified"
     } finally { Pop-Location }
 }
-Build-WindowsApplication 'companion' '1.0.32' 'GameMate Companion' 'HUSHBACK.Companion_x64-setup.exe'
+Build-WindowsApplication 'companion' '1.0.33' 'GameMate Companion' 'HUSHBACK.Companion_x64-setup.exe'
 Build-WindowsApplication 'launcher' '0.2.3' 'launcher' 'launcher_x64-setup.exe'
 Copy-Item "$out/HUSHBACK.Companion_x64-setup.exe" "$out/GameMate.Companion_x64-setup.exe"
 Copy-Item "$root/distribution/notes.md" "$out/notes.md"

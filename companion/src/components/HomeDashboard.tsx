@@ -1,3 +1,6 @@
+import { artwork, type SquadLook } from "../lib/squadAppearance";
+import { SquadLogo } from "./SquadAppearance";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
@@ -112,6 +115,7 @@ type DashboardData = {
 };
 
 type Props = {
+  squadLook?: SquadLook | null;
   session: Session;
   displayName: string;
   userGames: DashboardGame[];
@@ -137,6 +141,7 @@ const EMPTY_DATA: DashboardData = {
 };
 
 export default function HomeDashboard({
+  squadLook,
   session,
   displayName,
   userGames,
@@ -353,6 +358,7 @@ export default function HomeDashboard({
   }
 
   const squad = data.squad;
+  const look = squadLook && squadLook.viewer === session.user.id && squad?.squad_id === squadLook.squad_id ? squadLook : null;
   const next = data.upcomingSession;
   return (
     <div className="hub-home">
@@ -370,11 +376,11 @@ export default function HomeDashboard({
           </div>
         </section>
 
-        <section className="hub-box hub-squad">
+        <section className="hub-box hub-squad" style={look ? artwork(look) : undefined} data-art={!!look}>
           <header><h2>Ma squad</h2><button onClick={onSquads}>Ouvrir <Icon name="arrow-right" size={15}/></button></header>
           {loading ? <DashboardSkeleton rows={2}/> : squad ? <>
             <button className="hub-row" onClick={onSquads}>
-              <b className="hub-symbol">{squad.name.slice(0,2).toUpperCase()}</b>
+              {look ? <SquadLogo name={squad.name} look={look}/> : <b className="hub-symbol">{squad.name.slice(0,2).toUpperCase()}</b>}
               <span><strong>{squad.name}</strong><small>{squad.game_name || "Multi-jeux"}</small></span>
             </button>
             <div className="hub-stack">{squad.members.slice(0,6).map(m => <DashboardAvatar key={m.user_id} profile={{...m,id:m.user_id}}/>)}

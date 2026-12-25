@@ -232,3 +232,94 @@
 .gm-shell .gm-content progress::-webkit-progress-value{background:var(--hb-accent);border-radius:8px}
 @container(min-width:1170px){.gm-content .settings-page .settings-health-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @container(max-width:470px){.gm-content .settings-page .settings-health-grid{grid-template-columns:minmax(0,1fr)}.hub-row i{display:none}.hub-tabs{gap:10px}.hub-tabs button{font-size:12px}}
+
+.gm-content .fmx .fmx-games .hb-tile{width:44px}
+.gm-content .fmx .fmx-search-context .hb-tile{width:38px;border-radius:10px}
+.gm-content .fmx .fmx-toggle strong,.gm-content .fmx .fmx-games button strong,.gm-content .fmx .fmx-search-context strong{font-size:14px;line-height:1.45}
+.gm-content .fmx .fmx-toggle small,.gm-content .fmx .fmx-games button small,.gm-content .fmx .fmx-profile-signals span{font-size:12px;color:var(--hub-muted)}
+.gm-content .fmx .fmx-toggle{padding-block:13px}
+.gm-content .fmx .fmx-state{border-radius:18px;padding:38px 20px;background:var(--hub-panel)}
+.gm-content .fmx .fmx-state strong{font-size:18px}
+.gm-content .fmx .fmx-state button{border:1px solid var(--hub-line);padding:10px 16px;font-weight:700;font-size:14px;border-radius:11px;color:white;background:var(--hub-tint)}
+
+/* The native dialog sits above the window toolbar and restores keyboard focus on close. */
+.gm-shell .notification-center dialog.notification-panel{
+ inset:38px 16px 16px auto;width:min(460px,calc(100vw - 32px));height:calc(100dvh - 54px);
+ max-height:none;margin:0;padding:0;color:white;background:#100e18;box-shadow:0 12px 70px #000b;
+ color-scheme:dark;font:inherit;overflow:hidden
+}
+.notification-panel::backdrop{background:#05030e88}
+.gm-shell .notification-panel .notification-panel-head{
+ padding:20px;gap:12px;background:linear-gradient(100deg,#191226 10%,#211136bb 65%,#140d1da1),url(/hushback/horizon.webp) center 44%/cover
+}
+.gm-shell .notification-panel .notification-panel-head span{display:flex;align-items:center;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;gap:7px}
+.gm-shell .notification-panel .notification-panel-head h2{margin:5px 0 0;font:800 25px/1.26 Manrope,sans-serif;letter-spacing:-.04em;text-transform:none}
+.gm-shell .notification-panel .notification-head-actions button{display:inline-flex;align-items:center;gap:6px;min-height:34px;background:#1f182ed6;padding:7px 9px}
+.gm-shell .notification-panel :is(.notification-tabs,.hub-tabs,.notification-panel-foot,.notification-panel-head){flex:none}
+.gm-shell .notification-panel .notification-tabs{margin:14px 16px 8px;padding:4px;border:1px solid var(--hub-line);border-radius:14px;background:#1c1826}
+.gm-shell .notification-panel .notification-tabs button{border:0;border-radius:10px;font-size:14px;min-height:37px;background:transparent;color:var(--hub-muted)}
+.gm-shell .notification-panel .notification-tabs button.active{background:linear-gradient(110deg,#6326b7,#9536cd);color:white}
+.gm-shell .notification-panel .notification-tabs b{background:#ffffff1a;padding:2px 6px;border-radius:6px;color:white}
+.gm-shell .notification-panel .hub-tabs{margin:0 16px;justify-content:space-between;gap:3px}
+.gm-shell .notification-panel .hub-tabs button{font-size:13px;padding:10px 6px;min-height:40px}
+.gm-shell .notification-panel .notification-list{padding:0 14px 16px;flex:1;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#51445f transparent}
+.gm-shell .notification-panel .activity-label{margin:17px 4px 10px;font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--hub-muted)}
+.gm-shell .notification-panel .notification-item{
+ margin:0 0 8px;padding:12px;gap:12px;border:1px solid var(--hub-line);background:#1a1623;border-radius:15px;
+ font:inherit;text-align:left;color:white;min-width:0;align-items:center
+}
+.gm-shell .notification-panel .notification-item.unread,.gm-shell .notification-panel .notification-item:has(.notification-message-count){
+ background:linear-gradient(115deg,var(--hub-tint),#191521);border-color:#d29bff3a
+}
+.gm-shell .notification-panel .notification-item:hover{background:#272033;border-color:#cf9aff5c}
+.gm-shell .notification-panel .notification-avatar{background:linear-gradient(135deg,#673990,#382356);border:1px solid #ffffff2a;color:white;font-size:16px}
+.gm-shell .notification-panel .notification-item-copy{gap:4px;line-height:1.35;overflow-wrap:anywhere;white-space:normal}
+.gm-shell .notification-panel .notification-item-copy strong{font-size:14px;color:#faf7ff}
+.gm-shell .notification-panel .notification-item-copy span{font-size:13px;color:#e4deee;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gm-shell .notification-panel .notification-item-copy small{display:flex;align-items:center;gap:5px;color:#b9aecb;font-size:12px;font-weight:500;line-height:1.45}
+.gm-shell .notification-panel .notification-item-copy small svg{color:var(--hb-accent)}
+.gm-shell .notification-panel .notification-item>svg,.gm-shell .notification-panel .notification-lfg-meta{color:#9889b0}
+.gm-shell .notification-panel .notification-message-count,.gm-shell .notification-panel .notification-type{font:800 11px Manrope,sans-serif;background:var(--hub-tint);color:var(--hb-accent);padding:4px 8px;border-radius:7px}
+.gm-shell .notification-panel .notification-message-count{font-size:13px;color:white;background:#7931c8}
+.gm-shell .notification-panel .notification-unread-dot{background:#cd84ff;box-shadow:0 0 12px #b15cf889}
+.gm-shell .notification-panel .notification-item-main{padding:0;gap:12px;font:inherit;grid-template-columns:40px minmax(0,1fr) auto}
+.gm-shell .notification-panel .notification-actions{padding:12px 0 0 52px}
+.gm-shell .notification-panel .notification-panel-foot{padding:14px;background:#171320;gap:6px}
+.gm-shell .notification-panel .notification-panel-foot button{display:inline-flex;justify-content:center;align-items:center;gap:5px;min-height:38px}
+.gm-shell .notification-panel .notification-panel-foot svg{color:var(--hb-accent)}
+.gm-shell .notification-panel .notification-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:240px;padding:16px;text-align:center}
+.gm-shell .notification-panel .notification-empty-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:18px;background:var(--hub-tint);color:var(--hb-accent)}
+.gm-shell .notification-panel .notification-empty strong{font-size:17px}
+.gm-shell .notification-panel .notification-empty p{margin:0;font-size:14px}
+
+/* Shared player cards, including visits from squad members and search. */
+.gm-content .pub6{container-type:inline-size}
+.gm-content .pub6 :is(.pub6-hero,.pub6-card,.pub6-modal){background:var(--hub-panel);border:1px solid var(--hub-line);border-radius:19px;box-shadow:none}
+.gm-content .pub6 .pub6-back{background:transparent;color:var(--hub-muted);border:0;font:700 14px Manrope,sans-serif;padding:7px 4px;margin-bottom:12px}
+.gm-content .pub6 .pub6-back:hover{color:white}
+.gm-content .pub6 .pub6-banner:after{background:linear-gradient(180deg,transparent 10%,#16131fcc)}
+.gm-content .pub6 .pub6-avatar-frame:not([class*="frame-"]):not(.wave-frame){border-radius:50%;transform:none}
+.gm-content .pub6 .pub6-avatar-frame:not([class*="frame-"]):not(.wave-frame) .pub6-avatar{border-radius:50%;background:#271834;border:3px solid #16131f}
+.gm-content .pub6 .pub6-name-row h1{font:400 34px/1.26 Anton,sans-serif;letter-spacing:.015em;text-transform:uppercase;overflow-wrap:anywhere}
+.gm-content .pub6 .pub6-handle{font-size:14px;color:var(--hub-muted)}
+.gm-content .pub6 :is(.pub6-tags span,.pub6-playing,.pub6-meta span,.pub6-card-head>b,.pub6-game-body i){color:var(--hb-accent);background:var(--hub-tint);border-color:#ffffff12;font:750 11px/1.45 Manrope,sans-serif}
+.gm-content .pub6 .pub6-layout,.gm-content .pub6 :is(.pub6-main,.pub6-side){gap:18px}
+.gm-content .pub6 .pub6-layout{margin-top:18px}
+.gm-content .pub6 .pub6-card{padding:clamp(17px,2.1cqw,26px)}
+.gm-content .pub6 .pub6-card-head h2,.gm-content .pub6 .pub6-modal h2{font-size:20px;letter-spacing:-.03em}
+.gm-content .pub6 .pub6-eyebrow{font-size:10px;letter-spacing:.12em;color:var(--hb-accent)}
+.gm-content .pub6 :is(.pub6-action,.pub6-safety button,.pub6-modal-actions button,.pub6-link-button){font:750 14px Manrope,sans-serif;border-radius:11px;min-height:40px}
+.gm-content .pub6 :is(.pub6-action,.pub6-safety button,.pub6-modal-actions button){background:var(--hub-inset);border-color:var(--hub-line);padding:10px 15px}
+.gm-content .pub6 button.pub6-action.primary{background:linear-gradient(115deg,#6622c2,var(--hb-bg));color:white}
+.gm-content .pub6 button:enabled:hover{border-color:var(--hb-accent);filter:brightness(1.16)}
+.gm-content .pub6 :is(.pub6-game,.pub6-looking-list>div,.pub6-empty,.pub6-field input,.pub6-field textarea,.pub6-field select){background:var(--hub-inset);border-color:var(--hub-line);border-radius:13px;color:var(--hub-muted)}
+.gm-content .pub6 .pub6-game.primary{border-color:rgba(var(--accent-light-rgb),.45);background:var(--hub-tint)}
+.gm-content .pub6 .pub6-game-art{background:#100e18;flex-basis:80px}
+.gm-content .pub6 .pub6-game-art .hb-tile{width:56px}
+.gm-content .pub6 :is(.pub6-game-body>div:first-child>strong,.pub6-looking-list strong){font-size:15px;color:#fff}
+.gm-content .pub6 .pub6-game-body>div:first-child>strong{padding-right:72px}
+.gm-content .pub6 :is(.pub6-about>p,.pub6-squad-card>p,.pub6-confirm-copy,.pub6-field input,.pub6-field textarea,.pub6-field select,.pub6-blocked-card p){font-size:14px;line-height:1.55;color:#e9e3f6;overflow-wrap:anywhere}
+.gm-content .pub6 :is(.pub6-game-body>div:first-child>small,.pub6-game-stats small,.pub6-game-flags span,.pub6-looking-list small,.pub6-empty p,.pub6-presence,.pub6-private,.pub6-field>span){font-size:12px;color:var(--hub-muted);line-height:1.5}
+.gm-content .pub6 .pub6-game-stats strong{font-size:13px;color:white}
+.gm-content .pub6 .pub6-game-flags{flex-wrap:wrap}
+@container(max-width:1110px){.gm-content .pub6 .pub6-games{grid-template-columns:1fr}}

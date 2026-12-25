@@ -9,7 +9,9 @@ import SquadVoiceRoom, { type VoiceSessionSnapshot } from "../components/SquadVo
 import { Icon, type IconName } from "../components/Icon";
 import { presenceActivity, type PresenceSnapshot, type PresenceStatus } from "../lib/presence";
 import "./SquadsPage.css";
-import { CreateTeam, SquadsHeading, Crest } from "../components/SquadBuilder";
+import { SquadLogo, SquadStudio } from "../components/SquadAppearance";
+import { artwork, customArt, defaults, useSquadAppearance, type Appearance, type SquadLook } from "../lib/squadAppearance";
+import { CreateTeam, SquadsHeading } from "../components/SquadBuilder";
 import { GameTile } from "../components/SessionKit";
 
 type Props = {
@@ -18,6 +20,7 @@ type Props = {
   onOpenFriends: () => void;
   onOpenMessages: (userId: string) => void;
   onOpenProfile: (userId: string) => void;
+  onAppearanceChange?: (look: SquadLook | null) => void;
   onVoiceStateChange?: (snapshot: VoiceSessionSnapshot | null) => void;
 };
 
@@ -140,6 +143,7 @@ export default function SquadsPage({
   onOpenMessages,
   onOpenProfile,
   onVoiceStateChange,
+  onAppearanceChange,
 }: Props) {
   const [state, setState] = useState<SquadState>(EMPTY_STATE);
   const [games, setGames] = useState<Game[]>([]);
@@ -185,6 +189,9 @@ export default function SquadsPage({
   useEffect(() => setDrafts({}), [userId]);
   const squad = state.active_squad;
   const isOwner = Boolean(squad && squad.owner_id === userId);
+  const design = useSquadAppearance(squad?.squad_id, userId, onAppearanceChange);
+  const [preview,setPreview] = useState<SquadLook|null>(null);
+  const look = (isOwner && tab === "settings" && preview?.squad_id === squad?.squad_id ? preview : null) ?? design.saved ?? defaults;
 
   useEffect(() => {
     if (tab !== "planning") setPlanFromOverview(false);
@@ -727,7 +734,7 @@ export default function SquadsPage({
   }
 
   return (
-    <div className="team-page squad-space">
+    <div className="team-page squad-space" style={artwork(look)}>
       {!squad && <SquadsHeading count={state.incoming_invites.length} onFriends={onOpenFriends} />}
 
       {error && (
@@ -805,7 +812,7 @@ export default function SquadsPage({
         />
       ) : (
         <>
-          <SquadBanner squad={squad} isOwner={isOwner} compact={tab !== "overview"} />
+          <SquadBanner look={look} onEdit={() => setTab("settings")} squad={squad} isOwner={isOwner} compact={tab !== "overview"} />
           <nav className="sq-tabs" aria-label="Navigation de la squad">
             <Tab
               icon="layout-grid"
@@ -980,8 +987,9 @@ export default function SquadsPage({
               />
             )}
 
+            {tab === "settings" && isOwner && <SquadStudio model={design} onPreview={setPreview} />}
             {tab === "settings" && (
-              <TeamSettings
+              <TeamSettings look={look}
                 squad={squad}
                 games={games}
                 isOwner={isOwner}
@@ -1049,18 +1057,22 @@ function isPresent(member: Member) {
 }
 
 function SquadBanner({
+  look, onEdit,
   squad,
   isOwner,
   compact,
 }: {
   squad: ActiveSquad;
   isOwner: boolean;
+  look: Appearance;
+  onEdit: () => void;
   compact: boolean;
 }) {
   const online = squad.members.filter(isPresent).length;
   return (
-    <header className={compact ? "sq-banner compact" : "sq-banner"}>
-      <Crest name={squad.name} />
+    <header className={compact ? "sq-banner compact" : "sq-banner"} data-art={customArt(look)}>
+      <SquadLogo look={look} name={squad.name} />
+      {isOwner && !compact && <button className="sq-customize" onClick={onEdit}><Icon name="palette" size={16}/>Personnaliser</button>}
       <div className="sq-id">
         <span className="sq-kicker">
           <Icon name={isOwner ? "star" : "users"} size={14} />
@@ -1867,6 +1879,7 @@ function ChannelGroup({
 }
 
 function TeamSettings({
+  look,
   squad,
   games,
   isOwner,
@@ -1883,6 +1896,7 @@ function TeamSettings({
   onLeave,
   onDissolve,
 }: {
+  look: Appearance;
   squad: ActiveSquad;
   games: Game[];
   isOwner: boolean;
@@ -1905,7 +1919,7 @@ function TeamSettings({
         <div className="sq-section-head">
           <div>
             <span className="sq-kicker">{isOwner ? "PARAMÈTRES" : "INFORMATIONS"}</span>
-            <h3>{isOwner ? "Modifier la squad" : squad.name}</h3>
+            <h3>{isOwner ? "Informations de la squad" : squad.name}</h3>
           </div>
         </div>
 
@@ -1960,7 +1974,7 @@ function TeamSettings({
               disabled={working || !name.trim() || maxMembers < squad.members.length}
               onClick={onSave}
             >
-              {working ? "Enregistrement…" : "Enregistrer les modifications"}
+              {working ? "Enregistrement…" : "Enregistrer les informations"}
             </button>
           </div>
         ) : (
@@ -1982,8 +1996,8 @@ function TeamSettings({
       </section>
 
       <div className="sq-stack">
-        <section className="sq-card sq-preview">
-          <Crest name={name} />
+        <section className="sq-card sq-preview" data-art={customArt(look)}>
+          <SquadLogo look={look} name={name} />
           <h3>{name.trim() || squad.name}</h3>
           <div className="sq-meta">
             <span>

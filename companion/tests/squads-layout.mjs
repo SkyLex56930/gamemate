@@ -88,7 +88,7 @@ try {
   const status = dom.match(/<body[^>]*data-layout="([^"]+)"/)?.[1];
   if (status !== "passed") throw Error("Companion layout check failed: " + (status || "no result"));
   console.log(
-    "Verified all seven squad tabs at four widths, schedule, member and channel dialogs, and voice view",
+    "Verified all seven squad tabs at four widths, appearance preview and save, schedule, member and channel dialogs, and voice view",
   );
 } finally {
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });

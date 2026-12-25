@@ -468,7 +468,7 @@ export default function MessagesPage({
 
       if (cancelled) return;
 
-      if (conversationError) {
+      if (conversationError || !data?.id) {
         console.error("get_or_create_conversation:", conversationError);
         setError("Impossible d’ouvrir cette conversation.");
         onInitialUserHandled();
@@ -686,7 +686,7 @@ export default function MessagesPage({
       { p_other_user_id: friendUserId }
     );
 
-    if (conversationError) {
+    if (conversationError || !data?.id) {
       console.error("get_or_create_conversation:", conversationError);
       setError("Impossible d’ouvrir cette conversation.");
       return;

@@ -1,3 +1,4 @@
+import { GameTile } from "../components/SessionKit";
 import { WaveBadge } from "./ProfileCollection";
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { supabase } from "../lib/supabase";
@@ -272,8 +273,8 @@ export default function PublicProfilePage({
   const waveFrame=visibleFrame==="wave-frame";
   const waveBanner=profile.banner_cosmetic?.style?.class==="wave-banner";
   const founder=waveFrame||waveBanner;
-  const accent = profile.frame?.style?.accent || "#7c5cff";
-  const frameGradient = profile.frame?.style?.gradient || `linear-gradient(135deg, ${accent}, #23c7ff)`;
+  const accent = profile.frame?.style?.accent || "var(--hb-accent)";
+  const frameGradient = profile.frame?.style?.gradient || `linear-gradient(135deg, ${accent}, var(--hb-bg))`;
   const bannerGradient = profile.banner_cosmetic?.style?.gradient || "url(/hushback/horizon.webp) center 42% / cover";
   const pageStyle = {
     "--pub-accent": accent,
@@ -291,7 +292,7 @@ export default function PublicProfilePage({
             <img src={profile.banner_url} alt="" />
           )}
           <div className="pub6-banner-glow" />
-          <span className="pub6-brand">HUSHBACK / PLAYER PROFILE</span>
+          <span className="pub6-brand">PROFIL JOUEUR</span>
         </div>
 
         <div className="pub6-hero-content">
@@ -559,7 +560,7 @@ function GameCard({ game }: { game: PlayerGame }) {
         ) : game.logo_url ? (
           <img src={game.logo_url} alt="" />
         ) : (
-          <span>{game.name.slice(0, 2).toUpperCase()}</span>
+          <GameTile id={game.game_id} name={game.name} />
         )}
       </div>
       <div className="pub6-game-body">

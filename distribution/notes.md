@@ -1,9 +1,9 @@
-## HUSHBACK · Tes squads
+## HUSHBACK · Ta squad, tes couleurs
 
-- Retrouve ta prochaine partie, tes salons et les places disponibles dès l’aperçu. Chaque squad a son blason et une bannière illustrée.
-- Les sept onglets partagent le même design, des invitations au résumé de fin de partie. Le chef peut programmer une première partie depuis l’aperçu.
-- Filtre les membres en ligne et ouvre leur profil. Les salons textuels et vocaux ont des commandes distinctes. La suppression d’un salon demande une confirmation.
-- Prévisualise les modifications de ta squad avant d’enregistrer. Les nouveaux messages ne réinitialisent plus le formulaire.
+- Dans Squads, clique sur Personnaliser. Le chef peut importer et recadrer le logo et la bannière, choisir un décor, une forme et une couleur. Chaque membre retrouve le résultat sur l’accueil et dans les sept onglets de sa squad.
+- Prévisualise les changements avant de les partager. Les informations de la squad et son apparence s’enregistrent séparément.
+- Les notifications regroupent les messages par conversation et distinguent appels, invitations et parties. Les raccourcis et les filtres restent accessibles pendant le défilement.
+- Les profils publics et la recherche de joueurs reprennent le style de Companion et les visuels des jeux.
 
 ### Installation Windows x64
 
