@@ -1,9 +1,8 @@
-## HUSHBACK · Centre de bêta
+## HUSHBACK · Guide de bienvenue
 
-- Ouvre **Centre de bêta** dans Companion ou cherche « bug » avec Ctrl + K.
-- Envoie un signalement privé au support. Si tu as déjà un ticket actif, tu peux y ajouter le problème après avoir vérifié sa destination.
-- Propose jusqu’à trois idées par période de 24 h. Après validation, ton texte est visible sans ton pseudo. Pense à retirer les informations personnelles.
-- Vote pour les suggestions de la communauté ou retire ton vote. Retrouve les décisions de l’équipe dans **Mes idées**.
+- Les nouveaux comptes découvrent le guide à leur première connexion sur Companion. Tu peux le passer et le reprendre depuis **Accueil** ou **Paramètres**. Les comptes existants y accèdent aussi en cherchant « guide » avec **Ctrl + K**.
+- Choisis tes jeux, ta plateforme et tes préférences. Essaie le micro et le casque si tu le souhaites. Le test du micro reste local et s’arrête au bout de 15 secondes.
+- Lance une recherche pour débloquer la bannière **Premier signal**, même si personne ne correspond à ta recherche. Retrouve-la dans **Mon profil → Mes objets**. Ta bannière actuelle reste équipée.
 - La Saison 1 reste en aperçu.
 
 Pour essayer l’overlay en jeu, consulte le [guide de test Windows](https://github.com/SkyLex56930/gamemate/blob/main/distribution/beta-windows.md).

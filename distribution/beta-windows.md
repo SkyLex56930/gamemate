@@ -1,4 +1,4 @@
-# HUSHBACK · Bêta Windows 1.0.45
+# HUSHBACK · Bêta Windows 1.0.46
 
 Prévois 15 minutes avec un ami volontaire, un jeu en mode fenêtré ou sans bordure et un appel privé ou un salon vocal de squad. Fais cet essai dans le menu ou dans une partie d’entraînement. Garde le micro coupé si tu ne souhaites pas transmettre de son.
 

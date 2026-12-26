@@ -329,7 +329,7 @@ export default function ProfileCollection({
                     {kinds[item.cosmetic_type]}
                     <span>
                       {" "}
-                      · {wave(item) ? "Première vague" : (item.slug.startsWith("hb_level_")||item.slug.startsWith("hb_s1_"))?item.unlock_label:rarities[item.rarity]}
+                      · {wave(item) ? "Première vague" : (item.slug.startsWith("hb_level_")||item.slug.startsWith("hb_s1_")||item.slug==="hb_first_signal")?item.unlock_label:rarities[item.rarity]}
                     </span>
                   </small>
                   <h3>{item.name}</h3>

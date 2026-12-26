@@ -1,3 +1,4 @@
+import {testWelcome} from "./welcome.mjs";
 import {testBeta} from "./beta.mjs";
 import {testSeason} from "./season.mjs";
 import {testSocial} from "./social.mjs";
@@ -125,4 +126,5 @@ await testLevels({sql,read,login,a,b,c,d,id});
 await testSocial({sql,read,login,a,b,c,d,id,party,clock});
 await testSeason({sql,read,login,a,b,c,party,clock,round,cheer});
 await testBeta({sql,read,login,a,b,c,d,clock});
+await testWelcome({sql,read,login,a,b,c,d});
 } finally { await db.close(); }

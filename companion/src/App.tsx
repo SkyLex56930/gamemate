@@ -1,3 +1,4 @@
+import Welcome, {welcomeCheck} from "./components/Welcome";
 import BetaCenter from "./components/BetaCenter";
 import Season from "./components/Season";
 import { JourneyContext, useJourney } from "./lib/journey";
@@ -46,7 +47,7 @@ import "./pages/ProfileEditor.css";
 import "./pages/ProfileCollection.css";
 import "./components/LevelRewards.css";
 
-export type Section = "beta" | "season" | "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings" | "moderation";
+export type Section = "welcome" | "beta" | "season" | "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings" | "moderation";
 type UiScale = "compact" | "normal" | "large" | "xlarge";
 type PerfPreset = "eco" | "balanced" | "high" | "ultra" | "custom";
 type NavigationMode = "full" | "compact";
@@ -196,6 +197,7 @@ function readPerformanceSettings(): PerformanceSettings {
 function App() {
   const [squadLook, setSquadLook] = useState<SquadLook | null>(null);
   const [supportTarget, setSupportTarget] = useState<number | null>(null);
+  const guideEpoch=useRef(0);
   const [section, setSection] = useState<Section>(readStartupSection);
   const [session, setSession] = useState<Session | null>(null);
   const [staffId, setStaffId] = useState("");
@@ -314,6 +316,7 @@ function App() {
       const userId = next?.user.id ?? null;
       if (currentUserId.current !== userId) {
         currentUserId.current = userId;
+        setSection(s => s==="welcome" ? "home" : s);
         clearUserData();
         setLogoutFailed(false);
       }
@@ -914,6 +917,7 @@ function App() {
   }, [session?.user?.id]);
 
   function navigateTo(nextSection: Section) {
+    guideEpoch.current++;
     setSupportTarget(null);
     setMini(null);
     setQuickTarget(undefined);
@@ -972,6 +976,19 @@ function App() {
     if(id===accountId){navigateTo("profile");return;}
     setMini(id);
   };
+  useEffect(() => {
+    if (!accountId) return;
+    let active = true;
+    const epoch = guideEpoch.current;
+    // A delayed answer should never pull someone out of an action they started.
+    void welcomeCheck(accountId).then(offer => {
+      if (!active || !offer || epoch !== guideEpoch.current || accountId !== currentUserId.current) return;
+      if (document.querySelector("dialog[open]")) return;
+      setSection(s => s === "home" || s === readStartupSection() ? "welcome" : s);
+    }).catch(() => { /* Keep Companion accessible when the guide is offline. */ });
+    return () => { active=false; };
+  }, [accountId]);
+
   const visibleNoticeSanction = muteSanction ?? warningSanction;
   const journey = useJourney(blockingSanction ? undefined : accountId, myPresenceStatus === "invisible");
 
@@ -1160,6 +1177,14 @@ function App() {
               />
             ) : (
               <>
+                {section === "welcome" && accountId && !blockingSanction && (
+                  <Welcome key={accountId} user={accountId} name={displayName}
+                    inCall={!!voiceSession || !!directVoiceSession}
+                    home={()=>navigateTo("home")} profile={previewPlayer}
+                    reloadGames={()=>{if(currentUserId.current===accountId)void loadGames(accountId)}}
+                    play={()=>navigateTo("play")}
+                    inventory={()=>{navigateTo("profile");setStartInCollection(true)}} />
+                )}
                 {section === "season" && accountId && !blockingSanction && <Season key={accountId} user={accountId}
                   name={profile?.display_name || profile?.username || "Joueur"} avatar={profile?.avatar_url}
                   inventory={()=>{navigateTo("profile");setStartInCollection(true);}}/>}
@@ -1172,6 +1197,7 @@ function App() {
                 )}
                 {section === "home" && (
                   <CleanHome
+                    onGuide={()=>navigateTo("welcome")}
                     squadLook={squadLook}
                     session={session}
                     displayName={displayName}
@@ -1302,6 +1328,7 @@ function App() {
 
                 {section === "settings" && (
                   <SettingsPage
+                    onGuide={()=>navigateTo("welcome")}
                     quickTarget={quickTarget?.section === "settings" ? quickTarget : undefined}
                     key={session?.user.id ?? "guest"}
                     avatar={profile?.avatar_url}
@@ -1514,6 +1541,7 @@ function CleanHome({
   onMessages,
   onOpenMessage,
   onProfile,
+  onGuide,
 }: {
   squadLook: SquadLook | null;
   session: Session | null;
@@ -1532,6 +1560,7 @@ function CleanHome({
   onMessages: () => void;
   onOpenMessage: (userId: string) => void;
   onProfile: () => void;
+  onGuide: () => void;
 }) {
   if (session) {
     return (
@@ -1551,6 +1580,7 @@ function CleanHome({
         onMessages={onMessages}
         onOpenMessage={onOpenMessage}
         onProfile={onProfile}
+        onGuide={onGuide}
       />
     );
   }

@@ -10,7 +10,7 @@ import UpdateCenter from "./UpdateCenter";
 import "./CompanionHeader.css";
 
 const titles: Record<Section, string> = {
-  beta:"Centre de bêta", season:"Saison 1", home: "Accueil", play: "Jouer maintenant", mates: "Trouver des joueurs",
+  welcome:"Guide de bienvenue", beta:"Centre de bêta", season:"Saison 1", home: "Accueil", play: "Jouer maintenant", mates: "Trouver des joueurs",
   squads: "Squads", friends: "Amis", messages: "Messages", profile: "Mon profil",
   moderation: "Modération", shop: "Boutique", support: "Support", settings: "Paramètres",
 };

@@ -130,6 +130,7 @@ type Props = {
   onFriends: () => void;
   onMessages: () => void;
   onOpenMessage: (userId: string) => void;
+  onGuide: () => void;
   onProfile: () => void;
 };
 
@@ -157,6 +158,7 @@ export default function HomeDashboard({
   onMessages,
   onOpenMessage,
   onProfile,
+  onGuide,
 }: Props) {
   const [activity, setActivity] = useState<"messages" | "friends">("messages");
   const [data, setData] = useState<DashboardData>(EMPTY_DATA);
@@ -429,6 +431,7 @@ export default function HomeDashboard({
       <footer>
         <button onClick={onProfile}><Icon name="user" size={18}/>{profileCompletion===100 ? "Profil complet" : profileAction(profileCompletion,userGames.length)}<progress value={profileCompletion} max="100"/>{profileCompletion}%</button>
         <button onClick={onFriends}><Icon name="user-plus" size={17}/>{pendingFriendRequests} {pendingFriendRequests === 1 ? "demande reçue" : "demandes reçues"}</button>
+        <button onClick={onGuide}><Icon name="zap" size={16}/>Guide de bienvenue</button>
         <button disabled={refreshing} onClick={()=>void loadDashboard(true)}><Icon name="refresh" size={15}/>{refreshing ? "Actualisation…" : "Actualiser"}</button>
       </footer>
     </div>

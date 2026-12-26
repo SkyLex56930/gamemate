@@ -72,6 +72,7 @@ type PerformanceSettings = {
 
 type Props = {
   quickTarget?:SearchTarget;
+  onGuide?: () => void;
   onSupport: () => void;
   onProfile: () => void;
   avatar?: string | null;
@@ -284,6 +285,7 @@ export default function SettingsPage({
   session,
   displayName,
   avatar,
+  onGuide,
   onSupport,
   onProfile,
   uiScale,
@@ -656,6 +658,11 @@ export default function SettingsPage({
             )}
           </nav>
           <div className="pref-help">
+            {session && onGuide && <button type="button" aria-label="Guide de bienvenue" title="Guide de bienvenue" onClick={onGuide}>
+              <Icon name="zap" size={18} />
+              Guide de bienvenue
+              <Icon name="arrow-right" size={16} />
+            </button>}
             <button
               aria-label="Centre d’aide"
               title="Centre d’aide"
