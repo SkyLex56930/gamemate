@@ -143,3 +143,16 @@
  .inbox-finder{padding:6px 10px;gap:5px}
 }
 @media(max-height:630px){.inbox-my-presence{padding-block:6px}.inbox-top{gap:8px;padding-block:9px}.inbox-thread-head{min-height:60px;padding-block:6px}.inbox-composer{margin-bottom:8px}}
+
+/* Private call history */
+.inbox-thread-actions .inbox-call-btn:not(.video) { color: #82efcd; border-color: #60d9b540; background: #4cd8a910; }
+.inbox-clean .inbox-call-item { margin-block: 4px; border: 1px solid #ffffff0e; background: #ffffff04; border-radius: 14px; padding-inline: 10px; gap: 7px; }
+.inbox-clean .inbox-call-item:hover { border-color: #ac65f248; background: #b069ff0e; }
+.inbox-clean .inbox-call-item.missed { background: #ff54790b; border-color: #ee527724; }
+.inbox-call-copy small { display: flex; align-items: center; gap: 4px; }
+.inbox-call-copy small span { overflow: hidden; text-overflow: ellipsis; }
+.inbox-call-copy small svg { flex: none; }
+.inbox-call-copy small time { color: #baaec9; font-size: 11px; margin-left: auto; }
+.inbox-call-item:not(.missed) small svg { color: #79ebc7; transform: rotate(-35deg); }
+.inbox-clean .inbox-call-item .inbox-call-back { width: 34px; height: 34px; color: #d7adff; background: #ae58ff1a; border: 1px solid #b779f53d; border-radius: 11px; }
+.inbox-clean .inbox-call-item .inbox-call-back:hover { background: #7132bc; color: white; }

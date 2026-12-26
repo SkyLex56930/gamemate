@@ -7,6 +7,7 @@ import { presenceActivity, readPresenceStatus, type OwnPresenceStatus, type Pres
 import "./MessagesPage.css";
 
 type Props = {
+  onCallDock?: (node: HTMLDivElement | null) => void;
   session: Session | null;
   initialUserId: string | null;
   onInitialUserHandled: () => void;
@@ -84,6 +85,7 @@ const VOICE_MARKER = "\n[gm-voice:v1]";
 const MAX_VOICE_DURATION_SECONDS = 90;
 
 export default function MessagesPage({
+  onCallDock,
   session,
   initialUserId,
   onInitialUserHandled,
@@ -603,6 +605,18 @@ export default function MessagesPage({
       (conversation) => conversation.conversation.id === selectedConversationId
     ) ?? null;
 
+  // Keep the latest message in view as call controls and video resize the thread.
+  // Never move someone who scrolled back or is looking for a specific message.
+  useEffect(() => {
+    const body = threadBodyRef.current;
+    if (!body || (finding && needle.trim())) return;
+    const observer = new ResizeObserver(() => {
+      if (stickToBottomRef.current) body.scrollTop = body.scrollHeight;
+    });
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, [selectedConversation?.conversation.id, finding, needle]);
+
   const matches = useMemo(() => {
     const term = fold(needle);
     return term && finding ? messages.filter(m => !parseVoiceMessage(m.body) && fold(m.body).includes(term)) : [];
@@ -1097,6 +1111,7 @@ export default function MessagesPage({
                   <button type="button" className="inbox-profile-btn" title="Voir le profil" aria-label="Voir le profil" onClick={() => onOpenProfile(selectedConversation.profile.id)}><Icon name="user" size={17}/></button>
                 </div>
               </header>
+              <div className="inbox-call-slot" ref={onCallDock} />
               {finding && <div className="inbox-finder">
                 <Icon name="search" size={16}/>
                 <input autoFocus aria-label="Texte à retrouver" value={needle} placeholder="Chercher dans les messages chargés"
@@ -1247,10 +1262,14 @@ function CallHistoryItem({ item, onMessage, onCall }: { item: DirectCallHistory;
         <span className="inbox-avatar small">{item.other_avatar_url ? <img src={item.other_avatar_url} alt={name} /> : name.slice(0, 1).toUpperCase()}</span>
         <span className="inbox-call-copy">
           <strong>{name}</strong>
-          <small><Icon name={item.direction === "incoming" ? "arrow-left" : "arrow-right"} size={12} />{callHistoryLabel(item)} · {formatRelativeTime(item.started_at)}</small>
+          <small className={item.direction}>
+            <Icon name={missed ? "phone-off" : item.direction === "incoming" ? "arrow-left" : "arrow-right"} size={14} />
+            <span>{callHistoryLabel(item)}</span>
+            <time dateTime={item.started_at}>{formatRelativeTime(item.started_at)}</time>
+          </small>
         </span>
       </button>
-      <button type="button" className="inbox-call-back" onClick={onCall} title="Rappeler" aria-label={`Rappeler ${name}`}><Icon name={item.media_mode === "video" ? "video" : "phone"} size={16} /></button>
+      <button type="button" className="inbox-call-back" onClick={onCall} title={item.media_mode === "video" ? "Rappeler en vidéo" : "Rappeler"} aria-label={`Rappeler ${name}${item.media_mode === "video" ? " en vidéo" : ""}`}><Icon name={item.media_mode === "video" ? "video" : "phone"} size={16} /></button>
     </article>
   );
 }
@@ -1466,7 +1485,7 @@ function presenceRank(status: PresenceStatus) {
 }
 
 function callHistoryLabel(call: DirectCallHistory) {
-  const kind = call.media_mode === "video" ? "Vidéo" : "Appel";
+  const kind = call.media_mode === "video" ? "Appel vidéo" : "Appel";
   if (call.status === "ringing") return call.direction === "incoming" ? `${kind} entrant` : `${kind} en cours`;
   if (call.status === "missed") return call.direction === "incoming" ? `${kind} manqué` : "Sans réponse";
   if (call.status === "declined") return call.direction === "incoming" ? `${kind} refusé` : "Refusé";

@@ -1,8 +1,10 @@
-## HUSHBACK · Collections en aperçu
+## HUSHBACK · Appels privés
 
-- Dans la boutique, essaie les cadres et les bannières Brasier, Foudre, Dragon et Éclipse. Compare le résultat avec le style classique.
-- Les prix et les boutons de paiement ont été retirés. Tu peux toujours retrouver tes récompenses gratuites dans Mon profil → Mes objets.
-- Les styles débloqués lors des anciens essais restent dans la boutique. Leur utilisation en aperçu ne modifie pas ton profil public.
+- Dans Messages, retrouve ton appel sous le nom du joueur. Tu peux continuer à écrire et à lire la conversation. Sur les autres pages, les commandes restent dans une fenêtre flottante.
+- Le bandeau distingue la sonnerie, l’attente hors ligne et la durée de la conversation. Un halo indique qui parle.
+- Réponds avec ou sans caméra, agrandis la vidéo ou masque-la. Masquer l’image laisse ta caméra ou ton partage actif. Utilise leur bouton pour les arrêter.
+- Consulte ton historique, rappelle un ami et donne un avis facultatif après l’appel.
+- Correction du bandeau qui pouvait disparaître quand un nouvel appel suivait de près une annulation.
 
 ### Installation Windows x64
 

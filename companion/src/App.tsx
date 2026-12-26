@@ -239,6 +239,7 @@ function App() {
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [notificationCounts, setNotificationCounts] = useState({ squads: 0, mates: 0 });
   const [openSupportTickets, setOpenSupportTickets] = useState(0);
+  const [callDock, setCallDock] = useState<HTMLDivElement | null>(null);
   const [messageTargetUserId, setMessageTargetUserId] = useState<string | null>(null);
   const clearMessageTarget = useCallback(() => setMessageTargetUserId(null), []);
   const [uiScale, setUiScale] = useState<UiScale>(readUiScale);
@@ -1231,6 +1232,7 @@ function App() {
 
                 {section === "messages" && (
                   <MessagesPage
+                    onCallDock={setCallDock}
                     session={session}
                     initialUserId={messageTargetUserId}
                     onInitialUserHandled={clearMessageTarget}
@@ -1321,6 +1323,7 @@ function App() {
       {/* Hôte global : doit rester monté sur toutes les pages pour recevoir les actions d’appel. */}
       <DirectCallManager
         key="gamemate-global-direct-call-host"
+        dock={section === "messages" ? callDock : null}
         session={session}
         squadVoiceActive={Boolean(voiceSession)}
         currentDisplayName={displayName}

@@ -16,16 +16,15 @@ import {
   supportsVideoCalls,
   supportsVoiceCalls,
 } from "../lib/webrtc";
-import { Icon } from "./Icon";
+import { DirectCallPanel, CallFeedbackModal, CallNotice } from "./DirectCallPanel";
 import type { VoiceOverlaySnapshot } from "../lib/voiceOverlay";
-import "./DirectCallManager.css";
 
 export type DirectVoiceOverlaySnapshot = VoiceOverlaySnapshot;
 
 type DirectCallStatus = "ringing" | "active" | "declined" | "missed" | "cancelled" | "ended";
 type MediaMode = "audio" | "video";
 
-type DirectCall = {
+export type DirectCall = {
   id: string;
   caller_id: string;
   callee_id: string;
@@ -66,6 +65,7 @@ type StartCallDetail = {
 };
 
 type Props = {
+  dock?: HTMLDivElement | null;
   session: Session | null;
   squadVoiceActive: boolean;
   onOpenMessages: (userId: string) => void;
@@ -74,7 +74,7 @@ type Props = {
   onOverlayStateChange?: (snapshot: DirectVoiceOverlaySnapshot | null) => void;
 };
 
-export default function DirectCallManager({ session, squadVoiceActive, onOpenMessages, currentDisplayName, currentAvatarUrl, onOverlayStateChange }: Props) {
+export default function DirectCallManager({ dock, session, squadVoiceActive, onOpenMessages, currentDisplayName, currentAvatarUrl, onOverlayStateChange }: Props) {
   const [call, setCall] = useState<DirectCall | null>(null);
   const [muted, setMuted] = useState(false);
   const [deafened, setDeafened] = useState(false);
@@ -199,6 +199,14 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
     }
 
     const next = data as DirectCall;
+    // A previous end-of-call banner must never dismiss a new call.
+    if (next.status === "ringing" || next.status === "active") {
+      if (clearTimerRef.current !== null) {
+        window.clearTimeout(clearTimerRef.current);
+        clearTimerRef.current = null;
+      }
+      if (callRef.current?.id !== next.id) setNotice("");
+    }
     const skippedKey = `gamemate-call-feedback-skipped:${next.id}`;
     if (
       next.status === "ended"
@@ -918,94 +926,48 @@ export default function DirectCallManager({ session, squadVoiceActive, onOpenMes
     />
   ) : null;
 
-  if (!call && !notice && !feedbackLayer) return null;
-
-  if (!call) {
-    return (
-      <>
-        {notice ? <div className="dc18-toast"><Icon name="phone" size={17} /><span>{notice}</span></div> : null}
-        {feedbackLayer}
-      </>
-    );
-  }
-
-  const terminal = !["ringing", "active"].includes(call.status);
-  const isVideoCall = call.media_mode === "video";
-  const showStage = call.status === "active" && (
-    isVideoCall || cameraEnabled || screenSharing || remoteCameraEnabled || remoteScreenSharing
-  );
-  const remoteVideoVisible = remoteCameraEnabled || remoteScreenSharing;
-
+  const live = call?.status === "ringing" || call?.status === "active";
   return (
     <>
-    <aside className={`dc18 ${call.status} ${incoming ? "incoming" : "outgoing"} ${showStage ? "with-stage" : ""}`} aria-live="polite">
-      {showStage ? (
-        <div className="dc18-stage">
-          <DirectRemoteMedia stream={remoteStream} muted video />
-          {!remoteVideoVisible ? (
-            <div className="dc18-stage-placeholder">
-              <span className="dc18-stage-avatar">
-                {call.other_avatar_url ? <img src={call.other_avatar_url} alt="" /> : otherName.slice(0, 1).toUpperCase()}
-              </span>
-              <strong>{otherName}</strong>
-              <small>{connectionState === "connected" ? "Caméra désactivée" : "Connexion en cours…"}</small>
-            </div>
-          ) : null}
-          {remoteScreenSharing ? <span className="dc18-stage-badge"><Icon name="screen-share" size={13} /> Écran partagé</span> : null}
-          {localPreviewStream ? <LocalPreview stream={localPreviewStream} sharing={screenSharing} /> : null}
-        </div>
-      ) : null}
-
-      <div className="dc18-bar">
-        <button type="button" className="dc18-person" onClick={() => onOpenMessages(call.other_user_id)}>
-          <span className="dc18-avatar">
-            {call.other_avatar_url ? <img src={call.other_avatar_url} alt="" /> : otherName.slice(0, 1).toUpperCase()}
-            <i className={!incoming && call.status === "ringing" && !call.recipient_online_at_start ? "offline" : ""} />
-          </span>
-          <span className="dc18-copy">
-            <small>{callHeader(call, incoming)}</small>
-            <strong>{otherName}</strong>
-            <em>{call.status === "active"
-              ? `${connectionLabel(connectionState)} · ${formatDuration(elapsed)}`
-              : call.status === "ringing"
-                ? incoming
-                  ? `Expire dans ${formatDuration(ringRemaining)}`
-                  : call.recipient_online_at_start
-                    ? `Sonnerie… · ${formatDuration(ringRemaining)}`
-                    : `Hors ligne · notification envoyée · ${formatDuration(ringRemaining)}`
-                : notice || callStatusLabel(call.status)}</em>
-          </span>
-        </button>
-
-        {remoteMuted && call.status === "active" ? <span className="dc18-remote-muted" title="Micro distant coupé"><Icon name="mic-off" size={14} /></span> : null}
-
-        <div className="dc18-actions">
-          {call.status === "ringing" && incoming ? (
-            <>
-              {isVideoCall ? (
-                <button type="button" className="accept video" disabled={busy} onClick={() => void answerCall(true)} aria-label="Accepter avec la caméra"><Icon name="video" /></button>
-              ) : null}
-              <button type="button" className="accept" disabled={busy} onClick={() => void answerCall(false)} aria-label={isVideoCall ? "Accepter sans caméra" : "Accepter l’appel"}><Icon name="phone" /></button>
-              <button type="button" className="hangup" disabled={busy} onClick={() => void declineCall()} aria-label="Refuser l’appel"><Icon name="phone-off" /></button>
-            </>
-          ) : call.status === "ringing" ? (
-            <button type="button" className="hangup" disabled={busy} onClick={() => void endCall()} aria-label="Annuler l’appel"><Icon name="phone-off" /></button>
-          ) : call.status === "active" ? (
-            <>
-              <button type="button" className={muted ? "active" : ""} onClick={toggleMute} aria-label={muted ? "Réactiver le microphone" : "Couper le microphone"}><Icon name={muted ? "mic-off" : "mic"} /></button>
-              <button type="button" className={deafened ? "active" : ""} onClick={toggleDeafen} aria-label={deafened ? "Réactiver le son" : "Couper le son"}><Icon name={deafened ? "volume-x" : "headphones"} /></button>
-              {supportsVideoCalls() ? <button type="button" disabled={mediaBusy} className={cameraEnabled ? "enabled" : ""} onClick={() => void toggleCamera()} aria-label={cameraEnabled ? "Couper la caméra" : "Activer la caméra"}><Icon name={cameraEnabled ? "video" : "video-off"} /></button> : null}
-              {supportsScreenShare() ? <button type="button" disabled={mediaBusy} className={screenSharing ? "enabled screen" : ""} onClick={() => void (screenSharing ? stopScreenShare() : startScreenShare())} aria-label={screenSharing ? "Arrêter le partage d’écran" : "Partager un écran ou une fenêtre"}><Icon name={screenSharing ? "screen-share-off" : "screen-share"} /></button> : null}
-              <button type="button" className="hangup" disabled={busy} onClick={() => void endCall()} aria-label="Raccrocher"><Icon name="phone-off" /></button>
-            </>
-          ) : terminal ? null : null}
-        </div>
-      </div>
-
-      {notice && call.status === "active" ? <div className="dc18-notice">{notice}</div> : null}
-      {remoteStream ? <DirectRemoteMedia stream={remoteStream} muted={deafened} video={false} /> : null}
-    </aside>
-    {feedbackLayer}
+      {/* Keep audio mounted when moving the controls or hiding the video. */}
+      {remoteStream && call ? <DirectRemoteMedia stream={remoteStream} muted={deafened} video={false} /> : null}
+      {call ? (
+        <DirectCallPanel
+          key={call.id}
+          dock={dock}
+          call={call}
+          incoming={incoming}
+          otherName={otherName}
+          connectionState={connectionState}
+          elapsed={elapsed}
+          ringRemaining={ringRemaining}
+          notice={notice}
+          busy={busy}
+          mediaBusy={mediaBusy}
+          muted={muted}
+          deafened={deafened}
+          cameraEnabled={cameraEnabled}
+          screenSharing={screenSharing}
+          remoteCameraEnabled={remoteCameraEnabled}
+          remoteScreenSharing={remoteScreenSharing}
+          remoteMuted={remoteMuted}
+          localSpeaking={localSpeaking}
+          remoteSpeaking={remoteSpeaking}
+          canVideo={supportsVideoCalls()}
+          canShare={supportsScreenShare()}
+          remoteVideo={<DirectRemoteMedia stream={remoteStream} muted video />}
+          localPreview={localPreviewStream ? <LocalPreview stream={localPreviewStream} sharing={screenSharing} /> : null}
+          onMessages={() => onOpenMessages(call.other_user_id)}
+          onAnswer={(video) => void answerCall(video)}
+          onDecline={() => void declineCall()}
+          onHangup={() => void endCall()}
+          onMute={toggleMute}
+          onDeafen={toggleDeafen}
+          onCamera={() => void toggleCamera()}
+          onShare={() => void (screenSharing ? stopScreenShare() : startScreenShare())}
+        />
+      ) : notice ? <CallNotice message={notice} /> : null}
+      {!live && feedbackLayer}
     </>
   );
 }
@@ -1080,7 +1042,7 @@ function DirectRemoteMedia({ stream, muted, video }: { stream: MediaStream | nul
   }, [muted]);
 
   return video
-    ? <video ref={(node) => { ref.current = node; }} className="dc18-remote-video" muted autoPlay playsInline />
+    ? <video ref={(node) => { ref.current = node; }} className="hb-call-remote" muted autoPlay playsInline />
     : <audio ref={(node) => { ref.current = node; }} autoPlay />;
 }
 
@@ -1097,122 +1059,11 @@ function LocalPreview({ stream, sharing }: { stream: MediaStream; sharing: boole
     };
   }, [stream]);
   return (
-    <div className="dc18-local-preview">
+    <div className="hb-call-local">
       <video ref={ref} autoPlay muted playsInline />
       <span>{sharing ? "Ton écran" : "Toi"}</span>
     </div>
   );
-}
-
-const FEEDBACK_TAGS = [
-  ["audio", "Son"],
-  ["video", "Vidéo"],
-  ["connection", "Connexion"],
-  ["delay", "Décalage"],
-  ["screen_share", "Partage d’écran"],
-  ["notification", "Notification"],
-] as const;
-
-function CallFeedbackModal({
-  call,
-  rating,
-  tags,
-  comment,
-  busy,
-  error,
-  onRating,
-  onToggleTag,
-  onComment,
-  onSubmit,
-  onDismiss,
-}: {
-  call: DirectCall;
-  rating: number;
-  tags: string[];
-  comment: string;
-  busy: boolean;
-  error: string;
-  onRating: (rating: number) => void;
-  onToggleTag: (tag: string) => void;
-  onComment: (comment: string) => void;
-  onSubmit: () => void;
-  onDismiss: () => void;
-}) {
-  const name = call.other_display_name || call.other_username || "Joueur HUSHBACK";
-  const duration = call.answered_at && call.ended_at
-    ? Math.max(0, Math.floor((new Date(call.ended_at).getTime() - new Date(call.answered_at).getTime()) / 1000))
-    : 0;
-
-  return (
-    <div className="dc19-feedback-backdrop" role="presentation">
-      <section className="dc19-feedback" role="dialog" aria-modal="true" aria-labelledby="dc19-feedback-title">
-        <button type="button" className="dc19-feedback-close" onClick={onDismiss} aria-label="Fermer"><Icon name="close" size={17} /></button>
-        <div className="dc19-feedback-icon"><Icon name={call.media_mode === "video" ? "video" : "phone"} size={22} /></div>
-        <span className="dc19-feedback-kicker">QUALITÉ DE L’APPEL</span>
-        <h2 id="dc19-feedback-title">Comment s’est passé l’appel&nbsp;?</h2>
-        <p>Avec {name} · {formatDuration(duration)}</p>
-
-        <div className="dc19-stars" role="radiogroup" aria-label="Note de l’appel">
-          {[1, 2, 3, 4, 5].map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={rating === value}
-              aria-label={`${value} étoile${value > 1 ? "s" : ""}`}
-              className={value <= rating ? "active" : ""}
-              onClick={() => onRating(value)}
-            >
-              <Icon name="star" size={28} />
-            </button>
-          ))}
-        </div>
-
-        <div className="dc19-feedback-tags" aria-label="Problèmes rencontrés">
-          {FEEDBACK_TAGS.map(([tag, label]) => (
-            <button
-              key={tag}
-              type="button"
-              className={tags.includes(tag) ? "active" : ""}
-              aria-pressed={tags.includes(tag)}
-              onClick={() => onToggleTag(tag)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <label className="dc19-feedback-comment">
-          <span>Un détail à nous partager ? <small>Facultatif</small></span>
-          <textarea
-            value={comment}
-            maxLength={500}
-            rows={3}
-            placeholder="Son coupé, image saccadée, connexion lente…"
-            onChange={(event) => onComment(event.target.value)}
-          />
-          <small>{comment.length}/500</small>
-        </label>
-
-        {error ? <div className="dc19-feedback-error">{error}</div> : null}
-        <div className="dc19-feedback-actions">
-          <button type="button" className="secondary" disabled={busy} onClick={onDismiss}>Plus tard</button>
-          <button type="button" className="primary" disabled={busy || rating < 1} onClick={onSubmit}>
-            {busy ? "Envoi…" : "Envoyer mon avis"}
-          </button>
-        </div>
-      </section>
-    </div>
-  );
-}
-
-function callHeader(call: DirectCall, incoming: boolean) {
-  if (call.status === "ringing") {
-    if (incoming) return call.media_mode === "video" ? "APPEL VIDÉO ENTRANT" : "APPEL VOCAL ENTRANT";
-    return call.media_mode === "video" ? "APPEL VIDÉO EN COURS…" : "APPEL EN COURS…";
-  }
-  if (call.status === "active") return call.media_mode === "video" ? "APPEL VIDÉO PRIVÉ" : "APPEL VOCAL PRIVÉ";
-  return "APPEL";
 }
 
 function friendlyVideoError(error: unknown) {
@@ -1239,26 +1090,4 @@ function callError(message?: string) {
   if (message.includes("user_blocked")) return "Cet appel est impossible";
   if (message.includes("call_not_found") || message.includes("call_expired")) return "Cet appel n’est plus disponible";
   return "L’appel n’a pas pu être établi";
-}
-
-function callStatusLabel(status: DirectCallStatus) {
-  if (status === "active") return "Connecté";
-  if (status === "declined") return "Appel refusé";
-  if (status === "missed") return "Appel manqué";
-  if (status === "cancelled") return "Appel annulé";
-  if (status === "ended") return "Appel terminé";
-  return "Sonnerie…";
-}
-
-function connectionLabel(state: RTCPeerConnectionState | "waiting") {
-  if (state === "connected") return "Connecté";
-  if (state === "failed") return "Connexion impossible";
-  if (state === "disconnected") return "Reconnexion";
-  return "Connexion…";
-}
-
-function formatDuration(totalSeconds: number) {
-  const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
-  const seconds = (totalSeconds % 60).toString().padStart(2, "0");
-  return `${minutes}:${seconds}`;
 }
