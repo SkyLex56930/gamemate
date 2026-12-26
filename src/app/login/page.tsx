@@ -32,6 +32,7 @@ export default function LoginPage() {
 
       const retour = new URLSearchParams(location.search).get("retour");
       window.location.replace(
+        retour === "suggestions" ? "/moderation#suggestions" :
         retour === "tickets" ? "/moderation#tickets" :
         retour === "moderation" ? "/moderation" :
         retour === "boutique" ? "/boutique" : "/"

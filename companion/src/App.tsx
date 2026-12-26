@@ -1,3 +1,4 @@
+import BetaCenter from "./components/BetaCenter";
 import Season from "./components/Season";
 import { JourneyContext, useJourney } from "./lib/journey";
 import { PlayerCard } from "./components/PlayerCard";
@@ -45,7 +46,7 @@ import "./pages/ProfileEditor.css";
 import "./pages/ProfileCollection.css";
 import "./components/LevelRewards.css";
 
-export type Section = "season" | "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings" | "moderation";
+export type Section = "beta" | "season" | "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings" | "moderation";
 type UiScale = "compact" | "normal" | "large" | "xlarge";
 type PerfPreset = "eco" | "balanced" | "high" | "ultra" | "custom";
 type NavigationMode = "full" | "compact";
@@ -194,6 +195,7 @@ function readPerformanceSettings(): PerformanceSettings {
 
 function App() {
   const [squadLook, setSquadLook] = useState<SquadLook | null>(null);
+  const [supportTarget, setSupportTarget] = useState<number | null>(null);
   const [section, setSection] = useState<Section>(readStartupSection);
   const [session, setSession] = useState<Session | null>(null);
   const [staffId, setStaffId] = useState("");
@@ -203,7 +205,7 @@ function App() {
     let alive = true, seq = 0;
     if (!accountId) {
       setStaffId("");
-      setSection(s => s === "moderation" || s==="season" ? "home" : s);
+      setSection(s => s === "moderation" || s==="season" || s==="beta" ? "home" : s);
       return;
     }
     function checkAccess() {
@@ -912,6 +914,7 @@ function App() {
   }, [session?.user?.id]);
 
   function navigateTo(nextSection: Section) {
+    setSupportTarget(null);
     setMini(null);
     setQuickTarget(undefined);
     if (nextSection !== section) playNavigationSound();
@@ -1026,6 +1029,7 @@ function App() {
               <NavItem active={section === "profile"} icon="user" label="Mon profil" onClick={() => navigateTo("profile")} />
               <NavItem active={section === "shop"} icon="sparkles" label="Boutique" onClick={() => navigateTo("shop")} />
               {isStaff && <NavItem active={section === "moderation"} icon="shield" label="Modération" onClick={() => navigateTo("moderation")} />}
+              {accountId && !blockingSanction && <NavItem active={section === "beta"} icon="flask" label="Centre de bêta" onClick={() => navigateTo("beta")} />}
               <NavItem active={section === "support"} icon="life-buoy" label="Support" badge={notificationBadges ? openSupportTickets : 0} onClick={() => navigateTo("support")} />
               <NavItem active={section === "settings"} icon="settings" label="Paramètres" onClick={() => navigateTo("settings")} />
             </div>
@@ -1282,8 +1286,13 @@ function App() {
                   />
                 )}
 
+                {section === "beta" && accountId && !blockingSanction && (
+                  <BetaCenter key={accountId} user={accountId} support={id => { navigateTo("support"); setSupportTarget(id); }} />
+                )}
+
                 {section === "support" && (
                   <SupportPage
+                    initialTicket={supportTarget}
                     key={session?.user.id ?? "guest"}
                     onSettings={() => navigateTo("settings")}
                     session={session}

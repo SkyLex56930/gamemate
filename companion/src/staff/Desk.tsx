@@ -29,6 +29,7 @@ const roles = {
 const paths = {
   shield: "M12 2 3.5 5.5V12Q4 19 12 22Q20 19 20.5 12V5.5Z M8.3 12l2.4 2.4 5-5",
   inbox: "M4 4h16l2 11v5H2v-5L4 4ZM2 14h6l1 2h6l1-2h6M9 8h6",
+  ideas: "M9 18h6m-5 4h4M9 15c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7Z",
   tickets: "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM15 5v2m0 4v2m0 4v2",
   chat: "M3 4H21V17H10L4 21V17H3ZM7 9h10M7 12.5h6",
   agenda:
@@ -60,6 +61,7 @@ function I({ n }: { n: keyof typeof paths }) {
 const tabs = [
   ["inbox", "Signalements"],
   ["tickets", "Tickets"],
+  ["ideas", "Idées"],
   ["chat", "Salons"],
   ["agenda", "Réunions"],
   ["history", "Journal"],
@@ -195,11 +197,9 @@ function useAction(refresh: () => Promise<void>) {
 export function StaffDesk(props: Props) {
   const { client, userId } = props;
   const [tab, go] = useState<(typeof tabs)[number][0]>(() =>
-    !props.desktop &&
-    typeof window !== "undefined" &&
-    location.hash === "#tickets"
-      ? "tickets"
-      : "inbox",
+    props.desktop || typeof window === "undefined" ? "inbox" :
+      location.hash === "#suggestions" ? "ideas" :
+      location.hash === "#tickets" ? "tickets" : "inbox",
   );
   const {
     value: team,
@@ -264,16 +264,13 @@ function DeskBody({
   });
   useTicketFeed(client, "count-" + userId, badge.refresh);
   function choose(tool: Tool) {
-    if (
-      !context.desktop &&
-      (tool === "tickets" || location.hash === "#tickets")
-    ) {
+    if (!context.desktop) {
       history.replaceState(
         history.state,
         "",
         location.pathname +
           location.search +
-          (tool === "tickets" ? "#tickets" : ""),
+          (tool === "tickets" ? "#tickets" : tool === "ideas" ? "#suggestions" : ""),
       );
     }
     go(tool);
@@ -325,6 +322,8 @@ function DeskBody({
         <Queue {...context} />
       ) : tab === "tickets" ? (
         <Tickets {...context} recount={badge.refresh} />
+      ) : tab === "ideas" ? (
+        <Ideas {...context} />
       ) : tab === "chat" ? (
         <Chat {...context} />
       ) : tab === "agenda" ? (
@@ -1516,6 +1515,214 @@ function History({ client, team }: Context) {
 }
 
 const activeTickets = ["open", "in_progress", "waiting_user"];
+const ideaStates = {
+  pending: "À valider",
+  open: "Aux votes",
+  planned: "Prévue",
+  done: "Réalisée",
+  declined: "Refusée",
+};
+type IdeaState = keyof typeof ideaStates;
+type StaffIdea = {
+  id: string;
+  title: string;
+  detail: string;
+  state: IdeaState;
+  version: number;
+  votes: number;
+  topic: string;
+  date: string;
+  reason?: string;
+};
+function Ideas({ client, userId }: Context) {
+  const [filter, change] = useState<IdeaState>("pending");
+  const [page, turn] = useState(0);
+  const [notice, tell] = useState("");
+  const { value, fail, refresh } = useData(
+    ["ideas", userId, filter, page].join("-"),
+    () =>
+      read<{ items: StaffIdea[]; total: number }>(
+        client.rpc("hb_beta_list_v37", {
+          p_scope: "staff",
+          p_filter: filter,
+          p_search: "",
+          p_sort: "recent",
+          p_page: page,
+        }),
+      ),
+  );
+  return (
+    <section className="md-ideas">
+      <div className="md-idea-line">
+        <div>
+          <small>CENTRE DE BÊTA</small>
+          <h2>Suggestions {value && "· " + value.total}</h2>
+        </div>
+        <select
+          aria-label="État des suggestions"
+          value={filter}
+          onChange={(e) => {
+            turn(0);
+            tell("");
+            change(e.target.value as IdeaState);
+          }}
+        >
+          {Object.entries(ideaStates).map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <button onClick={refresh}>Actualiser</button>
+      </div>
+      <p>
+        Vérifie que le titre et le texte ne contiennent ni pseudo ni information
+        personnelle. La publication les rend visibles aux joueurs connectés et
+        ouvre le vote. Les bugs restent dans les tickets privés.
+      </p>
+      {notice && <strong role="status">{notice}</strong>}
+      {!value ? (
+        <Wait fail={fail} retry={refresh} />
+      ) : value.items.length === 0 ? (
+        <Empty title="Aucune suggestion sur cette page" />
+      ) : (
+        value.items.map((item) => (
+          <IdeaReview
+            key={item.id + "-" + item.version}
+            item={item}
+            client={client}
+            refresh={refresh}
+            tell={tell}
+          />
+        ))
+      )}
+      {(page > 0 || (value && value.total > 12)) && (
+        <div className="md-idea-line">
+          <button disabled={!page} onClick={() => turn(page - 1)}>
+            Précédente
+          </button>
+          Page {page + 1}
+          <button
+            disabled={!value || value.total <= (page + 1) * 12}
+            onClick={() => turn(page + 1)}
+          >
+            Suivante
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+function IdeaReview({
+  item,
+  client,
+  refresh,
+  tell,
+}: {
+  item: StaffIdea;
+  client: Context["client"];
+  refresh: () => Promise<void>;
+  tell: (s: string) => void;
+}) {
+  const { run, pending, alert } = useAction(refresh);
+  const [target, choose] = useState<IdeaState | null>(null);
+  const [reason, write] = useState("");
+  const published = item.state !== "pending" && item.state !== "declined";
+  const actions: Partial<Record<IdeaState, string>> = {
+    open: published ? "Rouvrir le vote" : "Publier et ouvrir le vote",
+    ...(published
+      ? { planned: "Marquer comme prévue", done: "Marquer comme réalisée" }
+      : {}),
+    declined: published ? "Retirer de la liste" : "Refuser",
+  };
+  return (
+    <article className="md-panel md-idea-card">
+      <small>
+        {item.topic} · {stamp(item.date)}{" "}
+        {published &&
+          "· " + item.votes + " vote" + (item.votes === 1 ? "" : "s")}
+      </small>
+      <h3>{item.title}</h3>
+      <p>{item.detail}</p>
+      {item.reason && (
+        <p>
+          <b>Motif privé</b> · {item.reason}
+        </p>
+      )}
+      {alert}
+      {!target ? (
+        <div className="md-idea-line">
+          {Object.entries(actions).map(
+            ([state, label]) =>
+              state !== item.state && (
+                <button
+                  className={state === "open" ? "md-primary" : ""}
+                  key={state}
+                  onClick={() => {
+                    tell("");
+                    choose(state as IdeaState);
+                  }}
+                >
+                  {label}
+                </button>
+              ),
+          )}
+        </div>
+      ) : (
+        <div className="md-idea-decision">
+          {target === "declined" ? (
+            <label>
+              Motif privé pour l’auteur
+              <textarea
+                maxLength={300}
+                value={reason}
+                onChange={(e) => write(e.target.value)}
+                placeholder="Explique ta décision en quelques mots."
+              />
+            </label>
+          ) : (
+            <strong>
+              {target === "open"
+                ? "Publier cette idée sans nom d’auteur et ouvrir les votes ?"
+                : "Changer le statut et clôturer les votes ? L’idée restera visible."}
+            </strong>
+          )}
+          <div className="md-idea-line">
+            <button
+              className="md-primary"
+              disabled={
+                pending || (target === "declined" && reason.trim().length < 3)
+              }
+              onClick={() =>
+                run(
+                  () =>
+                    read(
+                      client.rpc("hb_beta_decide_v37", {
+                        p_id: item.id,
+                        p_version: item.version,
+                        p_state: target,
+                        p_reason: target === "declined" ? reason.trim() : "",
+                      }),
+                    ),
+                  () => {
+                    tell("Décision enregistrée · " + ideaStates[target]);
+                    choose(null);
+                  },
+                )
+              }
+            >
+              Confirmer
+            </button>
+            <button disabled={pending} onClick={() => choose(null)}>
+              Annuler
+            </button>
+          </div>
+        </div>
+      )}
+    </article>
+  );
+}
+
 const ticketStates = {
   open: "Ouvert",
   in_progress: "En cours",

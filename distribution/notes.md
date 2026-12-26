@@ -1,10 +1,10 @@
-## HUSHBACK · Saison 1 en aperçu
+## HUSHBACK · Centre de bêta
 
-- Dans la barre latérale, ouvre **Saison 1 → Nuit polaire**. Tu peux aussi saisir « saison » dans la recherche Ctrl + K.
-- Essaie les deux cadres animés et les deux bannières sur ton avatar. L’essayage reste privé et conserve tes objets équipés.
-- Les 60 jours commenceront au lancement officiel. Les parties jouées pendant l’aperçu ne rapportent aucun point de saison. L’XP et les succès habituels restent actifs.
-- Dès l’ouverture, gagne jusqu’à 100 points par jour en squad. Les objets des grades Éclaireur, Sentinelle, Gardien et Légende polaire resteront acquis à vie. Accède à ces récompenses gratuitement, même sans inscription au classement.
-- Les classements général, amis et squad seront facultatifs. Tu pourras retirer ton pseudo et garder tes points.
+- Ouvre **Centre de bêta** dans Companion ou cherche « bug » avec Ctrl + K.
+- Envoie un signalement privé au support. Si tu as déjà un ticket actif, tu peux y ajouter le problème après avoir vérifié sa destination.
+- Propose jusqu’à trois idées par période de 24 h. Après validation, ton texte est visible sans ton pseudo. Pense à retirer les informations personnelles.
+- Vote pour les suggestions de la communauté ou retire ton vote. Retrouve les décisions de l’équipe dans **Mes idées**.
+- La Saison 1 reste en aperçu.
 
 Pour essayer l’overlay en jeu, consulte le [guide de test Windows](https://github.com/SkyLex56930/gamemate/blob/main/distribution/beta-windows.md).
 

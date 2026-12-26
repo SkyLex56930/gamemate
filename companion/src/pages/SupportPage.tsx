@@ -92,6 +92,7 @@ const isOpen = (t: Ticket) =>
 const isActive = (r: Report) =>
   r.status !== "resolved" && r.status !== "dismissed";
 type Props = {
+  initialTicket?: number | null;
   session: Session | null;
   onLogin: () => void;
   onSettings: () => void;
@@ -186,12 +187,13 @@ function Help({ onSettings }: { onSettings: () => void }) {
   );
 }
 
-export default function SupportPage({ session, onLogin, onSettings }: Props) {
+export default function SupportPage({ initialTicket, session, onLogin, onSettings }: Props) {
   return (
     <div className="hx aid">
       <ToolHeader support />
       {session ? (
         <Inbox
+          initialTicket={initialTicket}
           key={session.user.id}
           userId={session.user.id}
           onSettings={onSettings}
@@ -219,9 +221,11 @@ export default function SupportPage({ session, onLogin, onSettings }: Props) {
   );
 }
 function Inbox({
+  initialTicket,
   userId,
   onSettings,
 }: {
+  initialTicket?: number | null;
   userId: string;
   onSettings: () => void;
 }) {
@@ -232,7 +236,7 @@ function Inbox({
     [reportError, failReports] = useState(false);
   const [filter, pick] = useState("all"),
     [query, search] = useState(""),
-    [selected, show] = useState<number | null>(null);
+    [selected, show] = useState<number | null>(initialTicket ?? null);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [notice, tell] = useState("");
   const form = useRef<HTMLDialogElement>(null),

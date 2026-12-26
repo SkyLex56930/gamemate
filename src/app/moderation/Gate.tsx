@@ -64,7 +64,9 @@ export default function Gate() {
                 <a
                   className="md-primary"
                   href={
-                    window.location.hash === "#tickets"
+                    window.location.hash === "#suggestions"
+                      ? "/login?retour=suggestions"
+                      : window.location.hash === "#tickets"
                       ? "/login?retour=tickets"
                       : "/login?retour=moderation"
                   }

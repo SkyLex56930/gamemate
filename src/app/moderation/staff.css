@@ -222,11 +222,12 @@
 }
 .md-desk nav {
   display: flex;
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--sl);
   margin-bottom: 20px;
   gap: clamp(8px, 2.4cqw, 32px);
 }
-.md-desk nav button {
+.md-desk nav[aria-label] button {
   border: 0;
   border-bottom: 3px solid transparent;
   color: var(--muted);
@@ -235,12 +236,12 @@
   padding: 11px 5px 14px;
   font-size: 14px;
 }
-.md-desk nav button[aria-pressed="true"] {
+.md-desk nav[aria-label] button[aria-pressed="true"] {
   background: none;
   border-color: #ec64c7;
   color: white;
 }
-.md-desk nav button[aria-pressed="true"] svg {
+.md-desk nav[aria-label] button[aria-pressed="true"] svg {
   color: #ff94df;
 }
 .md-stack {
@@ -512,11 +513,11 @@
   }
   .md-desk nav {
     display: grid;
-    grid-template-columns: 1.5fr 1fr 0.87fr 1.15fr 0.9fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 3px;
     margin-bottom: 14px;
   }
-  .md-desk nav button {
+  .md-desk nav[aria-label] button {
     padding: 6px 0 11px;
     font-size: clamp(11px, 3cqw, 14px);
     flex-direction: column;
@@ -657,7 +658,7 @@
   .md-desk nav {
     gap: 1px;
   }
-  .md-desk nav button {
+  .md-desk nav[aria-label] button {
     font-size: 10px;
     padding: 8px 0 11px;
   }
@@ -667,5 +668,55 @@
   }
   .md-ticket-reply button {
     width: 100%;
+  }
+}
+
+.md-ideas, .md-ideas .md-idea-card, .md-idea-decision {
+  display: grid;
+  gap: 14px;
+}
+.md-ideas .md-idea-card {
+  padding: clamp(14px, 2cqw, 24px);
+  gap: 10px;
+}
+.md-ideas .md-idea-card h3 {
+  font-size: 19px;
+}
+.md-ideas p {
+  color: var(--muted);
+  white-space: pre-line;
+}
+.md-ideas [role="status"] {
+  color: #7cebd3;
+}
+.md-ideas .md-idea-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.md-idea-line > div:first-child {
+  flex: 1 1 200px;
+}
+.md-ideas .md-idea-line select {
+  max-width: 180px;
+  flex: 1;
+}
+.md-idea-decision {
+  background: #100e19;
+  padding: 14px;
+  border-radius: 12px;
+}
+.md-idea-decision textarea {
+  margin-top: 6px;
+  min-height: 90px;
+}
+@container (max-width: 565px) {
+  .md-ideas > .md-idea-line:first-child > div {
+    flex-basis: 100%;
+  }
+  .md-ideas .md-idea-line select {
+    max-width: none;
+    flex: 1 1 140px;
   }
 }

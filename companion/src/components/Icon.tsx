@@ -2,7 +2,7 @@ import type { ReactNode, SVGProps } from "react";
 
 export type IconName =
   | "activity" | "alert-circle" | "arrow-left" | "arrow-right" | "ban" | "bell"
-  | "calendar" | "calendar-clock" | "check" | "chevron-down" | "chevron-right"
+  | "calendar" | "calendar-clock" | "check" | "chevron-down" | "chevron-up" | "chevron-right"
   | "clock" | "close" | "download" | "edit" | "eye" | "eye-off" | "flask"
   | "gamepad" | "globe" | "gauge" | "headphones" | "home" | "info" | "layout-grid"
   | "life-buoy" | "link" | "lock" | "log-in" | "log-out" | "map-pin" | "maximize" | "menu" | "message-circle" | "minus"
@@ -48,6 +48,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></>,
   "calendar-clock": <><path d="M15 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8" /><path d="M16 1v4M8 1v4M3 9h18" /><circle cx="18" cy="18" r="4" /><path d="M18 16v2l1.4 1" /></>,
   check: <path d="m5 12 4 4L19 6" />,
+  "chevron-up": <path d="m6 15 6-6 6 6" />,
   "chevron-down": <path d="m6 9 6 6 6-6" />,
   "chevron-right": <path d="m9 18 6-6-6-6" />,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,

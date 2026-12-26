@@ -1,3 +1,4 @@
+import {testBeta} from "./beta.mjs";
 import {testSeason} from "./season.mjs";
 import {testSocial} from "./social.mjs";
 import {testLevels} from "./levels.mjs";
@@ -123,4 +124,5 @@ console.log("Squad start/finish, caps, overlapping rounds, positive praise, cool
 await testLevels({sql,read,login,a,b,c,d,id});
 await testSocial({sql,read,login,a,b,c,d,id,party,clock});
 await testSeason({sql,read,login,a,b,c,party,clock,round,cheer});
+await testBeta({sql,read,login,a,b,c,d,clock});
 } finally { await db.close(); }
