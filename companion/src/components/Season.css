@@ -39,6 +39,8 @@
   --sn-size: 73%;
   --sn-shine: #fac683;
 }
+.gm-shell .hb-player .id-face .prc-avatar-frame:is(.polar-arc, .polar-crown),
+.gm-shell .hb-user .hb-user-face.hb-user-equipped:is(.polar-arc, .polar-crown),
 .gm-shell :is(.hb-player, .pub6, .hb-user, .hb-mini, .sn-page) :is(.polar-arc, .polar-crown) {
   position: relative;
   display: grid;

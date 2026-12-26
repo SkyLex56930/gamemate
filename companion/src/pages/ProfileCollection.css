@@ -72,11 +72,17 @@
     linear-gradient(0deg, #07091ac9, transparent 58%);
 }
 .hc-player {
+  width: 100%;
   gap: 20px;
   max-width: 100%;
 }
+.hc-stage .prc-avatar-frame {
+  flex: none;
+}
 .hc-name {
   display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: 8px;
   min-width: 0;
