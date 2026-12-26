@@ -1,11 +1,9 @@
-## HUSHBACK · Activité en jeu et progression
+## HUSHBACK · Mini-profils et récompenses de niveau
 
-- Depuis l’accueil, ouvre Ma progression ou retrouve l’onglet Progression dans Mon profil. Chaque niveau vaut 250 XP.
-- Active la détection sur ton PC si tu veux l’utiliser. Le partage du jeu et de la durée avec tes amis est séparé et suspendu en mode invisible. Les trois options sont désactivées au départ.
-- Le bonus solo optionnel rapporte 10 XP après 10 minutes hors partie de squad, une fois par jour. Le jeu reste privé si tu ne le partages pas.
-- Gagne 50 XP par partie de squad éligible, jusqu’à trois par jour. Il faut au moins deux membres prêts au départ et à la fin, une durée de 10 minutes à 12 heures, et une partie terminée par le chef.
-- Trois défis rapportent jusqu’à 150 XP en plus par semaine. Les compteurs repartent le lundi à minuit, heure de Paris.
-- Après une session, félicite tes coéquipiers pour leur esprit d’équipe, leur bienveillance ou leur communication.
+- Clique sur un pseudo depuis tes amis, tes messages, une squad ou une annonce. Le mini-profil t’affiche le niveau et les félicitations si tu as accès au profil. Le jeu en cours reste réservé aux amis avec partage activé et disparaît en mode invisible.
+- Essaie les six paliers dans Mon profil → Progression. Tu gagnes le cadre Néon violet au niveau 5, la bannière Cyber City au niveau 10, le cadre animé Haute tension au niveau 20 et le halo Aurore au niveau 30.
+- Les niveaux 50 et 100 offrent chacun un cadre et une bannière aux couleurs du Phénix et du Dragon du Néant.
+- Le serveur attribue automatiquement les objets déjà gagnés. Retrouve-les à vie dans Mes objets et équipe-les à ton rythme. Tes choix actuels restent en place.
 
 ### Installation Windows x64
 

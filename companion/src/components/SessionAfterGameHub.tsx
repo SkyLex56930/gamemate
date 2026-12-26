@@ -1,3 +1,4 @@
+import { PlayerLink } from "./PlayerLink";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 import "./SessionAfterGameHub.css";
@@ -210,7 +211,7 @@ export default function SessionAfterGameHub({
                     )}
                   </button>
                   <div className="session-hub-player-copy">
-                    <strong>{playerName(player)}</strong>
+                    <strong><PlayerLink id={player.user_id}>{playerName(player)}</PlayerLink></strong>
                     <small>{player.preferred_role || "Rôle non défini"}</small>
                   </div>
                   <div className="session-hub-player-actions">

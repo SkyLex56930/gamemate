@@ -43,6 +43,7 @@ type Props = {
   avatar?: string | null;
   banner: CSSProperties;
   bannerClass?: string;
+  light?: boolean;
   frame?: string;
   accent?: string;
   titles: Title[];
@@ -449,6 +450,7 @@ function Preview({
   avatar,
   banner,
   bannerClass,
+  light,
   frame,
   accent,
   media,
@@ -486,7 +488,7 @@ function Preview({
             )}
           </div>
         </div>
-        <strong>{name}</strong>
+        <strong className={light ? "lv-light" : ""}>{name}</strong>
         {user.username.trim() && <span>@{user.username.trim()}</span>}
       </div>
       {section === "identity" && (

@@ -1,3 +1,4 @@
+import { PlayerLink, usePlayerLink } from "../components/PlayerLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
@@ -1100,10 +1101,11 @@ function SquadBanner({
 }
 
 function MemberLink({ member, onPerson }: { member: Member; onPerson: (id: string) => void }) {
+  const peek=usePlayerLink()??onPerson;
   return (
     <button
-      className="sq-person"
-      onClick={() => onPerson(member.user_id)}
+      className="sq-person" aria-haspopup="dialog"
+      onClick={() => peek(member.user_id)}
       title={"Voir le profil de " + memberName(member)}
     >
       <span className="sq-face">
@@ -1436,7 +1438,7 @@ function InviteFriends({
               <div key={friend.id} className="sq-friend-row">
                 <Avatar url={friend.avatar_url} name={profileName(friend)} />
                 <div>
-                  <strong>{profileName(friend)}</strong>
+                  <strong><PlayerLink id={friend.id}>{profileName(friend)}</PlayerLink></strong>
                   <small>
                     <i className={`sq-presence-dot ${friend.presence.status}`} />
                     {friend.presence.status === "invisible"
@@ -1722,7 +1724,7 @@ function TeamChat({
 
                     <div className="sq-chat-bubble">
                       {!mine && (
-                        <strong>{message.sender_display_name || message.sender_username || "Joueur"}</strong>
+                        <strong><PlayerLink id={message.sender_id}>{message.sender_display_name || message.sender_username || "Joueur"}</PlayerLink></strong>
                       )}
                       <p>{message.body}</p>
                       <small>{formatTime(message.created_at)}</small>

@@ -1,4 +1,6 @@
 import { JourneyContext, useJourney } from "./lib/journey";
+import { PlayerCard } from "./components/PlayerCard";
+import { PlayerLinkContext } from "./components/PlayerLink";
 import SearchDialog, { type SearchTarget } from "./components/SearchDialog";
 import type { SquadLook } from "./lib/squadAppearance";
 import Shop from "./pages/Shop";
@@ -40,6 +42,7 @@ import "./Hub.css";
 import "./pages/PlayerProfile.css";
 import "./pages/ProfileEditor.css";
 import "./pages/ProfileCollection.css";
+import "./components/LevelRewards.css";
 
 export type Section = "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings" | "moderation";
 type UiScale = "compact" | "normal" | "large" | "xlarge";
@@ -257,6 +260,7 @@ function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
   const [showLogin, setShowLogin] = useState<false | "login" | "signup">(false);
+  const [mini,setMini]=useState<string|null>(null);
   const [publicProfileUserId, setPublicProfileUserId] = useState<string | null>(null);
   const [pendingFriendRequests, setPendingFriendRequests] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
@@ -479,6 +483,7 @@ function App() {
     setNotificationCounts({ squads: 0, mates: 0 });
     setOpenSupportTickets(0);
     setMessageTargetUserId(null);
+    setMini(null);
     setPublicProfileUserId(null);
     setModerationState(EMPTY_MODERATION_STATE);
     profileRequest.current++;
@@ -906,6 +911,7 @@ function App() {
   }, [session?.user?.id]);
 
   function navigateTo(nextSection: Section) {
+    setMini(null);
     setQuickTarget(undefined);
     if (nextSection !== section) playNavigationSound();
     setPublicProfileUserId(null);
@@ -957,6 +963,11 @@ function App() {
     (sanction) => sanction.type === "warning"
   ) ?? null;
 
+  const previewPlayer=(id:string)=>{
+    if(!accountId || !id || blockingSanction)return;
+    if(id===accountId){navigateTo("profile");return;}
+    setMini(id);
+  };
   const visibleNoticeSanction = muteSanction ?? warningSanction;
   const journey = useJourney(blockingSanction ? undefined : accountId, myPresenceStatus === "invisible");
 
@@ -969,6 +980,7 @@ function App() {
         open:()=>{navigateTo("profile");setQuickTarget({section:"profile",profileTab:"progress"});},
         squad:()=>{sessionStorage.setItem("gamemate-open-squad-tab","session");navigateTo("squads");}
       }}>
+      <PlayerLinkContext.Provider value={previewPlayer}>
       <WindowBar drag={startDragging} minimize={minimizeWindow} maximize={toggleMaximizeWindow} close={closeWindow}/>
 
       <Startup disabled={appearance.reduceMotion || performance.motion === 0} />
@@ -1052,6 +1064,7 @@ function App() {
             }}
             loading={authLoading} signedIn={!!accountId}
             name={profile?.display_name || profile?.username || "Mon profil"}
+            light={journey.stats?.light}
             photo={profile?.avatar_url}
             frame={headerFrame && headerFrame.id === profile?.equipped_frame_id ? headerFrame.style : null}
             status={myPresenceStatus} customStatus={journey.activity.active?.name || myPresenceText}
@@ -1118,7 +1131,7 @@ function App() {
             </div>
 
             {publicProfileUserId ? (
-              <PublicProfilePage
+              <PublicProfilePage key={publicProfileUserId}
                 userId={publicProfileUserId}
                 onBack={() => setPublicProfileUserId(null)}
                 onOpenMessages={(userId) => {
@@ -1421,7 +1434,7 @@ function App() {
           onClose={() => setShowQuickAccess(false)}
           onLogin={() => setShowLogin("login")}
           onNotifications={() => window.dispatchEvent(new Event("gamemate:open-notifications"))}
-          onProfile={id => { setPublicProfileUserId(id); setNavOpen(false); }}
+          onProfile={id => { previewPlayer(id); setNavOpen(false); }}
           onMessage={id => { setMessageTargetUserId(id); navigateTo("messages"); }}
           onVoice={() => {
             navigateTo("squads");
@@ -1437,6 +1450,11 @@ function App() {
           }}
         />
       )}
+      {mini&&accountId&&!blockingSanction&&<PlayerCard key={accountId+mini} target={mini}
+        close={()=>setMini(null)}
+        full={()=>{setMini(null);setPublicProfileUserId(mini);}}
+        message={()=>{setMessageTargetUserId(mini);navigateTo("messages");}}/>}
+      </PlayerLinkContext.Provider>
     </JourneyContext.Provider>
     </div>
   );

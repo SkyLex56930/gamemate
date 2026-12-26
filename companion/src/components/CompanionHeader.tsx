@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {frameClass} from "../lib/rewards";
 import type { Cosmetic } from "../pages/ProfilePage";
 import type { Section } from "../App";
 import type { SearchTarget } from "./SearchDialog";
@@ -60,6 +61,7 @@ type HeaderProps = {
   signedIn: boolean;
   name: string;
   photo?: string | null;
+  light?: boolean;
   frame?: Cosmetic["style"];
   status: OwnPresenceStatus;
   customStatus: string;
@@ -69,7 +71,7 @@ type HeaderProps = {
 function Portrait({ name, photo, frame, status }: Pick<HeaderProps, "name" | "photo" | "frame" | "status">) {
   const [unavailable, setUnavailable] = useState("");
   const ornament = frame?.class ?? "";
-  const known = ["wave-frame", "frame-first-steps", "frame-synergy", "frame-neon-pulse", "frame-void-crown"].includes(ornament);
+  const known = !!frameClass(ornament);
   const classes = ["hb-user-face", (known || frame?.accent) && "hb-user-equipped", known && ornament];
   return (
     <span className={classes.filter(Boolean).join(" ")}
@@ -82,8 +84,8 @@ function Portrait({ name, photo, frame, status }: Pick<HeaderProps, "name" | "ph
   );
 }
 
-function UserActions({ name, photo, frame, status, customStatus, onStatus, onJump }: Pick<HeaderProps,
-  "name" | "photo" | "frame" | "status" | "customStatus" | "onStatus" | "onJump">) {
+function UserActions({ name, photo, frame, light, status, customStatus, onStatus, onJump }: Pick<HeaderProps,
+  "name" | "photo" | "frame" | "status" | "light" | "customStatus" | "onStatus" | "onJump">) {
   const trigger = useRef<HTMLButtonElement>(null);
   const popover = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -150,7 +152,7 @@ function UserActions({ name, photo, frame, status, customStatus, onStatus, onJum
         aria-label={"Mon profil, " + name + ", " + label} onClick={() => jump({ section: "profile" })}>
         {portrait}
         <span className="hb-user-name">
-          <strong>{name}</strong>
+          <strong className={light?"lv-light":""}>{name}</strong>
           <small>{label}</small>
         </span>
       </button>
@@ -168,7 +170,7 @@ function UserActions({ name, photo, frame, status, customStatus, onStatus, onJum
         }}>
         <button className="hb-user-cover" type="button" onClick={() => jump({ section: "profile" })}>
           {portrait}
-          <span><strong>{name}</strong><small>{customStatus || "Voir mon profil"}</small></span>
+          <span><strong className={light?"lv-light":""}>{name}</strong><small>{customStatus || "Voir mon profil"}</small></span>
           <Icon name="arrow-right" size={17}/>
         </button>
         <div className="hb-user-status" role="group" aria-label="Mon statut" aria-busy={!!pending}>
@@ -219,7 +221,7 @@ export function CompanionHeader(p: HeaderProps) {
             <Icon name="settings" size={20}/>
           </button>
           {p.loading ? <span className="hb-user-loading" role="status">Chargement…</span> : p.signedIn
-            ? <UserActions name={p.name} photo={p.photo} frame={p.frame} status={p.status} customStatus={p.customStatus}
+            ? <UserActions light={p.light} name={p.name} photo={p.photo} frame={p.frame} status={p.status} customStatus={p.customStatus}
                 onStatus={p.onStatus} onJump={p.onJump} />
             : <button type="button" className="hb-user-login" aria-label="Se connecter" onClick={p.onLogin}>
                 <Icon name="log-in" size={18}/><span>Se connecter</span>

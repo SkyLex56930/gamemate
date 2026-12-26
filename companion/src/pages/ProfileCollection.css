@@ -323,6 +323,7 @@
   margin-top: 15px;
   font-size: 14px;
 }
+.hb-mini .wave-badge,
 .hb-player .wave-badge,
 .pub6 .wave-badge {
   display: inline-flex;
@@ -345,6 +346,7 @@
 .hb-player .id-name .wave-badge {
   margin-bottom: 5px;
 }
+.hb-mini h2.wave-name,
 .hb-player .id-name h1.wave-name,
 .hc strong.wave-name,
 .pub6 .pub6-name-row h1.wave-name {
@@ -355,6 +357,7 @@
     0 0 23px #ff9a397a;
 }
 .hb-player .id-landscape.wave-banner,
+.mp-banner.wave-banner,
 .hc-art.wave-banner,
 .pub6 .pub6-banner.wave-banner,
 .hb-player .he-banner.wave-banner,

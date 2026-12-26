@@ -1,3 +1,4 @@
+import { PlayerLink } from "../components/PlayerLink";
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
@@ -539,7 +540,7 @@ function ResultsView({
                     )}
                   </span>
                   <div>
-                    <strong>{name}</strong>
+                    <strong><PlayerLink id={mate.user_id}>{name}</PlayerLink></strong>
                     <small>
                       {[mate.platform_name, mate.rank_text]
                         .filter(Boolean)

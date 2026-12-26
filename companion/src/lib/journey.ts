@@ -7,7 +7,7 @@ import {gameArt} from "../components/gameArt";
 export const games = Object.keys(supported).map(Number).filter(n=>gameArt[n]);
 export const praise = {team:"Esprit d’équipe",kind:"Bienveillance",comms:"Communication"} as const;
 type Stats = {
-  xp:number; reset:string; target:number; solo:boolean; week:number; today:number; days:number;
+  light:boolean; lightOwned:boolean; xp:number; reset:string; target:number; solo:boolean; week:number; today:number; days:number;
   praise:Record<keyof typeof praise,number>;
   mates:{player:string; session_id:string; name:string; ended:string}[];
   recent:{ended:string; name:string|null; xp:number}[];
@@ -127,7 +127,7 @@ export function useJourney(user:string|undefined,invisible:boolean) {
     if(!user)return;
     const request=++seq.current;
     try{
-      const {data,error}=await supabase.rpc("hb_journey_v33");
+      const {data,error}=await supabase.rpc("hb_journey_v34");
       if(request!==seq.current)return;
       if(error||!data?.praise||!Number.isFinite(data.xp)||!Array.isArray(data.mates))throw Error();
       setEntry({owner:user,stats:data as Stats});setError(false);

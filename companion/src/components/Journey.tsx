@@ -1,6 +1,7 @@
 import {useEffect, useState} from "react";
 import {supabase} from "../lib/supabase";
 import {elapsed, games, praise, usePlayer} from "../lib/journey";
+import {LevelRewards, type Viewer} from "./LevelRewards";
 import {Icon, type IconName} from "./Icon";
 import {gameArt} from "./gameArt";
 import "./Journey.css";
@@ -110,7 +111,7 @@ function Reputation(){
   </section>;
 }
 
-export function Journey(){
+export function Journey({viewer}:{viewer:Viewer}){
   const ctx=usePlayer();
   useEffect(()=>{void ctx?.refresh();},[ctx?.refresh]);
   if(!ctx?.user)return null;
@@ -134,6 +135,7 @@ export function Journey(){
       </div>
       <button type="button" onClick={ctx.squad}><Icon name="gamepad" size={19}/>Jouer en squad<Icon name="arrow-right" size={16}/></button>
     </div>:!error&&<p role="status">Chargement de ta progression…</p>}
+    {s&&<LevelRewards xp={s.xp} viewer={viewer}/>}
     <div className="jp-grid">
       <div>{s&&<>
         <section className="jp-card">

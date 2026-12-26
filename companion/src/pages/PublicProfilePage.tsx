@@ -1,9 +1,10 @@
+import {frameClass, bannerClass, type PlayerBadge} from "../lib/rewards";
 import { GameTile } from "../components/SessionKit";
 import { WaveBadge } from "./ProfileCollection";
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { supabase } from "../lib/supabase";
 import { Icon } from "../components/Icon";
-import { lastSeenLabel, presenceActivity, presenceLabel, type PresenceSnapshot } from "../lib/presence";
+import { lastSeenLabel, presenceLabel, type PresenceSnapshot } from "../lib/presence";
 import "./PublicProfilePage.css";
 
 type Props = {
@@ -80,7 +81,8 @@ type PrivacyState = {
   looking_for_visible: boolean;
 };
 
-type PublicPlayerData = {
+export type PublicPlayerData = {
+  badge: PlayerBadge;
   profile: PlayerProfile;
   games: PlayerGame[];
   gaming_dna: PlayerTag[];
@@ -99,8 +101,9 @@ export default function PublicProfilePage({
   onOpenSquads,
   onOpenOwnProfile,
 }: Props) {
-  const peer = usePeers([userId]).get(userId);
   const [data, setData] = useState<PublicPlayerData | null>(null);
+  const peer = usePeers(data?.social.friendship_state==="accepted" && data.privacy.games_visible ? [userId] : []).get(userId);
+  const request = useRef(0);
   const [presence, setPresence] = useState<PresenceSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -114,17 +117,20 @@ export default function PublicProfilePage({
   const [reportFeedback, setReportFeedback] = useState("");
 
   const loadProfile = useCallback(async (silent = false) => {
+    const order = ++request.current;
     if (!silent) setLoading(true);
     setError("");
 
     const [profileResult, presenceResult] = await Promise.all([
-      supabase.rpc("get_public_player_profile", { p_user_id: userId }),
+      supabase.rpc("hb_player_card_v34", { p_user_id: userId }),
       supabase.rpc("get_presence_v15", { p_user_ids: [userId] }),
     ]);
+    if (order !== request.current) return;
     const result = profileResult.data;
     const loadError = profileResult.error;
 
-    if (loadError || !result) {
+    if (loadError || !result || result.profile?.user_id!==userId || !result.badge) {
+      setData(null);
       console.error("Public profile:", loadError);
       setError(publicError(loadError?.message));
       setLoading(false);
@@ -138,7 +144,9 @@ export default function PublicProfilePage({
 
   useEffect(() => {
     void loadProfile();
-
+    const update=()=>{if(!document.hidden)void loadProfile(true);};
+    const timer=setInterval(update,60000);
+    window.addEventListener("focus",update);
     const channel = supabase
       .channel(`public-player-${userId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: `id=eq.${userId}` }, () => void loadProfile(true))
@@ -149,6 +157,9 @@ export default function PublicProfilePage({
       .subscribe();
 
     return () => {
+      request.current++;
+      clearInterval(timer);
+      window.removeEventListener("focus",update);
       void supabase.removeChannel(channel);
     };
   }, [loadProfile, userId]);
@@ -268,11 +279,12 @@ export default function PublicProfilePage({
   }
 
   const { profile, social, privacy } = data;
+  const activity = presence?.status === "offline" ? lastSeenLabel(presence.last_seen_at)
+    : peer?.game ? peer.game+" · "+elapsed(peer.seconds??0) : presence?.custom_status;
   const primaryGame = data.games.find((game) => game.is_primary) ?? data.games[0] ?? null;
   const name = profile.display_name || profile.username || "Joueur HUSHBACK";
   const initial = name.slice(0, 1).toUpperCase();
-  const frameClass=profile.frame?.style?.class || "";
-  const visibleFrame=["wave-frame","frame-first-steps","frame-synergy","frame-neon-pulse","frame-void-crown"].includes(frameClass)?frameClass:"";
+  const visibleFrame=frameClass(profile.frame?.style?.class);
   const waveFrame=visibleFrame==="wave-frame";
   const waveBanner=profile.banner_cosmetic?.style?.class==="wave-banner";
   const founder=waveFrame||waveBanner;
@@ -290,7 +302,7 @@ export default function PublicProfilePage({
       <button type="button" className="pub6-back" onClick={onBack}>← Retour</button>
 
       <section className="pub6-hero">
-        <div className={"pub6-banner"+(waveBanner?" wave-banner":"")}>
+        <div className={"pub6-banner "+bannerClass(profile.banner_cosmetic?.style?.class)}>
           {profile.banner_url && !profile.banner_cosmetic && (
             <img src={profile.banner_url} alt="" />
           )}
@@ -307,7 +319,7 @@ export default function PublicProfilePage({
 
           <div className="pub6-identity">
             <div className="pub6-name-row">
-              <h1 className={founder?"wave-name":""}>{name}</h1>
+              <h1 className={data.badge.light?"lv-light":founder?"wave-name":""}>{name}</h1>
               {founder&&<WaveBadge/>}
               {primaryGame && (
                 <span className="pub6-playing">JEU PRINCIPAL · {primaryGame.name}</span>
@@ -320,11 +332,11 @@ export default function PublicProfilePage({
               <div className={`pub6-presence ${presence.status}`}>
                 <i />
                 <strong>{presenceLabel(presence.status)}</strong>
-                <span>{presence.status === "offline" ? lastSeenLabel(presence.last_seen_at) : peer?.game ? peer.game+" · "+elapsed(peer.seconds??0) : presenceActivity(presence)}</span>
+                {activity&&<span>{activity}</span>}
               </div>
             )}
             <div className="pub6-meta">
-              {peer&&<span><Icon name="trophy" size={14}/>Niv. {peer.level} · {peer.praise} félicitations</span>}
+              <span><Icon name="trophy" size={14}/>Niv. {data.badge.level} · {data.badge.praise} félicitation{data.badge.praise!==1?"s":""}</span>
               {profile.region && <span><Icon name="map-pin" size={13} /> {profile.region}</span>}
               {profile.language && <span><Icon name="globe" size={13} /> {profile.language}</span>}
               <span>

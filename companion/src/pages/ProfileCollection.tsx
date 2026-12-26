@@ -27,6 +27,7 @@ const rarities = {
   legendary: "Légendaire",
 };
 type Props = {
+  light?:boolean; lightOwned?:boolean; toggleLight?:()=>void;
   name: string;
   avatar?: string | null;
   photo?: string | null;
@@ -83,6 +84,7 @@ function scene(item: Cosmetic | null, photo?: string | null) {
   };
 }
 export default function ProfileCollection({
+  light, lightOwned, toggleLight,
   name,
   avatar,
   photo,
@@ -166,7 +168,7 @@ export default function ProfileCollection({
           <Portrait item={displayFrame} name={name} avatar={avatar} />
           <div className="hc-name">
             {special && <WaveBadge />}
-            <strong className={special ? "wave-name" : ""}>{name}</strong>
+            <strong className={light?"lv-light":special ? "wave-name" : ""}>{name}</strong>
           </div>
         </div>
       </section>
@@ -200,6 +202,12 @@ export default function ProfileCollection({
           </div>
         ))}
       </div>
+      {lightOwned&&<div className="lv-light-slot">
+        <b className="lv-light">Aa</b><div><strong>Halo Aurore</strong><small>Pseudo · Niveau 30</small></div>
+        <button type="button" disabled={!!busy} aria-pressed={light} onClick={toggleLight}>
+          {light?"Retirer le halo":"Équiper le halo"}
+        </button>
+      </div>}
       {wardrobe.some(wave) && (
         <div className="hc-origin">
           <Icon name="star" size={20} />
@@ -321,7 +329,7 @@ export default function ProfileCollection({
                     {kinds[item.cosmetic_type]}
                     <span>
                       {" "}
-                      · {wave(item) ? "Première vague" : rarities[item.rarity]}
+                      · {wave(item) ? "Première vague" : item.slug.startsWith("hb_level_")?item.unlock_label:rarities[item.rarity]}
                     </span>
                   </small>
                   <h3>{item.name}</h3>

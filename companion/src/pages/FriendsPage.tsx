@@ -1,3 +1,4 @@
+import { usePlayerLink } from "../components/PlayerLink";
 import { elapsed, usePeers } from "../lib/journey";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
@@ -712,11 +713,12 @@ function FriendRow({
   working: boolean;
   onInvite: () => void;
 }) {
+  const show=usePlayerLink();
   const profile = row.profile;
   return (
     <article className={`roster-row ${selected ? "selected" : ""}`}>
       <FriendCover profile={profile} />
-      <button type="button" className="roster-person" aria-expanded={selected} onClick={onSelect}>
+      <button type="button" className="roster-person" aria-haspopup="dialog" onClick={()=>show?show(profile.user_id):onSelect()}>
         <Avatar profile={profile} />
         <span className="roster-person-copy">
           <strong>{friendName(profile)}</strong>

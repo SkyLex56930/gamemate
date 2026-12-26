@@ -1,3 +1,4 @@
+import { usePlayer } from "../lib/journey";
 import { Journey, LevelTag } from "../components/Journey";
 import ProfileCollection,{WaveBadge,waveStyle} from "./ProfileCollection";
 import type { SearchTarget } from "../components/SearchDialog";
@@ -109,6 +110,10 @@ export default function ProfilePage({
   loading,
   onLogin, onShop, onFrameChange,
 }: Props) {
+  const journey=usePlayer();
+  const light=!!journey?.stats?.light;
+  const lightOwned=!!journey?.stats?.lightOwned;
+  const level=1+Math.floor((journey?.stats?.xp??0)/250);
   const profileRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"profile" | "setup" | "privacy" | "library" | "progress">(startInCollection ? "library" : startWithGames ? "setup" : "profile");
   const [setupSection, setSetupSection] = useState<SetupSection>(startWithGames ? "games" : "identity");
@@ -174,6 +179,29 @@ export default function ProfilePage({
     if (!session?.user?.id) return;
     void loadCustomization().catch(()=>setError("Impossible de charger le profil.")).finally(()=>setInventoryLoading(false));
   }, [session?.user?.id]);
+
+  // Refresh only the inventory when a tier is crossed, leaving profile drafts intact.
+  useEffect(()=>{
+    const uid=session?.user.id;
+    if(!uid||level<5)return;
+    let cancelled=false;
+    void supabase.from("user_cosmetics").select("cosmetic_id").eq("user_id",uid).then(({data,error})=>{
+      if(!cancelled&&!error&&data)setOwnedIds(new Set(data.map(r=>r.cosmetic_id)));
+    });
+    return ()=>{cancelled=true;};
+  },[level,session?.user.id]);
+
+  async function changeLight(){
+    if(!lightOwned||busy)return;
+    setBusy("light");setError("");setNotice("");
+    try{
+      const {error}=await supabase.rpc("hb_name_light_v34",{enabled:!light});
+      if(error)throw error;
+      await journey?.refresh();
+      setNotice(light?"Halo retiré.":"Halo Aurore équipé.");
+    }catch{setError("Impossible de modifier le halo. Réessaie dans un instant.");}
+    finally{setBusy(null);}
+  }
 
   const equippedFrame = useMemo(
     () => cosmetics.find((item) => item.id === localProfile?.equipped_frame_id) ?? null,
@@ -550,7 +578,7 @@ export default function ProfilePage({
             </button>
           </div>
           <div className="id-name">
-            {founder&&<WaveBadge/>}<h1 className={founder?"wave-name":""} title={title}>{title}</h1>
+            {founder&&<WaveBadge/>}<h1 className={light?"lv-light":founder?"wave-name":""} title={title}>{title}</h1>
             <div className="id-meta">
               <LevelTag/>
               {localProfile?.username && <b>@{localProfile.username}</b>}
@@ -576,7 +604,7 @@ export default function ProfilePage({
           <Icon name={icon} size={17}/>{label}
           {key==="setup" && Object.values(dirty).some(Boolean) && <i className="he-changed" aria-label="Modifications en attente"/>}
           {key==="privacy" && privacyChanged && <i className="hc-changed" aria-label="Modifications en attente"/>}
-          {key==="library" && ownedIds.size>0 && <span>{ownedIds.size}</span>}
+          {key==="library" && (ownedIds.size>0||lightOwned) && <span>{ownedIds.size+Number(lightOwned)}</span>}
         </button>)}
       </nav>
       {(tab==="privacy"||privacyChanged)&&<div hidden={tab!=="privacy"}><ProfilePrivacyPanel onDirty={setPrivacyChanged}/></div>}
@@ -656,8 +684,8 @@ export default function ProfilePage({
             </section>
           </div>
         </div>
-      ) : tab === "progress" ? <Journey/> : tab === "setup" ? (
-        <ProfileEditor gameSearch={quickTarget?.gameName} section={setupSection} select={id=>{
+      ) : tab === "progress" ? <Journey viewer={{name:title,avatar:localProfile?.avatar_url,inventory:()=>jump("library")}}/> : tab === "setup" ? (
+        <ProfileEditor light={light} gameSearch={quickTarget?.gameName} section={setupSection} select={id=>{
           if(id!==setupSection) { setNotice("");setError("");setSetupSection(id); }
         }}
           values={values} change={change} dirty={dirty}
@@ -673,7 +701,7 @@ export default function ProfilePage({
           retry={()=>void loadCustomization()} notice={notice} error={error}
         />
       ) : tab === "library" ? (
-        <ProfileCollection name={title} avatar={localProfile?.avatar_url} photo={localProfile?.banner_url}
+        <ProfileCollection light={light} lightOwned={lightOwned} toggleLight={changeLight} name={title} avatar={localProfile?.avatar_url} photo={localProfile?.banner_url}
           frame={equippedFrame} banner={equippedBanner} owned={ownedIds} items={cosmetics}
           objectives={objectives} progress={progress} busy={busy} loading={inventoryLoading}
           shop={onShop} equip={equipCosmetic} claim={claimObjective}/>

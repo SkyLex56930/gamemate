@@ -1,3 +1,4 @@
+import { PlayerLink } from "../components/PlayerLink";
 import type { SearchTarget } from "../components/SearchDialog";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
@@ -663,7 +664,7 @@ function MateCard({
           <i className={`fmx-presence ${mate.presence_status}`} title={presenceLabel(mate.presence_status)} />
         </div>
         <div className="fmx-identity">
-          <strong>{name}</strong>
+          <strong><PlayerLink id={mate.user_id}>{name}</PlayerLink></strong>
           <span>{mate.username ? `@${mate.username}` : "Profil HUSHBACK"}</span>
           <small>{presenceLabel(mate.presence_status)}</small>
         </div>

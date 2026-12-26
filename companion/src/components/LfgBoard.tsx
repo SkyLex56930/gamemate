@@ -1,3 +1,4 @@
+import { usePlayerLink } from "./PlayerLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
@@ -975,11 +976,12 @@ function LfgCard({
 }) {
   const full = post.current_players >= post.max_players;
   const pendingApplications = (post.applications ?? []).filter((application) => application.status === "pending");
+  const peek=usePlayerLink()??onOpenProfile;
   const active = post.post_status === "open" && new Date(post.expires_at).getTime() > Date.now();
   return (
     <article className={`lfg8-card ${post.is_owner ? "owner" : ""} ${active ? "" : "closed"}`}>
       <header>
-        <button type="button" className="lfg8-owner" onClick={() => onOpenProfile(post.owner_id)}>
+        <button type="button" className="lfg8-owner" aria-haspopup="dialog" onClick={() => peek(post.owner_id)}>
           <span>
             {post.owner_avatar_url ? (
               <img src={post.owner_avatar_url} alt="" />
@@ -1011,7 +1013,7 @@ function LfgCard({
           </header>
           {pendingApplications.map((application) => (
             <div key={application.application_id} className="lfg8-applicant">
-              <button type="button" className="identity" onClick={() => onOpenProfile(application.applicant_id)}>
+              <button type="button" className="identity" aria-haspopup="dialog" onClick={() => peek(application.applicant_id)}>
                 <span>
                   {application.avatar_url ? (
                     <img src={application.avatar_url} alt="" />

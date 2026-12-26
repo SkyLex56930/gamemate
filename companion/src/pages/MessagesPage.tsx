@@ -1,3 +1,4 @@
+import { PlayerLink, usePlayerLink } from "../components/PlayerLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
@@ -141,6 +142,7 @@ export default function MessagesPage({
   const recorderTimeoutRef = useRef<number | null>(null);
   const cancelRecordingRef = useRef(false);
 
+  const peek=usePlayerLink()??onOpenProfile;
   const userId = session?.user?.id ?? null;
 
   useEffect(() => {
@@ -1093,12 +1095,12 @@ export default function MessagesPage({
                   <Icon name="arrow-left" size={19} />
                 </button>
 
-                <button className="inbox-contact" title="Voir le profil" aria-label="Ouvrir le profil" onClick={() => onOpenProfile(selectedConversation.profile.id)}>
+                <button className="inbox-contact" title="Mini-profil" aria-label="Ouvrir le mini-profil" aria-haspopup="dialog" onClick={() => peek(selectedConversation.profile.id)}>
                   <Avatar profile={selectedConversation.profile} size="medium" />
                 </button>
 
                 <div className="inbox-thread-person">
-                  <strong>{profileName(selectedConversation.profile)}</strong>
+                  <strong><PlayerLink id={selectedConversation.profile.id}>{profileName(selectedConversation.profile)}</PlayerLink></strong>
                   <small className={`status-${selectedConversation.presence.status}`}><i className={`inbox-presence-dot ${selectedConversation.presence.status}`} />{presenceActivity(selectedConversation.presence)}</small>
                   <span>
                     {selectedConversation.profile.username
@@ -1143,7 +1145,7 @@ export default function MessagesPage({
                 ) : messages.length === 0 ? (
                   <div className="inbox-thread-empty">
                     <Avatar profile={selectedConversation.profile} size="large" />
-                    <strong>{profileName(selectedConversation.profile)}</strong>
+                    <strong><PlayerLink id={selectedConversation.profile.id}>{profileName(selectedConversation.profile)}</PlayerLink></strong>
                     <p>Envoie le premier message.</p>
                   </div>
                 ) : (
