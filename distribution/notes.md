@@ -1,10 +1,12 @@
-## HUSHBACK · Overlay interactif en bêta
+## HUSHBACK · Saison 1 en aperçu
 
-- Active-le sur ton PC dans Paramètres → Audio et alertes → Overlay et raccourcis du vocal. Le nouvel overlay est désactivé par défaut. Tu peux aussi l’essayer depuis les paramètres.
-- En mode fenêtré ou sans bordure, appuie sur **Maj + F2** pour ouvrir l’overlay ou revenir au jeu. **Échap** permet aussi de revenir au jeu. Le plein écran exclusif peut masquer les panneaux.
-- Pendant un appel ou un vocal de squad, utilise **M** pour le micro et **S** pour le son. Ces deux touches agissent uniquement dans l’overlay ouvert, hors saisie. Les raccourcis du vocal classique sont suspendus pendant que le mode interactif est activé.
-- Retrouve tes amis, écris un message et gère tes invitations de squad. Consulte tes XP et tes trois défis de la semaine.
-- Déplace les panneaux par leur titre. Seuls le vocal et la progression peuvent rester épinglés en jeu. Ajuste leur taille, leur opacité et le mode performance avec la roue dentée.
+- Dans la barre latérale, ouvre **Saison 1 → Nuit polaire**. Tu peux aussi saisir « saison » dans la recherche Ctrl + K.
+- Essaie les deux cadres animés et les deux bannières sur ton avatar. L’essayage reste privé et conserve tes objets équipés.
+- Les 60 jours commenceront au lancement officiel. Les parties jouées pendant l’aperçu ne rapportent aucun point de saison. L’XP et les succès habituels restent actifs.
+- Dès l’ouverture, gagne jusqu’à 100 points par jour en squad. Les objets des grades Éclaireur, Sentinelle, Gardien et Légende polaire resteront acquis à vie. Accède à ces récompenses gratuitement, même sans inscription au classement.
+- Les classements général, amis et squad seront facultatifs. Tu pourras retirer ton pseudo et garder tes points.
+
+Pour essayer l’overlay en jeu, consulte le [guide de test Windows](https://github.com/SkyLex56930/gamemate/blob/main/distribution/beta-windows.md).
 
 ### Installation Windows x64
 

@@ -78,6 +78,7 @@ const pages: [SearchTarget, string, IconName, string, string][] = [
   ],
   [{ section: "play" }, "Jouer maintenant", "play", "Préparer une partie", "play now session rapide"],
   [{ section: "squads" }, "Squads", "shield", "Équipe et salons", "groupe team squad"],
+  [{ section:"season" }, "Saison 1", "trophy","Nuit polaire · Missions et classements","prestige classement saison points défis cadre bannière récompenses quotidiennes"],
   [{ section: "home" }, "Accueil", "home", "Ton tableau de bord", "maison dashboard"],
   [{ section: "friends" }, "Amis", "user-check", "Amis et invitations", "demandes relations bloqués"],
   [
@@ -403,7 +404,7 @@ export default function SearchDialog({
     );
   for (const [target, title, icon, subtitle, keywords] of pages) {
     if (target.section === "moderation" && !staff) continue;
-    if (!userId && (target.squadTab || target.profileTab || target.live)) continue;
+    if (!userId && (target.section==="season" || target.squadTab || target.profileTab || target.live)) continue;
     if (!matches([title, subtitle, keywords], term)) continue;
     const basic = Object.keys(target).length === 1;
     actions.push({

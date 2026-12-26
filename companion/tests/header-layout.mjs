@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 const {chromium}=createRequire(import.meta.url)("playwright-core");
 const bundle=await build({configFile:false,envDir:false,envPrefix:"DEMO_ONLY_",logLevel:"error",plugins:[react(),{
  name:"window",enforce:"pre",resolveId(id){if(id==="@tauri-apps/api/core")return "virtual:client"},
- load(id){if(id==="virtual:client")return 'export async function invoke(cmd){window.command=cmd;return {current_version:"1.0.43",update_available:true,latest_version:"fixture"}}'}
+ load(id){if(id==="virtual:client")return 'export async function invoke(cmd){window.command=cmd;return {current_version:"1.0.44",update_available:true,latest_version:"fixture"}}'}
 }],define:{'process.env.NODE_ENV':JSON.stringify('production')},build:{lib:{entry:"tests/header-layout.tsx",formats:["iife"],name:"Preview"},write:false,minify:true}});
 const out=[bundle].flat().flatMap(v=>v.output);
 const js=out.find(x=>x.type==="chunk").code;

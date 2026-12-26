@@ -1,3 +1,4 @@
+import Season from "./components/Season";
 import { JourneyContext, useJourney } from "./lib/journey";
 import { PlayerCard } from "./components/PlayerCard";
 import { PlayerLinkContext } from "./components/PlayerLink";
@@ -44,7 +45,7 @@ import "./pages/ProfileEditor.css";
 import "./pages/ProfileCollection.css";
 import "./components/LevelRewards.css";
 
-export type Section = "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings" | "moderation";
+export type Section = "season" | "home" | "play" | "mates" | "squads" | "friends" | "messages" | "profile" | "shop" | "support" | "settings" | "moderation";
 type UiScale = "compact" | "normal" | "large" | "xlarge";
 type PerfPreset = "eco" | "balanced" | "high" | "ultra" | "custom";
 type NavigationMode = "full" | "compact";
@@ -202,7 +203,7 @@ function App() {
     let alive = true, seq = 0;
     if (!accountId) {
       setStaffId("");
-      setSection(s => s === "moderation" ? "home" : s);
+      setSection(s => s === "moderation" || s==="season" ? "home" : s);
       return;
     }
     function checkAccess() {
@@ -997,6 +998,7 @@ function App() {
               <NavItem active={section === "home"} icon="home" label="Accueil" onClick={() => navigateTo("home")} />
               <NavItem active={section === "play"} icon="play" label="Jouer maintenant" onClick={() => navigateTo("play")} />
               <NavItem active={section === "mates"} icon="search" label="Trouver des joueurs" onClick={() => navigateTo("mates")} />
+              {accountId && !blockingSanction && <NavItem active={section === "season"} icon="trophy" label="Saison 1" onClick={() => navigateTo("season")} />}
             </div>
 
             <div className="gm-nav-group">
@@ -1154,6 +1156,9 @@ function App() {
               />
             ) : (
               <>
+                {section === "season" && accountId && !blockingSanction && <Season key={accountId} user={accountId}
+                  name={profile?.display_name || profile?.username || "Joueur"} avatar={profile?.avatar_url}
+                  inventory={()=>{navigateTo("profile");setStartInCollection(true);}}/>}
                 {section === "home" && session && session.user.id === loadedGamesFor && !userGames.length && skippedGamesFor !== loadedGamesFor && (
                   <section className="hb-welcome">
                     <div><strong>À quoi tu joues ?</strong><small>Ajoute tes jeux, ton niveau et tes envies pour trouver des partenaires.</small></div>

@@ -1,6 +1,6 @@
-const frames=["wave-frame","frame-first-steps","frame-synergy","frame-neon-pulse","frame-void-crown",
+const frames=["polar-arc","polar-crown","wave-frame","frame-first-steps","frame-synergy","frame-neon-pulse","frame-void-crown",
   "lv-neon","lv-volt","lv-phoenix","lv-dragon"];
-const banners=["wave-banner","banner-collector","banner-night-shift","lv-city","lv-sun","lv-void"];
+const banners=["polar-fjord","polar-wolf","wave-banner","banner-collector","banner-night-shift","lv-city","lv-sun","lv-void"];
 export const frameClass=(value?:string)=>value&&frames.includes(value)?value:"";
 export const bannerClass=(value?:string)=>value&&banners.includes(value)?value:"";
 export const levelRewards=[

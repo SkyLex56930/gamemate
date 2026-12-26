@@ -140,7 +140,18 @@ try {
   ];
   for (const [width, height] of sizes) {
     await p.setViewportSize({ width, height });
-    await p.waitForTimeout(120);
+    // A busy renderer may still be displaying the previous monitor layout after a fixed delay.
+    await p.waitForFunction(([w,h]) => {
+      const desk=document.querySelector("#deck")?.parentElement;
+      const scale=Number(desk?.style.getPropertyValue("--z"));
+      const room=parseFloat(desk?.style.getPropertyValue("--maxh")||"0")*scale;
+      const top=w<=690?118:Math.round(h*.027+58*Math.min(1.15,Math.max(.82,w/1280))+19);
+      return w===innerWidth && h===innerHeight && Math.abs(room-(h-top-19))<1;
+    },[width,height]);
+    await p.evaluate(async()=>{
+      await document.fonts.ready;
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    });
     const bad = await p.evaluate(() => {
       const nodes = Array.from(document.querySelectorAll(".window,#top>*"));
       const result = [];

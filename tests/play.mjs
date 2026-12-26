@@ -1,3 +1,4 @@
+import {testSeason} from "./season.mjs";
 import {testSocial} from "./social.mjs";
 import {testLevels} from "./levels.mjs";
 // Run from the repository with node tests/play.mjs. No production data or network.
@@ -121,4 +122,5 @@ assert.equal(stats.target===3||stats.target===4,true);
 console.log("Squad start/finish, caps, overlapping rounds, positive praise, cooldown, XP and week reset passed");
 await testLevels({sql,read,login,a,b,c,d,id});
 await testSocial({sql,read,login,a,b,c,d,id,party,clock});
+await testSeason({sql,read,login,a,b,c,party,clock,round,cheer});
 } finally { await db.close(); }
