@@ -19,7 +19,7 @@ import {
 import { DirectCallPanel, CallFeedbackModal, CallNotice } from "./DirectCallPanel";
 import type { VoiceOverlaySnapshot } from "../lib/voiceOverlay";
 
-export type DirectVoiceOverlaySnapshot = VoiceOverlaySnapshot;
+export type DirectVoiceOverlaySnapshot = VoiceOverlaySnapshot & {sessionId: string; deafened: boolean};
 
 type DirectCallStatus = "ringing" | "active" | "declined" | "missed" | "cancelled" | "ended";
 type MediaMode = "audio" | "video";
@@ -682,6 +682,8 @@ export default function DirectCallManager({ dock, session, squadVoiceActive, onO
 
     onOverlayStateChange?.({
       kind: "direct",
+      sessionId: call.id,
+      deafened,
       title: `Appel avec ${otherName}`,
       participants: [
         {
@@ -702,18 +704,24 @@ export default function DirectCallManager({ dock, session, squadVoiceActive, onO
         },
       ],
     });
-  }, [call, currentAvatarUrl, currentDisplayName, localSpeaking, muted, onOverlayStateChange, otherName, remoteMuted, remoteSpeaking, userId]);
+  }, [call, currentAvatarUrl, currentDisplayName, deafened, localSpeaking, muted, onOverlayStateChange, otherName, remoteMuted, remoteSpeaking, userId]);
 
   useEffect(() => {
     const handleGlobalVoiceCommand = (event: Event) => {
       if (callRef.current?.status !== "active") return;
-      const action = (event as CustomEvent<{ action?: string }>).detail?.action;
+      const {action, callId} = (event as CustomEvent<{ action?: string; callId?: string }>).detail ?? {};
+      if (callId && callId !== callRef.current.id) return;
+      if (action === "leave" && callId) void endCall();
       if (action === "toggle-mute") toggleMute();
       if (action === "toggle-deafen") toggleDeafen();
     };
     window.addEventListener("gamemate:global-voice-command", handleGlobalVoiceCommand);
-    return () => window.removeEventListener("gamemate:global-voice-command", handleGlobalVoiceCommand);
-  }, [toggleDeafen, toggleMute]);
+    window.addEventListener("hb-direct-command", handleGlobalVoiceCommand);
+    return () => {
+      window.removeEventListener("gamemate:global-voice-command", handleGlobalVoiceCommand);
+      window.removeEventListener("hb-direct-command", handleGlobalVoiceCommand);
+    };
+  }, [endCall, toggleDeafen, toggleMute]);
 
   const toggleCamera = useCallback(async () => {
     if (mediaBusy) return;

@@ -1,9 +1,10 @@
-## HUSHBACK · Statistiques, retrouvailles et succès
+## HUSHBACK · Overlay interactif en bêta
 
-- Ouvre Mon profil → Statistiques pour comparer tes parties, ton temps en squad et tes XP sur 7, 30 ou 90 jours. Clique sur une barre pour afficher les détails. Les durées inconnues restent exclues du total.
-- Retrouve jusqu’à 50 coéquipiers récents, ouvre leur mini-profil ou rejoins ta squad. Les chefs peuvent réinviter leurs amis si leurs réglages l’autorisent. L’historique et les statistiques détaillées sont privés.
-- Débloque huit succès en jouant en squad et en recevant des félicitations. Les parties éligibles comptent aussi après le plafond quotidien d’XP.
-- Tous tes succès débloqués sont visibles sur ton profil et ton mini-profil par les joueurs autorisés. Choisis un titre sous ton pseudo dans Mes succès et retire-le à tout moment. Aucun titre n’est sélectionné par défaut.
+- Active-le sur ton PC dans Paramètres → Audio et alertes → Overlay et raccourcis du vocal. Le nouvel overlay est désactivé par défaut. Tu peux aussi l’essayer depuis les paramètres.
+- En mode fenêtré ou sans bordure, appuie sur **Maj + F2** pour ouvrir l’overlay ou revenir au jeu. **Échap** permet aussi de revenir au jeu. Le plein écran exclusif peut masquer les panneaux.
+- Pendant un appel ou un vocal de squad, utilise **M** pour le micro et **S** pour le son. Ces deux touches agissent uniquement dans l’overlay ouvert, hors saisie. Les raccourcis du vocal classique sont suspendus pendant que le mode interactif est activé.
+- Retrouve tes amis, écris un message et gère tes invitations de squad. Consulte tes XP et tes trois défis de la semaine.
+- Déplace les panneaux par leur titre. Seuls le vocal et la progression peuvent rester épinglés en jeu. Ajuste leur taille, leur opacité et le mode performance avec la roue dentée.
 
 ### Installation Windows x64
 

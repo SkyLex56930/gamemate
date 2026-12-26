@@ -1,0 +1,6 @@
+{
+  "identifier": "game-overlay",
+  "description": "Échanges locaux entre les panneaux en jeu et Companion",
+  "windows": ["game-overlay"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "core:event:allow-emit-to"]
+}

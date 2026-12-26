@@ -1,3 +1,4 @@
+import {enableKey,prefsKey} from "../overlay/protocol";
 import type { SearchTarget } from "../components/SearchDialog";
 import {
   useEffect,
@@ -158,7 +159,7 @@ const index: [Tab, string, string, string][] = [
   [
     "audio",
     "04",
-    "Raccourcis du vocal",
+    "Overlay et raccourcis du vocal",
     "overlay jeu mute couper touches raccourci",
   ],
   [
@@ -589,6 +590,7 @@ export default function SettingsPage({
   }
 
   function resetCompanionSettings() {
+    if(session){localStorage.removeItem(enableKey(session.user.id));localStorage.removeItem(prefsKey(session.user.id));}
     LOCAL_SETTING_KEYS.forEach((key) => localStorage.removeItem(key));
     window.location.reload();
   }
@@ -1293,10 +1295,10 @@ export default function SettingsPage({
               <SettingsPanel
                 index="04"
                 kicker="EN JEU"
-                title="Raccourcis du vocal"
+                title="Overlay et raccourcis du vocal"
                 description="Garde ton équipe visible et pilote ton micro sans quitter le jeu."
               >
-                <VoiceOverlaySettings onNotice={announce} />
+                <VoiceOverlaySettings key={session?.user.id} user={session?.user.id} onNotice={announce} />
               </SettingsPanel>
             </>
           )}

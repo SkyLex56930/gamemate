@@ -891,3 +891,18 @@
 .pref .pref-account-card details {
   user-select: text;
 }
+
+.pref .voice-overlay-settings-controls .hb-test-overlay {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  color:#fff;
+  background:linear-gradient(110deg,#7331be,#932cc7);
+  border:1px solid #d5abfc55;
+  padding:10px 15px;
+  border-radius:11px;
+  font:inherit;
+  font-weight:800;
+  cursor:pointer;
+}

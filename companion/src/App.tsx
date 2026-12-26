@@ -1343,7 +1343,7 @@ function App() {
         }}
       />
 
-      <VoiceOverlayManager squadSession={voiceSession} directSession={directVoiceSession} />
+      <VoiceOverlayManager navigate={navigateTo} squadSession={voiceSession} directSession={directVoiceSession} />
 
       {session && moderationState.restricted && blockingSanction && section !== "support" && (
         <div className="gm-sanction-lock">

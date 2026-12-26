@@ -1,4 +1,5 @@
 mod detection;
+mod overlay;
 use serde::Serialize;
 use serde_json::Value;
 use std::{env, fs};
@@ -466,7 +467,10 @@ pub fn run() {
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                if window.label() == "voice-overlay" {
+                if window.label() == "game-overlay" {
+                    let _ = window.hide();
+                    let _ = window.emit_to("main", "hb-overlay-dismiss", ());
+                } else if window.label() == "voice-overlay" {
                     let _ = window.hide();
                 } else {
                     window.app_handle().exit(0);
@@ -480,6 +484,7 @@ pub fn run() {
             install_companion_update,
             get_voice_overlay_state,
             sync_voice_overlay,
+            overlay::game_overlay_mode,
             quit_to_launcher
         ])
         .build(tauri::generate_context!())
