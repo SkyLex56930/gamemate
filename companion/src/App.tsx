@@ -12,7 +12,7 @@ import { supabase } from "./lib/supabase";
 import { getProfileCompletion } from "./lib/profileCompletion";
 import PlayNowScreen from "./pages/PlayNowPage";
 import PublicProfilePage from "./pages/PublicProfilePage";
-import ProfilePage from "./pages/ProfilePage";
+import ProfilePage, { type Cosmetic } from "./pages/ProfilePage";
 import SquadsPage from "./pages/SquadsPage";
 import FriendsPage from "./pages/FriendsPage";
 import MessagesPage from "./pages/MessagesPage";
@@ -223,6 +223,28 @@ function App() {
   const leaving = useRef(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const profileRequest = useRef(0);
+  const [headerFrame, setHeaderFrame] = useState<Pick<Cosmetic, "id" | "style"> | null>(null);
+
+  // The header is available before the player visits their inventory.
+  useEffect(() => {
+    const id = profile?.equipped_frame_id;
+    if (!accountId || !id) {
+      setHeaderFrame(null);
+      return;
+    }
+    if (headerFrame?.id === id) return;
+    let cancelled = false;
+    async function readFrame() {
+      const { data, error } = await supabase.from("profile_cosmetics")
+        .select("id, style").eq("id", id).eq("cosmetic_type", "frame")
+        .eq("is_active", true).maybeSingle();
+      if (!cancelled && !error && data?.id === id) setHeaderFrame(data);
+    }
+    void readFrame().catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [accountId, profile, headerFrame?.id]);
+
   const [loadedGamesFor, setLoadedGamesFor] = useState("");
   const [startInCollection, setStartInCollection] = useState(false);
   const [startWithGames, setStartWithGames] = useState(false);
@@ -458,6 +480,8 @@ function App() {
     setMessageTargetUserId(null);
     setPublicProfileUserId(null);
     setModerationState(EMPTY_MODERATION_STATE);
+    profileRequest.current++;
+    setHeaderFrame(null);
     setProfile(null);
     setLoadedGamesFor("");
     setStartWithGames(false);
@@ -484,6 +508,7 @@ function App() {
   }
 
   async function loadProfile(userId: string) {
+    const request = ++profileRequest.current;
     const { data, error } = await supabase
       .from("profiles")
       .select("username, display_name, avatar_url, banner_url, equipped_frame_id, equipped_banner_cosmetic_id, bio, region, language")
@@ -494,7 +519,7 @@ function App() {
       console.error("Erreur profil :", error);
       return;
     }
-    if (currentUserId.current === userId) setProfile(data);
+    if (currentUserId.current === userId && request === profileRequest.current) setProfile(data);
   }
 
   async function loadGames(userId: string) {
@@ -1022,6 +1047,7 @@ function App() {
             loading={authLoading} signedIn={!!accountId}
             name={profile?.display_name || profile?.username || "Mon profil"}
             photo={profile?.avatar_url}
+            frame={headerFrame && headerFrame.id === profile?.equipped_frame_id ? headerFrame.style : null}
             status={myPresenceStatus} customStatus={myPresenceText}
             onStatus={changeHeaderStatus}
           />
@@ -1207,6 +1233,12 @@ function App() {
                 )}
                 {section === "profile" && (
                   <ProfilePage
+                    onFrameChange={item => {
+                      if (!accountId || currentUserId.current !== accountId) return;
+                      profileRequest.current++;
+                      setHeaderFrame(item);
+                      setProfile(old => old && { ...old, equipped_frame_id: item?.id ?? null });
+                    }}
                     quickTarget={quickTarget?.section === "profile" ? quickTarget : undefined}
                     onShop={() => navigateTo("shop")}
                     key={session?.user.id}

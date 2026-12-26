@@ -88,6 +88,7 @@ type Props = {
   loading: boolean;
   onLogin: () => void;
   onShop: () => void;
+  onFrameChange: (item: Cosmetic | null) => void;
 };
 
 
@@ -105,7 +106,7 @@ export default function ProfilePage({
   availability,
   lookingFor,
   loading,
-  onLogin, onShop,
+  onLogin, onShop, onFrameChange,
 }: Props) {
   const profileRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"profile" | "setup" | "privacy" | "library">(startInCollection ? "library" : startWithGames ? "setup" : "profile");
@@ -308,6 +309,7 @@ export default function ProfilePage({
       if (error) throw error;
       const column = slot==="frame"?"equipped_frame_id":"equipped_banner_cosmetic_id";
       setLocalProfile(previous=>previous?{...previous,[column]:item?.id??null}:previous);
+      if (slot === "frame") onFrameChange(item);
       setNotice(item ? "Sur ton profil · "+item.name : slot==="frame"?"Cadre retiré.":"Bannière retirée.");
       window.dispatchEvent(new Event("gamemate-profile-updated"));
     } catch {setError("Impossible de changer cet objet. Actualise ta collection puis réessaie.")}

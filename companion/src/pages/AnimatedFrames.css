@@ -1,6 +1,6 @@
 /* Only the ornament moves, never the player's photo. */
 @media (prefers-reduced-motion: no-preference) {
-  .frames-on :is(.hb-player, .pub6) .wave-frame::before {
+  .frames-on :is(.hb-player, .pub6, .hb-user) .wave-frame::before {
     content: "";
     position: absolute;
     inset: -1%;
@@ -18,11 +18,11 @@
       135% 0 / 310% 100% no-repeat;
     animation: hb-tide-sheen 5.2s ease-in-out infinite;
   }
-  .frames-on :is(.hb-player, .pub6) .wave-frame::after {
+  .frames-on :is(.hb-player, .pub6, .hb-user) .wave-frame::after {
     animation: hb-tide-glow 3.8s ease-in-out infinite alternate;
   }
   .frames-on
-    :is(.prc-avatar-frame, .pub6-avatar-frame, .id-mini):is(
+    :is(.prc-avatar-frame, .pub6-avatar-frame, .id-mini, .hb-user-face):is(
       .frame-first-steps,
       .frame-synergy,
       .frame-neon-pulse,
@@ -32,20 +32,20 @@
     animation: hb-frame-light 4s ease-in-out infinite alternate;
     --ring-glow: #6594ff;
   }
-  .frames-on :is(.hb-player, .pub6) .frame-synergy {
+  .frames-on :is(.hb-player, .pub6, .hb-user) .frame-synergy {
     --ring-glow: #af74ff;
     animation-duration: 3.4s;
   }
-  .frames-on :is(.hb-player, .pub6) .frame-neon-pulse {
+  .frames-on :is(.hb-player, .pub6, .hb-user) .frame-neon-pulse {
     --ring-glow: #32f3ff;
     animation-duration: 1.75s;
   }
-  .frames-on :is(.hb-player, .pub6) .frame-void-crown {
+  .frames-on :is(.hb-player, .pub6, .hb-user) .frame-void-crown {
     --ring-glow: #ff57bc;
     animation-duration: 2.9s;
   }
   .frames-on
-    :is(.prc-avatar-frame, .pub6-avatar-frame, .id-mini).frame-synergy::before {
+    :is(.prc-avatar-frame, .pub6-avatar-frame, .id-mini, .hb-user-face).frame-synergy::before {
     content: "";
     position: absolute;
     inset: -6px;
@@ -58,7 +58,8 @@
     :is(
       .prc-avatar-frame,
       .pub6-avatar-frame,
-      .id-mini
+      .id-mini,
+      .hb-user-face
     ).frame-void-crown::after {
     content: "◆";
     color: #ff95e3;
@@ -75,7 +76,8 @@
     :is(
       .prc-avatar-frame,
       .pub6-avatar-frame,
-      .id-mini
+      .id-mini,
+      .hb-user-face
     ).frame-neon-pulse::before {
     content: "";
     position: absolute;

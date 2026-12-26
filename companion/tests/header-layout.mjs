@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 const {chromium}=createRequire(import.meta.url)("playwright-core");
 const bundle=await build({configFile:false,envDir:false,envPrefix:"DEMO_ONLY_",logLevel:"error",plugins:[react(),{
  name:"window",enforce:"pre",resolveId(id){if(id==="@tauri-apps/api/core")return "virtual:client"},
- load(id){if(id==="virtual:client")return 'export async function invoke(cmd){window.command=cmd;return {current_version:"1.0.38",update_available:true,latest_version:"fixture"}}'}
+ load(id){if(id==="virtual:client")return 'export async function invoke(cmd){window.command=cmd;return {current_version:"1.0.39",update_available:true,latest_version:"fixture"}}'}
 }],define:{'process.env.NODE_ENV':JSON.stringify('production')},build:{lib:{entry:"tests/header-layout.tsx",formats:["iife"],name:"Preview"},write:false,minify:true}});
 const out=[bundle].flat().flatMap(v=>v.output);
 const js=out.find(x=>x.type==="chunk").code;
@@ -19,6 +19,7 @@ try {
  await p.route("**/*",route=>{
   const u=new URL(route.request().url());
   if(u.host==="hushback.invalid" && u.pathname==="/")return route.fulfill({contentType:"text/html",body:'<!doctype html><meta charset="utf-8"><style>'+css+'</style><div id="root"></div><script>window.__TAURI_INTERNALS__={};'+js.replaceAll('</script','<\\/script')+'</script>'});
+  if(u.host==="hushback.invalid" && u.pathname==="/collections/wave-frame.webp")return route.fulfill({path:"public"+u.pathname});
   if(u.host==="hushback.invalid" && /^\/hushback\/[A-Za-z0-9-]+\.(woff2|webp|svg)$/.test(u.pathname))return route.fulfill({path:"public"+u.pathname});
   errors.push(u.href);return route.abort();
  });
@@ -45,6 +46,30 @@ try {
  await snap("account",570);
  await p.keyboard.press("Escape");await menu.waitFor({state:"hidden"});
  await p.evaluate(()=>document.activeElement?.blur());
+ const face=at(".hb-user-profile .hb-user-face");
+ assert.equal(await at(".hb-user-equipped").count(),0);
+ await configure({frame:{class:"wave-frame",accent:"#ffda88"}});
+ assert.equal(await face.innerText(),"N");
+ await click("Statut et raccourcis");
+ await menu.waitFor();
+ for(const target of [face,at(".hb-user-cover .hb-user-face")]){
+   const info=await target.evaluate(el=>({
+     asset:getComputedStyle(el,"::after").backgroundImage,
+     shimmer:getComputedStyle(el,"::before").animationName,
+     dotAbove:Number(getComputedStyle(el.querySelector("i")).zIndex)>Number(getComputedStyle(el,"::before").zIndex),
+     ratio:el.querySelector("span").offsetWidth/el.offsetWidth,
+   }));
+   assert(info.asset.includes("/collections/wave-frame.webp") && info.dotAbove && Math.abs(info.ratio-.81)<.02);
+   assert.equal(info.shimmer,"hb-tide-sheen");
+ }
+ await p.keyboard.press("Escape");await menu.waitFor({state:"hidden"});
+ await p.emulateMedia({reducedMotion:"reduce"});
+ assert.equal(await face.evaluate(el=>getComputedStyle(el,"::before").animationName),"none");
+ await p.emulateMedia({reducedMotion:"no-preference"});
+ await configure({photo:"data:image/png;base64,AAAA"});
+ await p.waitForFunction(()=>document.querySelector(".hb-user-profile .wave-frame > span")?.textContent==="N");
+ await configure({photo:"/hushback/ghost.svg"});
+ await p.waitForFunction(()=>document.querySelector(".hb-user-profile img")?.naturalWidth>0);
  const sections=["home","play","mates","squads","friends","messages","profile","moderation","shop","support","settings"];
  let count=0;
  for(const [width,height] of [[1050,700],[1051,700],[1100,768],[1152,780],[1280,720],[1366,768],[1440,900],[1920,1080],[820,680],[390,740]]){
@@ -74,7 +99,16 @@ try {
   assert(box.x>=0 && box.y+box.height<=height && box.x+box.width<=width);
   await p.keyboard.press("Escape");await menu.waitFor({state:"hidden"});
  }
- console.log(count+" layouts passed");
+ console.log(count+" layouts passed with frame");
+ for(const ornament of ["frame-synergy","frame-first-steps","frame-void-crown","frame-neon-pulse"]){
+   await configure({frame:{class:ornament,accent:"#90f3c7"}});
+   assert.equal(await at(".hb-user-face."+ornament).count(),2);
+   assert.equal(await face.evaluate(el=>getComputedStyle(el).borderTopColor),"rgb(144, 243, 199)");
+ }
+ await configure({frame:null,photo:null});
+ assert.equal(await at(".hb-user-equipped").count(),0);
+ assert.equal(await face.evaluate(el=>getComputedStyle(el,"::after").backgroundImage),"none");
+ console.log("Frame, initial, photo, motion, status indicator and removal passed");
  await p.setViewportSize({width:1280,height:800});
  await configure({name:"Nova",status:"online",section:"home"});
  await click("Ouvrir la recherche");await expectAction("search");

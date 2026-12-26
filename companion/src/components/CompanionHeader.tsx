@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import type { Cosmetic } from "../pages/ProfilePage";
 import type { Section } from "../App";
 import type { SearchTarget } from "./SearchDialog";
 import { version } from "../../package.json";
@@ -59,15 +60,20 @@ type HeaderProps = {
   signedIn: boolean;
   name: string;
   photo?: string | null;
+  frame?: Cosmetic["style"];
   status: OwnPresenceStatus;
   customStatus: string;
   onStatus: (status: OwnPresenceStatus) => Promise<void>;
 };
 
-function Portrait({ name, photo, status }: Pick<HeaderProps, "name" | "photo" | "status">) {
+function Portrait({ name, photo, frame, status }: Pick<HeaderProps, "name" | "photo" | "frame" | "status">) {
   const [unavailable, setUnavailable] = useState("");
+  const ornament = frame?.class ?? "";
+  const known = ["wave-frame", "frame-first-steps", "frame-synergy", "frame-neon-pulse", "frame-void-crown"].includes(ornament);
+  const classes = ["hb-user-face", (known || frame?.accent) && "hb-user-equipped", known && ornament];
   return (
-    <span className="hb-user-face" aria-hidden="true">
+    <span className={classes.filter(Boolean).join(" ")}
+      style={frame?.accent ? { borderColor: frame.accent } : undefined} aria-hidden="true">
       {photo && unavailable !== photo
         ? <img src={photo} alt="" onError={() => setUnavailable(photo)} />
         : <span>{Array.from(name.trim())[0]?.toUpperCase() || "H"}</span>}
@@ -76,14 +82,14 @@ function Portrait({ name, photo, status }: Pick<HeaderProps, "name" | "photo" | 
   );
 }
 
-function UserActions({ name, photo, status, customStatus, onStatus, onJump }: Pick<HeaderProps,
-  "name" | "photo" | "status" | "customStatus" | "onStatus" | "onJump">) {
+function UserActions({ name, photo, frame, status, customStatus, onStatus, onJump }: Pick<HeaderProps,
+  "name" | "photo" | "frame" | "status" | "customStatus" | "onStatus" | "onJump">) {
   const trigger = useRef<HTMLButtonElement>(null);
   const popover = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<OwnPresenceStatus | null>(null);
   const [failed, setFailed] = useState(false);
-  const portrait = <Portrait name={name} photo={photo} status={status}/>;
+  const portrait = <Portrait name={name} photo={photo} frame={frame} status={status}/>;
   const label = presenceLabel(status);
 
   function hide() {
@@ -213,7 +219,7 @@ export function CompanionHeader(p: HeaderProps) {
             <Icon name="settings" size={20}/>
           </button>
           {p.loading ? <span className="hb-user-loading" role="status">Chargement…</span> : p.signedIn
-            ? <UserActions name={p.name} photo={p.photo} status={p.status} customStatus={p.customStatus}
+            ? <UserActions name={p.name} photo={p.photo} frame={p.frame} status={p.status} customStatus={p.customStatus}
                 onStatus={p.onStatus} onJump={p.onJump} />
             : <button type="button" className="hb-user-login" aria-label="Se connecter" onClick={p.onLogin}>
                 <Icon name="log-in" size={18}/><span>Se connecter</span>

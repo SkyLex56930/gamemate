@@ -375,6 +375,7 @@
 .hb-player .he-player .prc-avatar-frame.wave-frame,
 .hc .prc-avatar-frame.wave-frame,
 .pub6 .pub6-avatar-frame.wave-frame,
+.hb-user-face.wave-frame,
 .hb-player .id-mini.wave-frame {
   position: relative;
   display: grid;
@@ -392,6 +393,7 @@
 .hb-player .he-player .prc-avatar-frame.wave-frame .prc-avatar,
 .hc .prc-avatar-frame.wave-frame .prc-avatar,
 .pub6 .pub6-avatar-frame.wave-frame .pub6-avatar,
+.hb-user-face.wave-frame > :is(img, span),
 .hb-player .id-mini.wave-frame img {
   width: 81%;
   height: 81%;
@@ -401,6 +403,7 @@
   object-fit: cover;
 }
 .hb-player .wave-frame::after,
+.hb-user-face.wave-frame::after,
 .pub6 .wave-frame::after {
   content: "";
   position: absolute;
