@@ -86,6 +86,9 @@ async function run() {
   await type("confidentialite");
   await enter();
   check(jump?.profileTab === "privacy", "privacy");
+  await type("statistiques");
+  await enter();
+  check(jump?.profileTab === "stats", "private statistics");
   await type("moderation");
   check(!document.querySelector("#hs-results")?.textContent?.includes("Modération"), "permissions");
   document.body.dataset.layout = "passed";

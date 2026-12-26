@@ -1,3 +1,5 @@
+import {Statistics} from "../components/Statistics";
+import {ChosenTitle} from "../components/Honours";
 import { usePlayer } from "../lib/journey";
 import { Journey, LevelTag } from "../components/Journey";
 import ProfileCollection,{WaveBadge,waveStyle} from "./ProfileCollection";
@@ -115,7 +117,7 @@ export default function ProfilePage({
   const lightOwned=!!journey?.stats?.lightOwned;
   const level=1+Math.floor((journey?.stats?.xp??0)/250);
   const profileRef = useRef<HTMLDivElement>(null);
-  const [tab, setTab] = useState<"profile" | "setup" | "privacy" | "library" | "progress">(startInCollection ? "library" : startWithGames ? "setup" : "profile");
+  const [tab, setTab] = useState<"profile" | "setup" | "privacy" | "library" | "progress" | "stats">(startInCollection ? "library" : startWithGames ? "setup" : "profile");
   const [setupSection, setSetupSection] = useState<SetupSection>(startWithGames ? "games" : "identity");
   useEffect(() => {
     if (!quickTarget) return;
@@ -550,6 +552,7 @@ export default function ProfilePage({
   const entries = [
     ["profile","user","Vue d’ensemble"],
     ["progress","trophy","Progression"],
+    ["stats","activity","Statistiques"],
     ["setup","edit","Modifier"],
     ["privacy","shield","Confidentialité"],
     ["library","palette","Mes objets"],
@@ -579,6 +582,7 @@ export default function ProfilePage({
           </div>
           <div className="id-name">
             {founder&&<WaveBadge/>}<h1 className={light?"lv-light":founder?"wave-name":""} title={title}>{title}</h1>
+            <ChosenTitle code={journey?.stats?.title}/>
             <div className="id-meta">
               <LevelTag/>
               {localProfile?.username && <b>@{localProfile.username}</b>}
@@ -684,7 +688,7 @@ export default function ProfilePage({
             </section>
           </div>
         </div>
-      ) : tab === "progress" ? <Journey viewer={{name:title,avatar:localProfile?.avatar_url,inventory:()=>jump("library")}}/> : tab === "setup" ? (
+      ) : tab === "stats" ? <Statistics key={session?.user.id}/> : tab === "progress" ? <Journey viewer={{name:title,avatar:localProfile?.avatar_url,inventory:()=>jump("library")}}/> : tab === "setup" ? (
         <ProfileEditor light={light} gameSearch={quickTarget?.gameName} section={setupSection} select={id=>{
           if(id!==setupSection) { setNotice("");setError("");setSetupSection(id); }
         }}

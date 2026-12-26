@@ -1,9 +1,9 @@
-## HUSHBACK · Mini-profils et récompenses de niveau
+## HUSHBACK · Statistiques, retrouvailles et succès
 
-- Clique sur un pseudo depuis tes amis, tes messages, une squad ou une annonce. Le mini-profil t’affiche le niveau et les félicitations si tu as accès au profil. Le jeu en cours reste réservé aux amis avec partage activé et disparaît en mode invisible.
-- Essaie les six paliers dans Mon profil → Progression. Tu gagnes le cadre Néon violet au niveau 5, la bannière Cyber City au niveau 10, le cadre animé Haute tension au niveau 20 et le halo Aurore au niveau 30.
-- Les niveaux 50 et 100 offrent chacun un cadre et une bannière aux couleurs du Phénix et du Dragon du Néant.
-- Le serveur attribue automatiquement les objets déjà gagnés. Retrouve-les à vie dans Mes objets et équipe-les à ton rythme. Tes choix actuels restent en place.
+- Ouvre Mon profil → Statistiques pour comparer tes parties, ton temps en squad et tes XP sur 7, 30 ou 90 jours. Clique sur une barre pour afficher les détails. Les durées inconnues restent exclues du total.
+- Retrouve jusqu’à 50 coéquipiers récents, ouvre leur mini-profil ou rejoins ta squad. Les chefs peuvent réinviter leurs amis si leurs réglages l’autorisent. L’historique et les statistiques détaillées sont privés.
+- Débloque huit succès en jouant en squad et en recevant des félicitations. Les parties éligibles comptent aussi après le plafond quotidien d’XP.
+- Tous tes succès débloqués sont visibles sur ton profil et ton mini-profil par les joueurs autorisés. Choisis un titre sous ton pseudo dans Mes succès et retire-le à tout moment. Aucun titre n’est sélectionné par défaut.
 
 ### Installation Windows x64
 

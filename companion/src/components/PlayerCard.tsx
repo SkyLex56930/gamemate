@@ -1,3 +1,4 @@
+import {ChosenTitle,Trophies} from "./Honours";
 import {useEffect,useRef,useState} from "react";
 import {supabase} from "../lib/supabase";
 import {elapsed,usePeers} from "../lib/journey";
@@ -30,7 +31,7 @@ export function PlayerCard({target,close,full,message}:Props){
     async function read(){
       const n=++order;
       try{
-        const {data,error}=await supabase.rpc("hb_player_card_v34",{p_user_id:target});
+        const {data,error}=await supabase.rpc("hb_player_card_v35",{p_user_id:target});
         if(!active||n!==order)return;
         if(error||data?.profile?.user_id!==target||!data?.badge||!data?.social||data.social.blocked_by_me)throw Error();
         setRecord(data);fail(false);
@@ -77,6 +78,7 @@ export function PlayerCard({target,close,full,message}:Props){
           </div>
           {(frame==="wave-frame"||banner==="wave-banner")&&<WaveBadge/>}
           <h2 className={record.badge.light?"lv-light":frame==="wave-frame"||banner==="wave-banner"?"wave-name":""}>{name}</h2>
+          <ChosenTitle code={record.title}/>
           {p.username&&<small>@{p.username}</small>}
           {peer?.game&&<div className="mp-live"><Icon name="gamepad" size={19}/>{peer.game} · {elapsed(peer.seconds??0)}</div>}
           {p.bio&&record.privacy.bio_visible&&<p>{p.bio}</p>}
@@ -84,6 +86,7 @@ export function PlayerCard({target,close,full,message}:Props){
             const tile=gameArt[game.game_id]?.[1];
             return <span key={game.game_id+"-"+game.platform}>{tile!==undefined&&<i style={{backgroundPosition:(tile%8)*100/7+"% "+Math.floor(tile/8)*100/7+"%"}}/>}{game.name}</span>;
           })}</div>}
+          <Trophies awards={record.awards} compact/>
           {note&&<p role="status">{note}</p>}
           <div className="mp-actions">
             {social.can_message&&social.friendship_state==="accepted"?

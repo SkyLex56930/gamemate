@@ -1,0 +1,503 @@
+.hb-player[data-view="stats"] .id-cover {
+  display: none;
+}
+.hb-player[data-view="stats"] .id-tabs {
+  margin-top: 0;
+}
+.st-board {
+  --st-mute: #bdb5ce;
+  --st-pad: clamp(16px, 2cqw, 26px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 17px;
+}
+.st-board .st-panel,
+.st-hero {
+  background: var(--hub-panel, #161421);
+  border: var(--id-border);
+  border-radius: 20px;
+  min-width: 0;
+  padding: var(--st-pad);
+  scroll-margin-top: 16px;
+}
+.st-panel:focus {
+  outline: none;
+}
+.st-hero,
+.st-board header,
+.st-hero span,
+.st-shortcuts,
+.st-period,
+.st-game,
+.st-panel h2,
+.st-mate,
+.st-history label,
+.st-board .st-metrics span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.st-board .st-hero,
+.st-board header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.st-board .st-hero {
+  padding: 24px clamp(18px, 2.7cqw, 34px);
+  gap: 20px;
+  background:
+    linear-gradient(99deg, #110d20 6%, #22153bd9 43%, #110f1c47 82%),
+    url(/hushback/squad.webp) center 38% / cover;
+}
+.st-board .st-hero > div > span {
+  font-size: 12px;
+  line-height: 1.55;
+  letter-spacing: 0.045em;
+  font-weight: 750;
+  color: #cdb4fa;
+}
+.hb-player .st-board h1 {
+  font:
+    400 clamp(29px, 3.8cqw, 44px) / 1.2 Anton,
+    Impact,
+    sans-serif;
+  text-transform: uppercase;
+  transform: skew(-5deg);
+  letter-spacing: 0.01em;
+  color: white;
+  margin: 6px 0 15px;
+}
+.hb-player .st-board button {
+  cursor: pointer;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid #ffffff20;
+  background: #211b30;
+  padding: 7px 13px;
+  color: #f8f6ff;
+  font:
+    750 13px/1.35 Manrope,
+    sans-serif;
+  box-shadow: none;
+  text-transform: none;
+  text-shadow: none;
+  letter-spacing: normal;
+}
+.hb-player .st-board button:not(:disabled):hover {
+  border-color: var(--hb-accent);
+  filter: brightness(1.16);
+}
+.hb-player .st-board button:disabled {
+  opacity: 0.63;
+  cursor: default;
+}
+.hb-player .st-board button:focus-visible {
+  outline: 2px solid #deaaff;
+  outline-offset: 2px;
+}
+.hb-player .st-board button.st-accent,
+.st-board .st-period button[aria-pressed="true"] {
+  background: var(--hb-bg);
+  color: white;
+  border-color: #ffffff20;
+}
+.st-board .st-shortcuts {
+  flex-wrap: wrap;
+}
+.st-board .st-shortcuts button {
+  background: #211830ce;
+}
+.st-board .st-shortcuts svg,
+.st-board .st-panel h2 svg {
+  color: var(--hb-accent);
+}
+.st-period {
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #ffffff26;
+  background: #0b0818e8;
+  border-radius: 14px;
+}
+.st-board .st-period button {
+  border-color: transparent;
+  background: none;
+  font-size: 13px;
+  padding: 7px clamp(9px, 1.4cqw, 18px);
+}
+.st-primary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 17px;
+}
+.hb-player .st-board h2 {
+  margin: 0;
+  font:
+    800 19px/1.45 Manrope,
+    sans-serif;
+  color: #fefbff;
+  letter-spacing: -0.03em;
+}
+.st-board .st-panel header > span,
+.hb-player .st-board small,
+.hb-player .st-board p {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--st-mute);
+}
+.st-board .st-panel header > span {
+  max-width: 33ch;
+  text-align: right;
+}
+.hb-player .st-board p {
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+.st-board .st-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 17px 0;
+}
+.st-board .st-metrics button {
+  display: grid;
+  text-align: left;
+  justify-content: start;
+  padding: 13px 15px;
+  border-radius: 13px;
+  background: #110d1b80;
+  border-color: #ffffff13;
+}
+.st-board .st-metrics button[aria-pressed="true"] {
+  background: linear-gradient(120deg, #5d318b75, #201a34);
+  border-color: var(--hb-accent);
+}
+.st-board .st-metrics span {
+  font-size: 13px;
+  color: #e0d9eb;
+}
+.st-board .st-metrics svg {
+  color: var(--hb-accent);
+}
+.st-board .st-metrics strong {
+  font-size: clamp(19px, 2.4cqw, 28px);
+  font-weight: 850;
+  letter-spacing: -0.04em;
+}
+.st-board .st-chart {
+  display: flex;
+  background: repeating-linear-gradient(0deg, #ffffff12 0 1px, transparent 1px 32px) 0 0/100% 129px no-repeat;
+}
+.st-board .st-chart button {
+  gap: 9px;
+  background: none;
+  border: none !important;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  min-width: 0;
+  justify-items: center;
+}
+.st-board .st-chart i {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 129px;
+  width: 62%;
+  max-width: 47px;
+}
+.st-board .st-chart b {
+  width: 100%;
+  border-radius: 6px 6px 1px 1px;
+  background: linear-gradient(175deg, #e1acff 0%, #b14bfa 40%, #6832cd);
+  box-shadow: 0 0 20px #893aff18;
+}
+.st-board .st-chart b[data-empty="true"] {
+  background: #635770;
+}
+.st-board .st-chart button:is(:hover, [aria-pressed="true"]) b {
+  background: linear-gradient(180deg, #b2ffed, #37b8ab);
+}
+.st-board .st-chart button[aria-pressed="true"] small {
+  color: #7aebd8;
+}
+.hb-player .st-chart small {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.st-board .st-readout {
+  font-weight: 750;
+  color: #efeafc;
+  font-size: 13px;
+  margin: 16px 0 5px;
+}
+.st-games {
+  align-self: stretch;
+}
+.st-games header {
+  margin-bottom: 13px;
+}
+.st-game {
+  padding: 12px 0;
+  gap: 13px;
+  font-size: 14px;
+}
+.st-game + .st-game,
+.st-mate + .st-mate {
+  border-top: 1px solid #ffffff10;
+}
+.st-game > div {
+  flex: 1;
+  min-width: 0;
+}
+.st-game strong,
+.st-mate strong,
+.hb-player .st-board .st-mate small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-game b {
+  font-size: 13px;
+  color: #c7a6ff;
+}
+.st-track {
+  height: 5px;
+  width: 100%;
+  background: #ffffff18;
+  border-radius: 10px;
+  margin: 8px 0 3px;
+}
+.st-track i {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+  border-radius: 10px;
+  background: var(--hb-bg);
+}
+.st-blank {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 25px 10px 6px;
+  max-width: 330px;
+  margin: auto;
+}
+.st-blank > svg {
+  color: #ca94ff;
+  margin-bottom: 12px;
+}
+.st-blank button {
+  margin-top: 20px;
+}
+.st-history header {
+  margin-bottom: 8px;
+}
+.st-history label {
+  border: 1px solid #ffffff1f;
+  border-radius: 11px;
+  background: #100e18;
+  max-width: 100%;
+  padding: 0 13px;
+  color: #b9acca;
+}
+.hb-player .st-board .st-history input {
+  min-height: 38px;
+  outline: none;
+  border: none;
+  font:
+    600 13px Manrope,
+    sans-serif;
+  background: none;
+  padding: 0;
+  min-width: 0;
+  max-width: 185px;
+  color: white;
+}
+.st-history label:focus-within {
+  border-color: var(--hb-accent);
+}
+.st-board .st-mate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 155px;
+  gap: 12px;
+  min-height: 75px;
+  font-size: 14px;
+}
+.st-mate > div,
+.st-mate .st-person span {
+  min-width: 0;
+}
+.hb-player .st-board .st-person {
+  padding: 0;
+  display: flex;
+  gap: 13px;
+  background: none;
+  border: none;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 14px;
+}
+.st-person:hover strong {
+  color: var(--hb-accent);
+}
+.st-person i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 43px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(135deg, #7c40cb, #30234c);
+  font-style: normal;
+}
+.st-person img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.st-mate button:last-child {
+  justify-self: end;
+}
+.st-history > small {
+  display: block;
+  margin-top: 12px;
+}
+.st-history p[role="status"] {
+  color: #87efdb;
+}
+@container (max-width:850px) {
+  .st-primary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-games .st-blank {
+    padding-top: 2px;
+  }
+}
+@container (max-width:660px) {
+  .st-board .st-panel header > span {
+    text-align: left;
+    max-width: none;
+  }
+  .st-board .st-mate {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+    padding: 14px 0;
+  }
+  .st-mate > div {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .st-mate button:last-child {
+    grid-row: 1/3;
+    grid-column: 2;
+  }
+  .st-board .st-metrics button {
+    padding: 10px;
+    gap: 3px;
+  }
+  .st-board .st-chart[data-size="13"] button:nth-child(even) small {
+    visibility: hidden;
+  }
+}
+@container (max-width:460px) {
+  .st-board .st-metrics {
+    gap: 5px;
+  }
+  .st-board .st-metrics button {
+    padding: 8px 5px;
+  }
+  .st-board .st-metrics span {
+    font-size: 11px;
+  }
+  .st-board .st-metrics span svg {
+    display: none;
+  }
+  .st-board .st-metrics strong {
+    font-size: 16px;
+  }
+  .st-board .st-chart:not([data-size="7"]) button:nth-child(even) small {
+    visibility: hidden;
+  }
+  .st-board .st-chart[data-size="13"] button:not(:nth-child(4n + 1)) small {
+    visibility: hidden;
+  }
+  .st-board .st-chart[data-size="13"] button:first-child small {
+    justify-self: start;
+  }
+  .st-board .st-chart[data-size="13"] button:last-child small {
+    justify-self: end;
+  }
+  .st-board .st-mate button:last-child {
+    max-width: 115px;
+  }
+  .st-board .st-mate button:last-child svg {
+    display: none;
+  }
+  .st-game .hb-tile {
+    width: 36px;
+  }
+}
+
+.st-growth {
+  container-type: inline-size;
+}
+.st-board .st-chart b {
+  position: relative;
+}
+.st-board .st-chart b em {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+  font-style: normal;
+  color: #e3ddf2;
+}
+.st-board .st-chart button:first-child small {
+  justify-self: start;
+}
+.st-board .st-chart button:last-child small {
+  justify-self: end;
+}
+.st-board .st-chart:not([data-size="13"]) button small {
+  justify-self: center;
+}
+.hb-player .st-board .st-history input {
+  background: transparent !important;
+  box-shadow: none;
+  padding-block: 0;
+}
+@container (max-width:600px) {
+  .st-board .st-chart[data-size="13"] button:nth-child(even) small {
+    display: none;
+  }
+  .st-board .st-chart[data-size="13"] b em {
+    display: none;
+  }
+  .st-board .st-chart[data-size="13"] button {
+    grid-template-rows: 129px 18px;
+  }
+}
+@container (max-width:390px) {
+  .st-board .st-chart b em {
+    font-size: 10px;
+  }
+  .st-board .st-chart[data-size="13"] button:not(:nth-child(4n + 1)) small {
+    display: none;
+  }
+}

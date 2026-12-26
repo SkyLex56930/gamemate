@@ -1,3 +1,4 @@
+import {testSocial} from "./social.mjs";
 import {testLevels} from "./levels.mjs";
 // Run from the repository with node tests/play.mjs. No production data or network.
 import {PGlite} from "@electric-sql/pglite";
@@ -119,4 +120,5 @@ await clock('2026-03-25 00:00');await assert.rejects(()=>cheer(b,30),/invalid_ro
 assert.equal(stats.target===3||stats.target===4,true);
 console.log("Squad start/finish, caps, overlapping rounds, positive praise, cooldown, XP and week reset passed");
 await testLevels({sql,read,login,a,b,c,d,id});
+await testSocial({sql,read,login,a,b,c,d,id,party,clock});
 } finally { await db.close(); }

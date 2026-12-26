@@ -11,7 +11,7 @@ import "./SearchDialog.css";
 export type SearchTarget = {
   section: Section;
   setting?: "audio" | "appearance" | "performance" | "social" | "system";
-  profileTab?: "privacy" | "library" | "games" | "progress";
+  profileTab?: "privacy" | "library" | "games" | "progress" | "stats";
   gameName?: string;
   gameKey?: string;
   live?: boolean;
@@ -100,6 +100,13 @@ const pages: [SearchTarget, string, IconName, string, string][] = [
     "trophy",
     "Activité en jeu, XP, défis et réputation",
     "solo détection partage amis niveau féliciter hebdomadaire",
+  ],
+  [
+    { section: "profile", profileTab: "stats" },
+    "Mes statistiques",
+    "activity",
+    "Parties, coéquipiers récents et succès",
+    "temps de jeu heures historique statistiques stats rejouer ensemble succès badge titres trophées récompense graphique",
   ],
   [
     { section: "profile", profileTab: "games" },

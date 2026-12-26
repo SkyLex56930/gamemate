@@ -1,3 +1,4 @@
+import {ChosenTitle,Trophies,type PublicHonours} from "../components/Honours";
 import {frameClass, bannerClass, type PlayerBadge} from "../lib/rewards";
 import { GameTile } from "../components/SessionKit";
 import { WaveBadge } from "./ProfileCollection";
@@ -81,7 +82,7 @@ type PrivacyState = {
   looking_for_visible: boolean;
 };
 
-export type PublicPlayerData = {
+export type PublicPlayerData = PublicHonours & {
   badge: PlayerBadge;
   profile: PlayerProfile;
   games: PlayerGame[];
@@ -122,7 +123,7 @@ export default function PublicProfilePage({
     setError("");
 
     const [profileResult, presenceResult] = await Promise.all([
-      supabase.rpc("hb_player_card_v34", { p_user_id: userId }),
+      supabase.rpc("hb_player_card_v35", { p_user_id: userId }),
       supabase.rpc("get_presence_v15", { p_user_ids: [userId] }),
     ]);
     if (order !== request.current) return;
@@ -325,6 +326,7 @@ export default function PublicProfilePage({
                 <span className="pub6-playing">JEU PRINCIPAL · {primaryGame.name}</span>
               )}
             </div>
+            <ChosenTitle code={data.title}/>
             <p className="pub6-handle">
               {profile.username ? `@${profile.username}` : "Compte HUSHBACK"}
             </p>
@@ -383,6 +385,7 @@ export default function PublicProfilePage({
       ) : (
         <div className="pub6-layout">
           <main className="pub6-main">
+            <Trophies awards={data.awards}/>
             <section className="pub6-card pub6-about">
               <CardHeader eyebrow="À PROPOS" title="Présentation" />
               {profile.bio ? (
