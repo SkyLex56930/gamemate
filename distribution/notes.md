@@ -1,10 +1,9 @@
-## HUSHBACK · Appels privés
+## HUSHBACK · Nouvelle barre de navigation
 
-- Dans Messages, retrouve ton appel sous le nom du joueur. Tu peux continuer à écrire et à lire la conversation. Sur les autres pages, les commandes restent dans une fenêtre flottante.
-- Le bandeau distingue la sonnerie, l’attente hors ligne et la durée de la conversation. Un halo indique qui parle.
-- Réponds avec ou sans caméra, agrandis la vidéo ou masque-la. Masquer l’image laisse ta caméra ou ton partage actif. Utilise leur bouton pour les arrêter.
-- Consulte ton historique, rappelle un ami et donne un avis facultatif après l’appel.
-- Correction du bandeau qui pouvait disparaître quand un nouvel appel suivait de près une annulation.
+- Retrouve le titre de la page, la recherche et les raccourcis dans une barre plus lisible. Le numéro de version apparaît en haut de la fenêtre.
+- Clique sur ton avatar pour ouvrir ton profil. La flèche à côté de ton pseudo permet de passer en ligne, absent, en mode Ne pas déranger ou invisible.
+- Ce menu donne aussi accès à tes objets, à la confidentialité et aux réglages audio.
+- Utilise Ctrl + K pour rechercher un joueur, un jeu ou une page. L’icône de téléchargement indique quand une mise à jour est disponible.
 
 ### Installation Windows x64
 

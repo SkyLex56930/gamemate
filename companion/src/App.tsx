@@ -23,7 +23,7 @@ import type { VoiceSessionSnapshot } from "./components/SquadVoiceRoom";
 import DirectCallManager, { type DirectVoiceOverlaySnapshot } from "./components/DirectCallManager";
 import AccountDialog from "./components/AccountDialog";
 import HomeDashboard from "./components/HomeDashboard";
-import UpdateCenter from "./components/UpdateCenter";
+import { CompanionHeader, WindowBar } from "./components/CompanionHeader";
 import VoiceOverlayManager from "./components/VoiceOverlayManager";
 import { Icon, type IconName } from "./components/Icon";
 import { presenceLabel, presenceStorageKeys, readPresenceCustomStatus, readPresenceStatus, type OwnPresenceStatus } from "./lib/presence";
@@ -365,10 +365,10 @@ function App() {
       void publishPresence();
     }, 30000);
 
-    const onPresenceStatusChanged = () => {
+    const onPresenceStatusChanged = (event: Event) => {
       setMyPresenceStatus(readPresenceStatus());
       setMyPresenceText(readPresenceCustomStatus());
-      void publishPresence();
+      if (!(event instanceof CustomEvent && event.detail?.published)) void publishPresence();
     };
 
     const onBeforeUnload = () => {
@@ -631,6 +631,17 @@ function App() {
     } finally {
       leaving.current = false;
     }
+  }
+
+  async function changeHeaderStatus(value: OwnPresenceStatus) {
+    if (!accountId || accountId !== currentUserId.current) return;
+    const { error } = await supabase.rpc("set_my_presence", { p_status: value });
+    if (error) throw error;
+    if (accountId !== currentUserId.current) return;
+    localStorage.setItem(presenceStorageKeys.status, value);
+    window.dispatchEvent(new CustomEvent("gamemate-presence-status-changed", {
+      detail: { published: true },
+    }));
   }
 
   async function minimizeWindow() { if (appWindow) await appWindow.minimize(); }
@@ -927,29 +938,7 @@ function App() {
       className={`gm-shell ${frameMotion ? "frames-on" : ""} ui-scale-${uiScale} nav-mode-${navigationMode} accent-${appearance.accent} density-${appearance.density} ${appearance.highContrast ? "contrast-high" : ""} ${appearance.reduceMotion ? "reduced-motion" : ""} ${shouldThrottleEffects ? "is-paused" : ""}`}
       style={performanceStyle}
     >
-      <header
-        className="gm-windowbar"
-        onMouseDown={(event) => {
-          if (event.button === 0) void startDragging();
-        }}
-        onDoubleClick={() => void toggleMaximizeWindow()}
-      >
-        <div className="gm-windowbar-brand">
-          <img src="/hushback/ghost.svg" alt="" />
-          <strong>HUSHBACK</strong>
-          <span>Companion</span>
-        </div>
-        <div className="gm-windowbar-spacer" />
-        <div
-          className="gm-window-controls"
-          onMouseDown={(event) => event.stopPropagation()}
-          onDoubleClick={(event) => event.stopPropagation()}
-        >
-          <button type="button" onClick={() => void minimizeWindow()} aria-label="Réduire"><Icon name="minus" size={14} /></button>
-          <button type="button" onClick={() => void toggleMaximizeWindow()} aria-label="Agrandir"><Icon name="maximize" size={11} /></button>
-          <button type="button" className="close" onClick={() => void closeWindow()} aria-label="Fermer"><Icon name="close" size={14} /></button>
-        </div>
-      </header>
+      <WindowBar drag={startDragging} minimize={minimizeWindow} maximize={toggleMaximizeWindow} close={closeWindow}/>
 
       <Startup disabled={appearance.reduceMotion || performance.motion === 0} />
       <div className="gm-app">
@@ -1021,68 +1010,36 @@ function App() {
         {navOpen && <button className="gm-mobile-overlay" type="button" onClick={() => setNavOpen(false)} aria-label="Fermer le menu" />}
 
         <section className="gm-main">
-          <header className="gm-topbar">
-            <strong className="hb-section">{publicProfileUserId ? "Profil" : ({
-              home: "Accueil", play: "Jouer maintenant", mates: "Trouver des joueurs",
-              squads: "Squads", friends: "Amis", messages: "Messages",
-              profile: "Mon profil", moderation: "Modération", shop: "Boutique", support: "Support", settings: "Paramètres",
-            })[section]}</strong>
-            <button
-              type="button"
-              className="gm-mobile-menu"
-              onClick={() => setNavOpen((value) => !value)}
-              aria-label="Ouvrir le menu"
-            >
-              <Icon name="menu" />
-            </button>
-
-            <button type="button" className="gm-search" onClick={() => setShowQuickAccess(true)} aria-label="Ouvrir la recherche" aria-keyshortcuts="Control+k">
-              <Icon name="search" size={17} />
-              <span>Rechercher un joueur, un jeu…</span>
-              <kbd>Ctrl K</kbd>
-            </button>
-
-            <div className="gm-top-actions">
-              <UpdateCenter />
-
-              <NotificationCenter
-                key={session?.user.id ?? "guest"}
-                onOpenInbox={() => { setMessageTargetUserId(null); navigateTo("messages"); }}
-                session={session}
-                totalCount={pendingFriendRequests + unreadMessages}
-                showBell={false}
-                onCountsChange={handleNotificationCountsChange}
-                onOpenFriends={() => navigateTo("friends")}
-                onOpenMessage={(userId) => {
-                  setMessageTargetUserId(userId);
-                  navigateTo("messages");
-                }}
-                onOpenSquads={() => navigateTo("squads")}
-                onOpenFindMates={() => navigateTo("mates")}
-              />
-
-              <button
-                type="button"
-                className={`gm-top-profile presence-${session ? myPresenceStatus : "offline"}`}
-                onClick={() => session ? navigateTo("profile") : setShowLogin("login")}
-              >
-                <span className="gm-top-avatar">
-                  {authLoading ? "…" : profile?.avatar_url ? (
-                    <img src={profile.avatar_url} alt={displayName} />
-                  ) : (
-                    avatarLetter
-                  )}
-                  {session && <i className="gm-presence-dot" aria-hidden="true" />}
-                </span>
-                <span>
-                  <strong>{displayName}</strong>
-                  <small>{session ? (myPresenceText || presenceLabel(myPresenceStatus)) : "Connexion"}</small>
-                </span>
-              </button>
-
-              <button type="button" className="gm-icon-btn" onClick={() => navigateTo("settings")} aria-label="Paramètres"><Icon name="settings" /></button>
-            </div>
-          </header>
+          <CompanionHeader
+            section={section} publicProfile={!!publicProfileUserId}
+            navOpen={navOpen} onNavigation={() => setNavOpen(value => !value)}
+            onSearch={() => setShowQuickAccess(true)}
+            onLogin={() => setShowLogin("login")}
+            onJump={target => {
+              navigateTo(target.section);
+              setQuickTarget({ ...target });
+            }}
+            loading={authLoading} signedIn={!!accountId}
+            name={profile?.display_name || profile?.username || "Mon profil"}
+            photo={profile?.avatar_url}
+            status={myPresenceStatus} customStatus={myPresenceText}
+            onStatus={changeHeaderStatus}
+          />
+          <NotificationCenter
+            key={session?.user.id ?? "guest"}
+            onOpenInbox={() => { setMessageTargetUserId(null); navigateTo("messages"); }}
+            session={session}
+            totalCount={pendingFriendRequests + unreadMessages}
+            showBell={false}
+            onCountsChange={handleNotificationCountsChange}
+            onOpenFriends={() => navigateTo("friends")}
+            onOpenMessage={(userId) => {
+              setMessageTargetUserId(userId);
+              navigateTo("messages");
+            }}
+            onOpenSquads={() => navigateTo("squads")}
+            onOpenFindMates={() => navigateTo("mates")}
+          />
 
           {!moderationState.restricted && visibleNoticeSanction && (
             <div className={`gm-sanction-banner ${visibleNoticeSanction.type}`}>

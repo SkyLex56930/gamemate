@@ -112,6 +112,12 @@ export default function MessagesPage({
   const [loadingCalls, setLoadingCalls] = useState(true);
   const [loadingFriends, setLoadingFriends] = useState(true);
   const [myPresence, setMyPresence] = useState<OwnPresenceStatus>(readPresenceStatus);
+  useEffect(() => {
+    const syncStatus = () => setMyPresence(readPresenceStatus());
+    window.addEventListener("gamemate-presence-status-changed", syncStatus);
+    return () => window.removeEventListener("gamemate-presence-status-changed", syncStatus);
+  }, []);
+
   const [loadingList, setLoadingList] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);

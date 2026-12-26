@@ -335,6 +335,12 @@ export default function SettingsPage({
     useState<StartupSection>(readStartupSection);
   const [presence, setPresence] =
     useState<OwnPresenceStatus>(readPresenceStatus);
+  useEffect(() => {
+    const syncStatus = () => setPresence(readPresenceStatus());
+    window.addEventListener("gamemate-presence-status-changed", syncStatus);
+    return () => window.removeEventListener("gamemate-presence-status-changed", syncStatus);
+  }, []);
+
   const [customStatus, setCustomStatus] = useState(readPresenceCustomStatus);
   const [activityGameId, setActivityGameId] = useState(
     () => localStorage.getItem(presenceStorageKeys.activityGameId) ?? "",
@@ -388,6 +394,7 @@ export default function SettingsPage({
     let active = true;
 
     async function loadPresenceSettings() {
+      const statusAtLoad = readPresenceStatus();
       const [gamesResult, presenceResult] = await Promise.all([
         supabase
           .from("games")
@@ -418,7 +425,7 @@ export default function SettingsPage({
         row.status === "invisible"
           ? row.status
           : "online";
-      setPresence(nextStatus);
+      setPresence(readPresenceStatus() !== statusAtLoad ? readPresenceStatus() : nextStatus);
       setCustomStatus(row.custom_status ?? "");
       setActivityGameId(
         row.activity_game_id != null ? String(row.activity_game_id) : "",
