@@ -1,0 +1,108 @@
+/* Progression uses the profile's available width, independent of the sidebar. */
+.hb-player[data-view=progress] .id-cover{display:none}
+.hb-player[data-view=progress] .id-tabs{margin-top:0}
+.gm-content .hb-player .id-tabs{overflow-x:auto;scrollbar-width:thin}
+.hb-player .id-tabs button{white-space:nowrap;flex-shrink:0}
+.hb-player .id-cover button.jp-tag,.jp-peer{
+  color:#e4c4ff;background:#2c174dcc;border:1px solid #bd79fa6b;border-radius:20px;
+  padding:4px 10px;font-size:12px;font-weight:800
+}
+.jp,.jp-strip{--jp-tint:var(--hb-accent,#daa2ff);--jp-mint:#74e9ce;--jp-paper:#f8f5ff;--jp-text:var(--hub-muted);--jp-track:#393145}
+.gm-content .hub-home button.jp-strip{
+  grid-column:1/-1;display:flex;align-items:center;justify-content:flex-start;gap:15px;
+  width:100%;min-width:0;padding:12px 21px 12px 15px;border:1px solid #ba83ee4d;border-radius:17px;
+  color:var(--jp-paper);font:inherit;text-align:left;cursor:pointer;
+  background:radial-gradient(ellipse at 9% 130%,#692bb653,transparent 58%),linear-gradient(112deg,#22162f,#191524 50%,#17121f)
+}
+.gm-content .hub-home button.jp-strip:hover{border-color:var(--jp-tint);filter:brightness(1.13)}
+.jp-strip .jp-track{display:grid;grid-template-columns:1fr auto;min-width:0;gap:6px 12px;flex:1}
+.jp-strip .jp-track progress{grid-column:1/-1}
+.jp-strip .jp-track strong{font-size:15px}
+.jp-strip .jp-track small,.hb-player .jp small{color:var(--jp-text);font-size:12px;line-height:1.55;font-weight:600}
+.jp-inline{display:flex;align-items:center;gap:9px;padding:5px 1.4cqw 5px 2.2cqw;border-left:1px solid #ffffff24;font-size:13px;font-weight:750}
+.jp-inline svg,.jp-strip>svg{color:var(--jp-tint)}
+.jp-inline[data-live=true],.jp-inline[data-live=true] svg{color:var(--jp-mint)}
+.jp-medal{position:relative;display:grid;place-items:center;flex:none;width:54px;height:54px;color:#fff;filter:drop-shadow(0 2px 9px #a855ff5e)}
+.jp-medal svg{position:absolute;width:100%;height:100%}
+.jp-medal b{z-index:1;font:400 20px/1 Anton,sans-serif}
+.hb-player .jp{display:grid;gap:18px;color:var(--jp-paper);font-size:14px;min-width:0}
+.hb-player .jp :is(h1,h2,h3,p,strong,summary,button){font-family:inherit;text-shadow:none;margin:0;text-transform:none;letter-spacing:normal}
+.hb-player .jp strong{font-size:14px;font-weight:800;line-height:1.4;color:var(--jp-paper)}
+.hb-player .jp button{cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center;line-height:1.45;border-radius:10px;padding:8px 11px;background:#ffffff09;color:var(--jp-tint);font-size:13px;font-weight:750;border:1px solid var(--hub-line)}
+.hb-player .jp button:not(:disabled):hover{background-color:#b473fc25;color:#fff}
+.hb-player .jp button:disabled{opacity:.57;cursor:default}
+.hb-player .jp :is(button,summary):focus-visible,.gm-content .jp-strip:focus-visible{outline:2px solid #e8c1ff;outline-offset:3px}
+.jp-rank,.jp-card,.jp-alert{border-radius:20px;border:var(--id-border);background:var(--hub-panel);min-width:0}
+.jp-rank{position:relative;isolation:isolate;overflow:hidden;padding:clamp(20px,2.4cqw,35px);min-height:174px;display:flex;align-items:center;gap:2.3cqw;border-color:#945be555;
+  background:radial-gradient(circle at 8% 95%,#58359569,transparent 40%),linear-gradient(104deg,#130d20 26%,#1c112df5 46%,#31164485 73%,#21113661),url(/hushback/horizon.webp) right 54%/cover}
+.jp-rank:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:repeating-linear-gradient(117deg,transparent 0 15px,#ffffff05 16px 17px);mask-image:linear-gradient(to right,#000,transparent 45%)}
+.jp-rank .jp-medal{width:clamp(84px,11cqw,142px);height:auto;aspect-ratio:1}
+.jp-rank .jp-medal b{font-size:clamp(30px,4cqw,47px)}
+.jp-score{flex:1;max-width:440px;display:grid;gap:6px}
+.hb-player .jp .jp-score>small{font-size:12px;letter-spacing:.11em;text-transform:uppercase;color:#e3b8ff;font-weight:800}
+.hb-player .jp .jp-score h1{font:400 clamp(31px,3.8cqw,49px)/1.16 Anton,sans-serif;color:#fff;text-transform:uppercase;transform:skew(-5deg);margin:0 0 8px}
+.jp-score div,.jp-card header,.jp-alert,.jp-recent{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gm-content :is(.jp,.jp-strip) progress{display:block;width:100%;height:7px;min-width:0;appearance:none;border:0;border-radius:9px;overflow:hidden;background:var(--jp-track)}
+.gm-content .jp-rank progress{height:10px}
+.gm-content :is(.jp,.hub-home .jp-strip) progress::-webkit-progress-bar{background:var(--jp-track);border-radius:9px}
+.gm-content :is(.jp,.hub-home .jp-strip) progress::-webkit-progress-value{background:linear-gradient(90deg,#873dff,#eb89fd);border-radius:9px}
+.hb-player .jp-rank button{margin-left:auto;background:#170f24e6;border-color:#e2c2ff59;color:white;padding:13px 15px;box-shadow:0 6px 24px #10071f30}
+.hb-player .jp-rank button:hover{background:#562683}
+.jp-grid{display:grid;grid-template-columns:minmax(0,1.34fr) minmax(330px,1fr);gap:18px}
+.jp-grid>div{min-width:0;display:grid;align-content:start;gap:18px}
+.jp-card{padding:clamp(17px,2cqw,26px)}
+.jp-card header{margin-bottom:13px;flex-wrap:wrap}
+.hb-player .jp h2{display:flex;align-items:center;gap:9px;color:white;font-size:19px;font-weight:800;line-height:1.35;letter-spacing:-.03em}
+.jp h2 svg,.jp-task i,.jp-counts svg,.jp-current .id-art{color:var(--jp-tint)}
+.hb-player .jp h3{margin:19px 0 5px;font-size:15px;font-weight:800}
+.hb-player .jp p{color:var(--jp-text);font-size:13px;line-height:1.65}
+.jp-task{display:grid;align-items:center;grid-template-columns:42px minmax(0,1fr) auto;gap:15px;padding:14px 0}
+.jp-task+.jp-task,.jp-recent+.jp-recent,.jp-mate,.jp-card details{border-top:1px solid var(--hub-line)}
+.jp-task i{border-radius:13px;display:grid;place-items:center;aspect-ratio:1;background:linear-gradient(135deg,#b368fe33,#9959ff0e);border:1px solid #c57dff3a}
+.jp-task>div,.jp-switch span,.jp-current span+span{display:grid;gap:2px;min-width:0}
+.jp-task>div span{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:11px;margin-top:3px}
+.jp-task b,.jp-recent b,.jp-bonus,.jp-label{color:var(--jp-tint);font-size:12px;background:var(--hub-tint);padding:6px 9px;border-radius:8px;white-space:nowrap}
+.jp-task[data-done=true] :is(i,b),.jp-label[data-on=true],.hb-player .jp .jp-result{color:var(--jp-mint);background:#5efaca0d;border-color:#5efaca3a}
+.gm-content .jp .jp-task[data-done=true] progress::-webkit-progress-value{background:var(--jp-mint)}
+.jp-card details{margin-top:12px;padding-top:15px}
+.hb-player .jp summary{cursor:pointer;font-size:13px;color:var(--jp-tint);font-weight:750}
+.hb-player .jp details p{margin:10px 0 0}
+.jp-current,.jp-counts>div,.jp-empty{background:#100e18;border:1px solid var(--hub-line);border-radius:14px;padding:13px}
+.jp-current{display:flex;align-items:center;gap:12px;margin:17px 0 6px}
+.jp-current .id-art{width:45px;height:45px}
+.hb-player .jp button.jp-switch{width:100%;padding:12px 0;justify-content:space-between;text-align:left;background:none;border:none}
+.hb-player .jp button.jp-switch:not(:disabled):hover{background:none}
+.hb-player .jp button.jp-switch:not(:disabled):hover strong{color:var(--jp-tint)}
+.jp-switch i{position:relative;border-radius:18px;flex:none;background:#433c54;width:39px;height:23px}
+.jp-switch i:before{content:"";position:absolute;left:4px;top:4px;width:15px;height:15px;border-radius:50%;background:#e5ddf3}
+.jp-switch[aria-checked=true] i{background:linear-gradient(120deg,#7630df,#b945e0)}
+.jp-switch[aria-checked=true] i:before{left:20px;background:white}
+.jp-card details ul{padding:0 0 0 18px;font-size:12px;color:#ebe0f9;line-height:1.9;max-height:210px;overflow:auto}
+.jp-bonus{margin-top:4px;display:flex;align-items:center;gap:7px;white-space:normal}
+.jp-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.jp-counts>div{text-align:center;padding:11px 5px}
+.jp-counts b{font-size:20px;margin-left:7px}
+.jp-counts small{display:block;overflow-wrap:anywhere}
+.jp-mate{margin-top:14px;padding-top:13px;overflow-wrap:anywhere}
+.jp-mate div{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.hb-player .jp .jp-mate button{font-size:12px;padding:7px 9px}
+.jp-empty,.jp-result{display:block;margin-top:12px;padding:11px;border-radius:10px}
+.jp-recent{padding:11px 0}
+.jp-recent strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.jp-alert{padding:15px 20px;color:#ffdca5}
+@container(max-width:850px){
+  .jp-grid{grid-template-columns:minmax(0,1fr)}
+  .jp-rank{gap:15px}
+  .jp-inline[data-live]{display:none}
+}
+@container(max-width:630px){
+  .jp-rank{flex-wrap:wrap}
+  .hb-player .jp-rank button{width:100%}
+  .jp-task{grid-template-columns:34px minmax(0,1fr);gap:5px 11px}
+  .jp-task b{grid-column:2;justify-self:start}
+  .jp-inline{display:none}
+  .gm-content .hub-home button.jp-strip{gap:9px;padding:10px}
+  .jp-strip .jp-track{grid-template-columns:minmax(0,1fr);gap:3px}
+  .jp-counts{grid-template-columns:1fr}
+  .jp-counts>div{display:flex;align-items:center;gap:7px;padding:8px 14px}
+}

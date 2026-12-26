@@ -11,7 +11,7 @@ import "./SearchDialog.css";
 export type SearchTarget = {
   section: Section;
   setting?: "audio" | "appearance" | "performance" | "social" | "system";
-  profileTab?: "privacy" | "library" | "games";
+  profileTab?: "privacy" | "library" | "games" | "progress";
   gameName?: string;
   gameKey?: string;
   live?: boolean;
@@ -93,6 +93,13 @@ const pages: [SearchTarget, string, IconName, string, string][] = [
     "user",
     "Identité et disponibilités",
     "pseudo avatar bannière compte",
+  ],
+  [
+    { section: "profile", profileTab: "progress" },
+    "Ma progression",
+    "trophy",
+    "Activité en jeu, XP, défis et réputation",
+    "solo détection partage amis niveau féliciter hebdomadaire",
   ],
   [
     { section: "profile", profileTab: "games" },

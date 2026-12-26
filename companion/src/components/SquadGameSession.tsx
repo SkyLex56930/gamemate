@@ -297,11 +297,12 @@ export default function SquadGameSession({
 
     if (actionError) setError(sessionError(actionError.message));
     else {
+      if(action==="finish")window.dispatchEvent(new Event("hb-round-finished"));
       setNotice(
         action === "start"
           ? "La partie est lancée."
           : action === "finish"
-            ? "Partie terminée."
+            ? "Partie terminée. Retrouve tes XP et félicite tes coéquipiers dans Mon profil → Progression."
             : action === "replay"
               ? "Nouvelle demande de confirmation envoyée."
               : "Session fermée.",

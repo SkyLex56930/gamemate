@@ -1,3 +1,4 @@
+import { JourneyStrip } from "./Journey";
 import { artwork, type SquadLook } from "../lib/squadAppearance";
 import { SquadLogo } from "./SquadAppearance";
 
@@ -394,6 +395,8 @@ export default function HomeDashboard({
             <Icon name="chevron-right" size={15}/>
           </button>}
         </section>
+
+        <JourneyStrip/>
 
         <section className="hub-box hub-feed">
           <header><h2>Parties à rejoindre</h2><button onClick={openListings}>Toutes les annonces <Icon name="arrow-right" size={15}/></button></header>

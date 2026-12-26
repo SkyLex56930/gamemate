@@ -1,8 +1,11 @@
-## HUSHBACK · Ton cadre dans la barre du haut
+## HUSHBACK · Activité en jeu et progression
 
-- Le cadre équipé sur ton profil apparaît aussi autour de ton avatar en haut à droite et dans le menu du compte.
-- Change de cadre ou retire-le dans « Mes objets ». La barre se met à jour immédiatement.
-- Le point de statut reste visible et les animations suivent tes réglages.
+- Depuis l’accueil, ouvre Ma progression ou retrouve l’onglet Progression dans Mon profil. Chaque niveau vaut 250 XP.
+- Active la détection sur ton PC si tu veux l’utiliser. Le partage du jeu et de la durée avec tes amis est séparé et suspendu en mode invisible. Les trois options sont désactivées au départ.
+- Le bonus solo optionnel rapporte 10 XP après 10 minutes hors partie de squad, une fois par jour. Le jeu reste privé si tu ne le partages pas.
+- Gagne 50 XP par partie de squad éligible, jusqu’à trois par jour. Il faut au moins deux membres prêts au départ et à la fin, une durée de 10 minutes à 12 heures, et une partie terminée par le chef.
+- Trois défis rapportent jusqu’à 150 XP en plus par semaine. Les compteurs repartent le lundi à minuit, heure de Paris.
+- Après une session, félicite tes coéquipiers pour leur esprit d’équipe, leur bienveillance ou leur communication.
 
 ### Installation Windows x64
 

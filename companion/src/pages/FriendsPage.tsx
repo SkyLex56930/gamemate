@@ -1,3 +1,4 @@
+import { elapsed, usePeers } from "../lib/journey";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
@@ -52,7 +53,14 @@ export default function FriendsPage({
   onOpenMessages,
   onFind,
 }: Props) {
-  const [friends, setFriends] = useState<RequestWithProfile[]>([]);
+  const [baseFriends, setFriends] = useState<RequestWithProfile[]>([]);
+  const peers=usePeers(baseFriends.map(row=>row.profile.user_id));
+  const friends=useMemo(()=>baseFriends.map(row=>{
+    const peer=peers.get(row.profile.user_id);
+    if(!peer?.game || row.profile.presence.status==="offline")return row;
+    return {...row,profile:{...row.profile,presence:{...row.profile.presence,custom_status:null,
+      activity_game_name:peer.game,activity_text:elapsed(peer.seconds??0)}}};
+  }),[baseFriends,peers]);
   const [received, setReceived] = useState<RequestWithProfile[]>([]);
   const [sent, setSent] = useState<RequestWithProfile[]>([]);
   const [blocked, setBlocked] = useState<BlockWithProfile[]>([]);
@@ -559,6 +567,7 @@ export default function FriendsPage({
               </span>
             </div>
 
+            {peers.has(selectedFriend.profile.user_id)&&<p className="jp-peer">Niv. {peers.get(selectedFriend.profile.user_id)?.level} · {peers.get(selectedFriend.profile.user_id)?.praise} félicitations</p>}
             {selectedFriend.profile.bio && <p>{selectedFriend.profile.bio}</p>}
 
             <div className="roster-meta">

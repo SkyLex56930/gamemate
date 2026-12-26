@@ -1,6 +1,6 @@
 [package]
 name = "companion"
-version = "1.0.39"
+version = "1.0.40"
 description = "HUSHBACK Companion"
 authors = ["HUSHBACK"]
 edition = "2021"
@@ -33,3 +33,6 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_WindowsAndMessaging"] }

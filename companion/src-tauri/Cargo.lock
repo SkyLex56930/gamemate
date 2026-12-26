@@ -484,7 +484,7 @@ dependencies = [
 
 [[package]]
 name = "companion"
-version = "1.0.39"
+version = "1.0.40"
 dependencies = [
  "serde",
  "serde_json",
@@ -493,6 +493,7 @@ dependencies = [
  "tauri-plugin-global-shortcut",
  "tauri-plugin-notification",
  "tauri-plugin-opener",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

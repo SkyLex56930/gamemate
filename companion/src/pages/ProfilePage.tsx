@@ -1,3 +1,4 @@
+import { Journey, LevelTag } from "../components/Journey";
 import ProfileCollection,{WaveBadge,waveStyle} from "./ProfileCollection";
 import type { SearchTarget } from "../components/SearchDialog";
 import { gameArt } from "../components/gameArt";
@@ -109,7 +110,7 @@ export default function ProfilePage({
   onLogin, onShop, onFrameChange,
 }: Props) {
   const profileRef = useRef<HTMLDivElement>(null);
-  const [tab, setTab] = useState<"profile" | "setup" | "privacy" | "library">(startInCollection ? "library" : startWithGames ? "setup" : "profile");
+  const [tab, setTab] = useState<"profile" | "setup" | "privacy" | "library" | "progress">(startInCollection ? "library" : startWithGames ? "setup" : "profile");
   const [setupSection, setSetupSection] = useState<SetupSection>(startWithGames ? "games" : "identity");
   useEffect(() => {
     if (!quickTarget) return;
@@ -520,6 +521,7 @@ export default function ProfilePage({
   };
   const entries = [
     ["profile","user","Vue d’ensemble"],
+    ["progress","trophy","Progression"],
     ["setup","edit","Modifier"],
     ["privacy","shield","Confidentialité"],
     ["library","palette","Mes objets"],
@@ -550,6 +552,7 @@ export default function ProfilePage({
           <div className="id-name">
             {founder&&<WaveBadge/>}<h1 className={founder?"wave-name":""} title={title}>{title}</h1>
             <div className="id-meta">
+              <LevelTag/>
               {localProfile?.username && <b>@{localProfile.username}</b>}
               {localProfile?.region && <span><Icon name="map-pin" size={14}/>{localProfile.region}</span>}
               {localProfile?.language && <span><Icon name="globe" size={14}/>{languageLabel(localProfile.language)}</span>}
@@ -653,7 +656,7 @@ export default function ProfilePage({
             </section>
           </div>
         </div>
-      ) : tab === "setup" ? (
+      ) : tab === "progress" ? <Journey/> : tab === "setup" ? (
         <ProfileEditor gameSearch={quickTarget?.gameName} section={setupSection} select={id=>{
           if(id!==setupSection) { setNotice("");setError("");setSetupSection(id); }
         }}

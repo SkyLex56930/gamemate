@@ -1,3 +1,4 @@
+mod detection;
 use serde::Serialize;
 use serde_json::Value;
 use std::{env, fs};
@@ -14,6 +15,11 @@ use tauri::{
 
 #[cfg(target_os = "windows")]
 use std::os::windows::process::CommandExt;
+
+#[tauri::command]
+fn detect_running_game(previous: Option<u32>) -> Result<Option<u32>, &'static str> {
+    detection::detect(previous)
+}
 
 const RELEASES_API_URL: &str =
     "https://api.github.com/repos/SkyLex56930/gamemate-releases/releases/latest";
@@ -469,6 +475,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             greet,
+            detect_running_game,
             check_companion_update,
             install_companion_update,
             get_voice_overlay_state,

@@ -1,3 +1,4 @@
+import { JourneyContext, useJourney } from "./lib/journey";
 import SearchDialog, { type SearchTarget } from "./components/SearchDialog";
 import type { SquadLook } from "./lib/squadAppearance";
 import Shop from "./pages/Shop";
@@ -957,12 +958,17 @@ function App() {
   ) ?? null;
 
   const visibleNoticeSanction = muteSanction ?? warningSanction;
+  const journey = useJourney(blockingSanction ? undefined : accountId, myPresenceStatus === "invisible");
 
   return (
     <div
       className={`gm-shell ${frameMotion ? "frames-on" : ""} ui-scale-${uiScale} nav-mode-${navigationMode} accent-${appearance.accent} density-${appearance.density} ${appearance.highContrast ? "contrast-high" : ""} ${appearance.reduceMotion ? "reduced-motion" : ""} ${shouldThrottleEffects ? "is-paused" : ""}`}
       style={performanceStyle}
     >
+      <JourneyContext.Provider value={{...journey,
+        open:()=>{navigateTo("profile");setQuickTarget({section:"profile",profileTab:"progress"});},
+        squad:()=>{sessionStorage.setItem("gamemate-open-squad-tab","session");navigateTo("squads");}
+      }}>
       <WindowBar drag={startDragging} minimize={minimizeWindow} maximize={toggleMaximizeWindow} close={closeWindow}/>
 
       <Startup disabled={appearance.reduceMotion || performance.motion === 0} />
@@ -1048,7 +1054,7 @@ function App() {
             name={profile?.display_name || profile?.username || "Mon profil"}
             photo={profile?.avatar_url}
             frame={headerFrame && headerFrame.id === profile?.equipped_frame_id ? headerFrame.style : null}
-            status={myPresenceStatus} customStatus={myPresenceText}
+            status={myPresenceStatus} customStatus={journey.activity.active?.name || myPresenceText}
             onStatus={changeHeaderStatus}
           />
           <NotificationCenter
@@ -1431,6 +1437,7 @@ function App() {
           }}
         />
       )}
+    </JourneyContext.Provider>
     </div>
   );
 }

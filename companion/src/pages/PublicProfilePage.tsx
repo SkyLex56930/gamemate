@@ -89,6 +89,8 @@ type PublicPlayerData = {
   social: SocialState;
 };
 
+import { elapsed, usePeers } from "../lib/journey";
+
 export default function PublicProfilePage({
   userId,
   onBack,
@@ -97,6 +99,7 @@ export default function PublicProfilePage({
   onOpenSquads,
   onOpenOwnProfile,
 }: Props) {
+  const peer = usePeers([userId]).get(userId);
   const [data, setData] = useState<PublicPlayerData | null>(null);
   const [presence, setPresence] = useState<PresenceSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
@@ -317,10 +320,11 @@ export default function PublicProfilePage({
               <div className={`pub6-presence ${presence.status}`}>
                 <i />
                 <strong>{presenceLabel(presence.status)}</strong>
-                <span>{presence.status === "offline" ? lastSeenLabel(presence.last_seen_at) : presenceActivity(presence)}</span>
+                <span>{presence.status === "offline" ? lastSeenLabel(presence.last_seen_at) : peer?.game ? peer.game+" · "+elapsed(peer.seconds??0) : presenceActivity(presence)}</span>
               </div>
             )}
             <div className="pub6-meta">
+              {peer&&<span><Icon name="trophy" size={14}/>Niv. {peer.level} · {peer.praise} félicitations</span>}
               {profile.region && <span><Icon name="map-pin" size={13} /> {profile.region}</span>}
               {profile.language && <span><Icon name="globe" size={13} /> {profile.language}</span>}
               <span>
